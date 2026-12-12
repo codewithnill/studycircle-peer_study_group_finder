@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 48, on 22 November 2026.
-**Next test number:** 49.
+**Tests done up to:** test 60, on 22 November 2026.
+**Next test number:** 61.
 
 ## 1. What This File Is
 
@@ -47,7 +47,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 3. In Postman, keep **No Environment** selected. Cookies are saved by Postman for `localhost`. Send the requests in the same Postman window, so the cookies are kept.
 4. The seed data must exist. If it does not, run `npm run seed` in `backend/`. This wipes the development database first.
 5. The access cookie lives **15 minutes**. If a protected route (like `me`) gives `401` after a break, log in again first.
-6. Login and register allow **5 calls per minute** per address. Refresh allows 20. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
+6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
 7. Postman shows helper bars ("Fix 401 Unauthorized error", "Add tests", "Change method to POST"). They are not part of the project. Click **Decline**. Do not "fix" the project because of them.
 8. A `GET` request should have no body. If you reuse a `POST` tab for a `GET` request, clear the body.
 
@@ -55,17 +55,17 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 
 | Item | Value | Notes |
 |---|---|---|
-| Postman test account | `postman01@studycircle.test` | Made by test 01. Password `Postman@123`. Role `student`. |
-| Seed student | `student01@studycircle.test` | Made by the seed script. Password `Student@12345`. Name "Anika Rahman" (checked on 17 November 2026). Seed ids start at 2 for the first student. |
-| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37. |
-| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. |
+| Postman test account | `postman01@studycircle.test` | Made by test 01. Password `Postman@123`. Role `student`. In round 5 it is the student who is not in group 26 (tests 55 to 60). |
+| Seed student | `student01@studycircle.test` | Made by the seed script. Password `Student@12345`. Name "Anika Rahman" (checked on 17 November 2026). Seed ids start at 2 for the first student. The leader of group 26. |
+| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37, and as the student who asks to join in round 5. |
+| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 5 it has 2 active members** (Anika and Rafi), and `max_size` 8 (set back after test 55). |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
 
 All passwords above except the admin one are throwaway demo values. They are safe to show in an image.
 
-**Ids change.** The `postman01` account had id 32, and then id 34, because ids are never reused after a delete. Do not expect a fixed id in the reply. Check that the field exists and that the other fields look right.
+**Ids change.** The `postman01` account had id 32, and then id 34, because ids are never reused after a delete. Do not expect a fixed id in the reply. Check that the field exists and that the other fields look right. The same is true for join request ids. In round 5 they are called **A**, **B**, and **C** (see Section 7). Write each one down when it is made.
 
 **What the replies look like (checked on 17 November 2026):**
 
@@ -78,6 +78,8 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | Public profile (`200`) | `data` with `id`, `name`, `department`, `academic_year`, `bio`, `subjects`. No email, no role. Checked on 20 November 2026. |
 | Group page (`200` or `201`) | `data` with `id`, `title`, `topic`, `description`, `exam_date` (`YYYY-MM-DD` or null), `mode`, `location`, `max_size`, `member_count`, `seats_left`, `status`, `members_can_post`, `created_at`, `subject` and `leader` (each `id` and `name`), `level` (`id` and `name`, or null), and `my_role` (`leader`, `member`, or null). No emails. Checked on 22 November 2026. |
 | Group search (`200`) | `data` is a list of group cards, and `meta` has `page`, `limit`, `total`, `total_pages`. Each card has `id`, `title`, `topic`, `exam_date` (`YYYY-MM-DD` or null), `mode`, `location`, `max_size`, `member_count`, `seats_left`, `created_at`, `subject` and `leader` (each `id` and `name`), and `level` (`id` and `name`, or null). No `description`, no `status`, no `my_role`, no emails. Checked on 22 November 2026. |
+| Join request, student view (`201` or `200`) | `data` with `id`, `group_id`, `group_title`, `status`, `message`, `review_note` (filled only for a rejected request), `reviewed_at`, `created_at`. No `reviewed_by`, no email. Used by send, cancel, and the student's own list (which adds a `meta` block). Checked on 22 November 2026. |
+| Join request, leader view (`200`) | `data` with `id`, `status`, `message`, `review_note`, `reviewed_at`, `created_at`, and `student` (`id`, `name`, `department`, `academic_year`). No email. Used by the group's list (which adds a `meta` block), approve, and reject. Checked on 22 November 2026. |
 | Any error | `status_code`, `message`, `errors` (a list, empty unless it is a form error) |
 
 ## 6. Test Log
@@ -132,6 +134,18 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 46 | Search with a bad subject id | `400`, the field is named | 22 November 2026 |
 | 47 | Search with an unknown query key | `400`, the key is named | 22 November 2026 |
 | 48 | Search without a login | `401` | 22 November 2026 |
+| 49 | Send a join request | `201`, `pending`, message trimmed, no `reviewed_by` | 22 November 2026 |
+| 50 | Send the same join request again | `409`, the pending-request index refuses it | 22 November 2026 |
+| 51 | The leader lists the pending requests | `200`, student name, department, and year, no email | 22 November 2026 |
+| 52 | A member who is not the leader lists the requests | `403` | 22 November 2026 |
+| 53 | A student lists their own requests | `200`, newest first, no `reviewed_by` | 22 November 2026 |
+| 54 | The leader approves a request (transaction success) | `200`, DBeaver: member added, request approved, notification saved | 22 November 2026 |
+| 55 | The leader approves in a full group (rollback) | `409`, DBeaver: every row unchanged | 22 November 2026 |
+| 56 | The leader rejects with a reason | `200`, reason saved without outer spaces | 22 November 2026 |
+| 57 | The leader rejects with no reason | `400`, every field in `errors` is `reason` | 22 November 2026 |
+| 58 | A student cancels their own request | `200`, `cancelled` | 22 November 2026 |
+| 59 | A student who is not in the group tries to approve | `404` | 22 November 2026 |
+| 60 | Join request rate limit | `429`, `Retry-After` | 22 November 2026 |
 
 **Rounds:**
 
@@ -139,14 +153,30 @@ All passwords above except the admin one are throwaway demo values. They are saf
 |---|---|---|---|
 | 1 | 17 November 2026 | 01 to 19 | Backend authentication (register, login, me, refresh, logout, suspension, rate limit). All passed. The images of that day show the messages of that time: lowercase auth messages and the `429` text `ThrottlerException: Too Many Requests`. Both were changed on 19 November 2026 (Section 7 shows the new text). |
 | 2 | 20 November 2026 | 20 to 29 | Profile routes (own profile, edit, refused fields, public profile, suspended profile, subjects of interest, no login). All passed. Demo data was put back afterwards and checked in DBeaver. |
-| 3 | 22 November 2026 | 30 to 39 | Group routes (create, the location and past-date rules, a refused extra field, view by another student, unknown id, leader edit, edit by a non-leader, empty edit, the leader row in DBeaver). All passed. The tests were run in the order 30 to 35, then 37, then 36, 38, and 39, to save one login. Group 26 stays in the development database as demo data. The `409` size case needs more members, so it is covered only by the e2e tests until join requests exist (week 5). |
+| 3 | 22 November 2026 | 30 to 39 | Group routes (create, the location and past-date rules, a refused extra field, view by another student, unknown id, leader edit, edit by a non-leader, empty edit, the leader row in DBeaver). All passed. The tests were run in the order 30 to 35, then 37, then 36, 38, and 39, to save one login. Group 26 stays in the development database as demo data. The `409` size case needs more members, so it is covered only by the e2e tests. |
 | 4 | 22 November 2026 | 40 to 48 | Group search (no filters, page 2, subject filter, nearest exam sort, no match, bad exam range, bad subject id, unknown key, no login). All passed. Nothing was changed in the database. Test 48 ends with a logout. |
+| 5 | 22 November 2026 | 49 to 60 | Join requests (send, a second pending request refused by the real index, the leader's list, a member refused, the student's own list, approve with the DBeaver rows, the full-group rollback with the DBeaver rows, reject with and without a reason, cancel, a stranger refused, the rate limit). All passed. The tests were run in a different order than their numbers (see Section 7). Rafi Sarker stays a member of group 26, and its `max_size` is back to 8. |
 
 ## 7. Test Details
 
 The tests of round 1 depend on each other. Run them in order the first time. After that, each test says what it needs. The tests of round 2 (20 to 29) also run in order, because tests 27 and 28 use the subject added in test 26. The tests of round 3 (30 to 39) use the group made in test 30. Run 34, 35, and 37 while logged in as the second seed student, then log back in as `student01` for 36, 38, and 39. The tests of round 4 (40 to 48) only read data. Run 40 to 47 logged in as `student01`. Test 48 logs out first.
 
-**Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids.
+**The tests of round 5 (49 to 60) use group 26 and three accounts, and they are not run in number order.** The order below saves logins, because login allows only 5 calls per minute. Steps marked "setup" have no number and need no image.
+
+| Step | Logged in as | What to do |
+|---|---|---|
+| 1 | Rafi (`student02`) | Test 49, test 50, test 53 |
+| 2 | `postman01` | Setup: send a join request to group 26 (request **B**) |
+| 3 | Anika (`student01`) | Test 51, test 54 |
+| 4 | Anika | Setup: set the size of group 26 to 2 |
+| 5 | Anika | Test 55, test 57, test 56 |
+| 6 | Anika | Setup: set the size of group 26 back to 8 |
+| 7 | Rafi | Test 52 |
+| 8 | `postman01` | Setup: send a new join request (request **C**). Then test 59, test 58, test 60 |
+
+Request **A** is the one Rafi sends in test 49. Request **B** is the first one `postman01` sends (step 2). Request **C** is the second one `postman01` sends (step 8). Replace `A`, `B`, and `C` in the addresses and the SQL with the real ids.
+
+**Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids. After round 5, group 26 has 2 active members, so it shows `member_count` 2 and `seats_left` 6 in the search and on its page. In test 34, Rafi is now a member, so his `my_role` is `member` and not `null`.
 
 **Message wording.** On 19 November 2026 every auth message got a capital first letter, and the `429` message became a plain sentence. The expected replies below show the new text. Images 01 to 19 were saved on 17 November 2026, so they show the old lowercase text. They still prove the same behaviour.
 
@@ -188,6 +218,24 @@ UPDATE users SET status = 'active' WHERE id = 3;
 
 ```sql
 SELECT u.id, u.name, u.status, u.bio, (SELECT COUNT(*) FROM user_subjects us WHERE us.user_id = u.id) AS subject_count FROM users u WHERE u.id IN (2, 3) ORDER BY u.id;
+```
+
+**Check group 26 before round 5.** It must show `max_size` 8, `status` active, and `active_members` 1:
+
+```sql
+SELECT g.id, g.title, g.max_size, g.status, (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id AND gm.status = 'active') AS active_members FROM groups g WHERE g.id = 26;
+```
+
+**Cancel the pending requests of group 26 after test 60** (call 1 of test 60 leaves one pending request):
+
+```sql
+UPDATE join_requests SET status = 'cancelled', updated_at = now() WHERE group_id = 26 AND status = 'pending';
+```
+
+**Put group 26 back to one member after round 5 (optional).** This removes Rafi's member row. His requests stay in the table as history:
+
+```sql
+DELETE FROM group_members WHERE group_id = 26 AND user_id = 3;
 ```
 
 ---
@@ -1172,7 +1220,7 @@ GET http://localhost:3000/api/v1/groups/26
 
 Body: none. (Use the id from test 30.)
 
-**Expected:** status `200 OK`. The same group page as test 30, with `"my_role": null`, `"seats_left": 4`, and `"leader": { "id": 2, "name": "Anika Rahman" }`. No email anywhere.
+**Expected:** status `200 OK`. The same group page as test 30, with `"my_role": null`, `"seats_left": 4`, and `"leader": { "id": 2, "name": "Anika Rahman" }`. No email anywhere. (After round 5, Rafi is a member of group 26, so a new run shows `"my_role": "member"`.)
 
 ---
 
@@ -1292,7 +1340,7 @@ JOIN group_members gm ON gm.group_id = g.id
 WHERE g.id = 26;
 ```
 
-**Expected:** exactly 1 row: `group_id` 26, `title` "Trees and graphs exam prep", `leader_id` 2, `max_size` 8, `group_status` `active`, `user_id` 2, `role` `leader`, `member_status` `active`.
+**Expected:** exactly 1 row: `group_id` 26, `title` "Trees and graphs exam prep", `leader_id` 2, `max_size` 8, `group_status` `active`, `user_id` 2, `role` `leader`, `member_status` `active`. (This was true on 22 November 2026, before round 5. After round 5 there is a second row for Rafi, unless the optional cleanup SQL was run.)
 
 **Manual step:** widen the columns before saving the image, so the full title and the column names show.
 
@@ -1519,6 +1567,338 @@ Body: none.
 ```
 
 No `data` key.
+
+---
+
+### Test 49 — Send a join request
+
+**What it is for:** shows that a student can ask to join a group with a short message. The reply is the student's own view of the request, with no leader id and no email.
+
+**Before:** check group 26 with the "Check group 26 before round 5" query above (`max_size` 8, 1 active member). Log in as the second seed student (test 34 body), and expect `200` with the name "Rafi Sarker". Rafi must not be a member of group 26 and must have no pending request for it.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/join-requests
+```
+
+Body (raw, JSON). The spaces around the message are there on purpose:
+
+```json
+{
+  "message": "  I am in the same section and need help with trees  "
+}
+```
+
+**Expected:** status `201 Created`. The reply has exactly these keys, in this shape:
+
+```json
+{
+  "data": {
+    "id": 110,
+    "group_id": 26,
+    "group_title": "Trees and graphs exam prep",
+    "status": "pending",
+    "message": "I am in the same section and need help with trees",
+    "review_note": null,
+    "reviewed_at": null,
+    "created_at": "2026-11-22T17:30:00.000Z"
+  }
+}
+```
+
+1. The `id` is a new number. Right after a fresh seed (109 requests) it is `110`. **Write it down: this is request A.**
+2. The message has no spaces at the start or end.
+3. There is no `reviewed_by`, no `user_id`, and no email.
+4. `created_at` is in UTC, 6 hours behind Dhaka.
+
+The leader gets a `join_request_received` notification row (checked in test 54's DBeaver query only for the student, and by the e2e tests for the leader).
+
+---
+
+### Test 50 — Send the same join request again
+
+**What it is for:** shows that a student cannot have two pending requests for one group. The database refuses the second one with its partial unique index, and the API turns the database error into a clear `409`.
+
+**Before:** test 49 is done, and Rafi is still logged in.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/join-requests
+```
+
+Body (raw, JSON):
+
+```json
+{
+  "message": "Sending the same request again"
+}
+```
+
+**Expected:** status `409 Conflict`.
+
+```json
+{
+  "status_code": 409,
+  "message": "You already have a pending request for this group",
+  "errors": []
+}
+```
+
+No `data` key. Nothing extra is saved. Request A is still the only request.
+
+---
+
+### Test 51 — The leader lists the pending requests
+
+**What it is for:** shows what a leader sees before deciding. Each pending request comes with the student's name, department, and year, and never an email.
+
+**Before:** the setup step 2 of round 5 is done: `postman01` sent a request to group 26 (request B). Log in as `student01` (test 14 body), and expect `200` with the name "Anika Rahman".
+
+```text
+GET http://localhost:3000/api/v1/groups/26/join-requests
+```
+
+Body: none.
+
+**Expected:** status `200 OK`.
+1. `data` has 2 items, oldest first: request A (Rafi), then request B (Postman One).
+2. Each item has `id`, `status` (`pending`), `message`, `review_note`, `reviewed_at`, `created_at`, and `student`.
+3. `student` has only `id`, `name`, `department`, and `academic_year`. For Rafi it is `{ "id": 3, "name": "Rafi Sarker", "department": "Mathematics", "academic_year": 1 }`. There is no email.
+4. `meta` is `{ "page": 1, "limit": 10, "total": 2, "total_pages": 1 }`.
+
+---
+
+### Test 52 — A member who is not the leader lists the requests
+
+**What it is for:** shows that only the leader can read the requests. A member may see the group, so the honest answer is `403`.
+
+**Before:** tests 54 to 56 are done, so Rafi is a member of group 26. Log in as the second seed student (test 34 body).
+
+```text
+GET http://localhost:3000/api/v1/groups/26/join-requests
+```
+
+Body: none.
+
+**Expected:** status `403 Forbidden`.
+
+```json
+{
+  "status_code": 403,
+  "message": "Only the group leader can do this",
+  "errors": []
+}
+```
+
+(A student who is not in the group at all gets `404` with the message `This group does not exist`, so a stranger cannot confirm what the group holds.)
+
+---
+
+### Test 53 — A student lists their own requests
+
+**What it is for:** shows that a student can see the state of their own requests, newest first, and that the reply never shows the leader's id.
+
+**Before:** test 49 is done, and Rafi is still logged in.
+
+```text
+GET http://localhost:3000/api/v1/users/me/join-requests
+```
+
+Body: none.
+
+**Expected:** status `200 OK`.
+1. The first item is request A: `status` `pending`, `group_id` 26, `group_title` "Trees and graphs exam prep", `review_note` null.
+2. Older seed requests of Rafi may follow. That is normal, because the list is newest first.
+3. Every item has exactly these keys: `id`, `group_id`, `group_title`, `status`, `message`, `review_note`, `reviewed_at`, `created_at`. There is no `reviewed_by`.
+4. `meta` has `page` 1 and `limit` 10. `total` depends on the seed.
+
+---
+
+### Test 54 — The leader approves a request (transaction success)
+
+**What it is for:** shows the multi-table transaction that approving a request runs. It counts the members, checks `max_size`, adds the member, updates the request, and saves the student's notification. Either all of it is saved or none of it is.
+
+**Before:** logged in as `student01` (test 51). Requests A and B are both pending.
+
+```text
+POST http://localhost:3000/api/v1/join-requests/A/approve
+```
+
+Replace `A` with the real id. Body: none.
+
+**Expected:** status `200 OK`. The leader view of request A, with `status` `approved`, `reviewed_at` filled, `review_note` null, and `student` Rafi.
+
+**Manual step (DBeaver, query 1).** Replace `A_ID` and `B_ID` with the real ids:
+
+```sql
+SELECT jr.id AS request_id, jr.user_id AS student_id, jr.status AS request_status, jr.reviewed_at IS NOT NULL AS is_reviewed, g.max_size, (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = jr.group_id AND gm.status = 'active') AS active_members, (SELECT COUNT(*) FROM notifications n WHERE n.user_id = jr.user_id AND n.type = 'join_request_approved') AS approved_notifications FROM join_requests jr JOIN groups g ON g.id = jr.group_id WHERE jr.id IN (A_ID, B_ID) ORDER BY jr.id;
+```
+
+**Expected:**
+1. Row A: `student_id` 3, `request_status` `approved`, `is_reviewed` true, `max_size` 8, `active_members` 2, `approved_notifications` 1.
+2. Row B: `request_status` `pending`, `is_reviewed` false, `active_members` 2, `approved_notifications` 0.
+
+**Manual step (DBeaver, query 2):**
+
+```sql
+SELECT id, group_id, user_id, role, status, joined_at FROM group_members WHERE group_id = 26 ORDER BY id;
+```
+
+**Expected:** 2 rows. Anika (user 2) is `leader` and `active`. Rafi (user 3) is `member` and `active`.
+
+---
+
+### Test 55 — The leader approves in a full group (rollback)
+
+**What it is for:** shows the rollback. When the group is full, the transaction stops at the size check, and nothing is saved: no member row, no changed request, no notification.
+
+**Before:** test 54 is done. Make the group full: as `student01`, send `PATCH http://localhost:3000/api/v1/groups/26` with the body `{ "max_size": 2 }`. Expect `200` with `member_count` 2 and `seats_left` 0. (Anika and Rafi are 2 active members, so the size is allowed.)
+
+```text
+POST http://localhost:3000/api/v1/join-requests/B/approve
+```
+
+Replace `B` with the real id. Body: none.
+
+**Expected:** status `409 Conflict`.
+
+```json
+{
+  "status_code": 409,
+  "message": "This group is full",
+  "errors": []
+}
+```
+
+**Manual step (DBeaver):** run query 1 and query 2 of test 54 again, with the same ids. **Expected:**
+1. Row A is still `approved`.
+2. Row B is still `pending`, and `is_reviewed` is false.
+3. `max_size` is 2 and `active_members` is 2 on both rows.
+4. `approved_notifications` is 0 for row B.
+5. Query 2 still shows exactly the same 2 rows. There is no row for `postman01`. That is the rollback.
+
+**Cleanup:** do not set the size back yet. Tests 57 and 56 come next. Set `max_size` back to 8 after test 56.
+
+---
+
+### Test 56 — The leader rejects with a reason
+
+**What it is for:** shows that the leader can refuse a request, and that the reason is saved for the student. The outer spaces of the reason are removed.
+
+**Before:** logged in as `student01`. Request B is still pending.
+
+```text
+POST http://localhost:3000/api/v1/join-requests/B/reject
+```
+
+Body (raw, JSON). The spaces around the reason are there on purpose:
+
+```json
+{
+  "reason": "  We meet only in the evening  "
+}
+```
+
+**Expected:** status `200 OK`. The leader view of request B, with `status` `rejected`, `review_note` "We meet only in the evening" (no outer spaces), and `reviewed_at` filled. No member is added, and the student gets a `join_request_rejected` notification.
+
+**Cleanup:** set the size of group 26 back: `PATCH http://localhost:3000/api/v1/groups/26` with the body `{ "max_size": 8 }`. Expect `200` with `seats_left` 6.
+
+---
+
+### Test 57 — The leader rejects with no reason
+
+**What it is for:** shows that a request can never be refused without a real reason, so a student is never left wondering why.
+
+**Before:** logged in as `student01`. Request B is still pending. (Run this before test 56.)
+
+```text
+POST http://localhost:3000/api/v1/join-requests/B/reject
+```
+
+Body (raw, JSON):
+
+```json
+{}
+```
+
+**Expected:** status `400 Bad Request`. `message` is `Validation failed`, and `errors` has several items. Every `field` is `reason`, for example `reason must be a string` and `reason must be longer than or equal to 3 characters`. The order may differ. Request B stays pending.
+
+---
+
+### Test 58 — A student cancels their own request
+
+**What it is for:** shows that a student can take back their own pending request, and that it then becomes final.
+
+**Before:** log in as `postman01` (test 07 body). Send a new join request to group 26 as setup: `POST http://localhost:3000/api/v1/groups/26/join-requests` with the body `{ "message": "Trying again in the evening group" }`. Expect `201`. **Write down the id: this is request C.**
+
+```text
+POST http://localhost:3000/api/v1/join-requests/C/cancel
+```
+
+Body: none.
+
+**Expected:** status `200 OK`. The student view of request C, with `status` `cancelled`, `review_note` null, and `reviewed_at` null. A second cancel of the same request gives `409` with the message `This request has already been answered`.
+
+---
+
+### Test 59 — A student who is not in the group tries to approve
+
+**What it is for:** shows that only the leader can approve. Someone who is not in the group cannot even tell that the request exists.
+
+**Before:** logged in as `postman01`, with request C from test 58's setup (run this before test 58, while C is still pending). `postman01` is not a member of group 26.
+
+```text
+POST http://localhost:3000/api/v1/join-requests/C/approve
+```
+
+Body: none.
+
+**Expected:** status `404 Not Found`.
+
+```json
+{
+  "status_code": 404,
+  "message": "This join request does not exist",
+  "errors": []
+}
+```
+
+Request C stays pending.
+
+---
+
+### Test 60 — Join request rate limit
+
+**What it is for:** shows that sending too many join requests in one minute is blocked, so a script cannot spam every group.
+
+**Before:** logged in as `postman01`. Wait 60 seconds after the last send, or restart the backend. The counts are in memory, and they are counted per address, not per person. Request C must be cancelled (test 58), so nothing is pending.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/join-requests
+```
+
+Body (raw, JSON):
+
+```json
+{}
+```
+
+**Manual steps:** click **Send** 11 times, one after the other, within a minute.
+1. Call 1 gives `201`, because nothing is pending.
+2. Calls 2 to 10 give `409` (a pending request already exists). They still count toward the limit.
+3. Call 11 gives `429`.
+
+**Expected on call 11:** status `429 Too Many Requests`.
+
+```json
+{
+  "status_code": 429,
+  "message": "Too many requests. Please try again later",
+  "errors": []
+}
+```
+
+**Manual check:** in the response **Headers** tab, `Retry-After` is there. It is a number of seconds, close to 60.
+
+**Cleanup:** call 1 left one pending request from `postman01`. Run the "Cancel the pending requests of group 26 after test 60" SQL above.
 
 ---
 
