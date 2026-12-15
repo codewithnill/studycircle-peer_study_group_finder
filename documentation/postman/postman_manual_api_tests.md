@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 60, on 22 November 2026.
-**Next test number:** 61.
+**Tests done up to:** test 70, on 16 December 2026.
+**Next test number:** 71.
 
 ## 1. What This File Is
 
@@ -47,7 +47,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 3. In Postman, keep **No Environment** selected. Cookies are saved by Postman for `localhost`. Send the requests in the same Postman window, so the cookies are kept.
 4. The seed data must exist. If it does not, run `npm run seed` in `backend/`. This wipes the development database first.
 5. The access cookie lives **15 minutes**. If a protected route (like `me`) gives `401` after a break, log in again first.
-6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
+6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
 7. Postman shows helper bars ("Fix 401 Unauthorized error", "Add tests", "Change method to POST"). They are not part of the project. Click **Decline**. Do not "fix" the project because of them.
 8. A `GET` request should have no body. If you reuse a `POST` tab for a `GET` request, clear the body.
 
@@ -55,10 +55,10 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 
 | Item | Value | Notes |
 |---|---|---|
-| Postman test account | `postman01@studycircle.test` | Made by test 01. Password `Postman@123`. Role `student`. In round 5 it is the student who is not in group 26 (tests 55 to 60). |
-| Seed student | `student01@studycircle.test` | Made by the seed script. Password `Student@12345`. Name "Anika Rahman" (checked on 17 November 2026). Seed ids start at 2 for the first student. The leader of group 26. |
-| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37, and as the student who asks to join in round 5. |
-| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 5 it has 2 active members** (Anika and Rafi), and `max_size` 8 (set back after test 55). |
+| Postman test account | `postman01@studycircle.test`, id `34` | Made by test 01. Password `Postman@123`. Role `student`. In round 5 it is the student who is not in group 26 (tests 55 to 60). In round 6 it joins group 26 and is then removed (tests 61 to 69). |
+| Seed student | `student01@studycircle.test` | Made by the seed script. Password `Student@12345`. Name "Anika Rahman" (checked on 17 November 2026). Seed ids start at 2 for the first student. The leader of group 26 (she hands it to Rafi in test 65 and gets it back by the auto-promote in test 70). |
+| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37, as the student who asks to join in round 5, and as the leader for tests 68 to 70 in round 6. |
+| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 6 it has 1 active member,** Anika, who is the leader, and `max_size` 8. Rafi's row is `left` and `postman01`'s row is `removed`. Both rows stay as history. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
@@ -80,6 +80,10 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | Group search (`200`) | `data` is a list of group cards, and `meta` has `page`, `limit`, `total`, `total_pages`. Each card has `id`, `title`, `topic`, `exam_date` (`YYYY-MM-DD` or null), `mode`, `location`, `max_size`, `member_count`, `seats_left`, `created_at`, `subject` and `leader` (each `id` and `name`), and `level` (`id` and `name`, or null). No `description`, no `status`, no `my_role`, no emails. Checked on 22 November 2026. |
 | Join request, student view (`201` or `200`) | `data` with `id`, `group_id`, `group_title`, `status`, `message`, `review_note` (filled only for a rejected request), `reviewed_at`, `created_at`. No `reviewed_by`, no email. Used by send, cancel, and the student's own list (which adds a `meta` block). Checked on 22 November 2026. |
 | Join request, leader view (`200`) | `data` with `id`, `status`, `message`, `review_note`, `reviewed_at`, `created_at`, and `student` (`id`, `name`, `department`, `academic_year`). No email. Used by the group's list (which adds a `meta` block), approve, and reject. Checked on 22 November 2026. |
+| Member list (`200`) | `data` is a list. Each person has `user_id`, `name`, `department`, `academic_year`, `role` (`leader` or `member`), and `joined_at`. The leader comes first, then the oldest member. No `meta` block (a group holds at most 30 people), no email. Checked on 16 December 2026. |
+| Leave a group (`200`) | `data` with `group_id`, `my_status` (`left`), `new_leader_id` (the auto-promoted leader, or null), and `group_archived` (true when nobody was left). Checked on 16 December 2026. |
+| Remove a member (`200`) | `data` with `group_id`, `user_id`, and `status` (`removed`). Checked on 16 December 2026. |
+| Hand over leadership (`200`) | `data` with `group_id`, `leader_id`, and `previous_leader_id`. Checked on 16 December 2026. |
 | Any error | `status_code`, `message`, `errors` (a list, empty unless it is a form error) |
 
 ## 6. Test Log
@@ -146,6 +150,16 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 58 | A student cancels their own request | `200`, `cancelled` | 22 November 2026 |
 | 59 | A student who is not in the group tries to approve | `404` | 22 November 2026 |
 | 60 | Join request rate limit | `429`, `Retry-After` | 22 November 2026 |
+| 61 | A stranger lists the members | `404`, same reply as an unknown group | 16 December 2026 |
+| 62 | An active member lists the members | `200`, leader first, 6 safe keys, no email | 16 December 2026 |
+| 63 | The leader hands leadership to herself | `400` | 16 December 2026 |
+| 64 | The leader tries to remove herself | `400` | 16 December 2026 |
+| 65 | The leader hands over leadership | `200`, DBeaver: one leader, `leader_id` matches, `became_leader` saved | 16 December 2026 |
+| 66 | A second active leader through a real request | `409`, the one-leader index refuses it, DBeaver: every row unchanged | 16 December 2026 |
+| 67 | A member who is not the leader tries a handover | `403` | 16 December 2026 |
+| 68 | The leader removes a member | `200`, DBeaver: row `removed` with `removed_by` | 16 December 2026 |
+| 69 | The removed member lists the members with their own login | `404` at once | 16 December 2026 |
+| 70 | The leader leaves (auto-promote) | `200`, DBeaver: next member is the one leader, `became_leader` saved | 16 December 2026 |
 
 **Rounds:**
 
@@ -156,6 +170,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 3 | 22 November 2026 | 30 to 39 | Group routes (create, the location and past-date rules, a refused extra field, view by another student, unknown id, leader edit, edit by a non-leader, empty edit, the leader row in DBeaver). All passed. The tests were run in the order 30 to 35, then 37, then 36, 38, and 39, to save one login. Group 26 stays in the development database as demo data. The `409` size case needs more members, so it is covered only by the e2e tests. |
 | 4 | 22 November 2026 | 40 to 48 | Group search (no filters, page 2, subject filter, nearest exam sort, no match, bad exam range, bad subject id, unknown key, no login). All passed. Nothing was changed in the database. Test 48 ends with a logout. |
 | 5 | 22 November 2026 | 49 to 60 | Join requests (send, a second pending request refused by the real index, the leader's list, a member refused, the student's own list, approve with the DBeaver rows, the full-group rollback with the DBeaver rows, reject with and without a reason, cancel, a stranger refused, the rate limit). All passed. The tests were run in a different order than their numbers (see Section 7). Rafi Sarker stays a member of group 26, and its `max_size` is back to 8. |
+| 6 | 16 December 2026 | 61 to 70 | Leaving, removing, handing over, and the auto-promote (member list for a stranger and a member, handover to oneself, removing oneself, handover with the DBeaver rows, the one-leader index broken with a real request and the DBeaver rollback, handover by a member, removal with the DBeaver row, the removed member checked with their own login, the leader leaves with the DBeaver rows). All passed. The tests run in number order. Group 26 ends with Anika as the leader and the only active member. The leave and remove rate limits and the race between a handover and a "leader leaves" are covered by the e2e tests only. |
 
 ## 7. Test Details
 
@@ -176,7 +191,20 @@ The tests of round 1 depend on each other. Run them in order the first time. Aft
 
 Request **A** is the one Rafi sends in test 49. Request **B** is the first one `postman01` sends (step 2). Request **C** is the second one `postman01` sends (step 8). Replace `A`, `B`, and `C` in the addresses and the SQL with the real ids.
 
-**Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids. After round 5, group 26 has 2 active members, so it shows `member_count` 2 and `seats_left` 6 in the search and on its page. In test 34, Rafi is now a member, so his `my_role` is `member` and not `null`.
+**The tests of round 6 (61 to 70) use group 26 and the same three accounts, and they run in number order.** Steps marked "setup" have no number and need no image.
+
+| Step | Logged in as | What to do |
+|---|---|---|
+| 1 | `postman01` | Test 61. Setup: send a join request to group 26 (request **D**) |
+| 2 | Anika (`student01`) | Setup: approve request D. Then test 62, test 63, test 64, test 65, test 66 |
+| 3 | `postman01` | Test 67 |
+| 4 | Rafi (`student02`) | Test 68 |
+| 5 | `postman01` | Test 69 |
+| 6 | Rafi | Test 70 |
+
+Request **D** is the one `postman01` sends in step 1. Replace `D` in the address with the real id. Login allows 5 calls per minute, so wait 60 seconds if a login gives `429`.
+
+**Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids. After round 5, group 26 had 2 active members. After round 6 it has 1 again (Anika), so it shows `member_count` 1 and `seats_left` 7 in the search and on its page. In test 34, Rafi left in test 70, so his `my_role` is `null` again.
 
 **Message wording.** On 19 November 2026 every auth message got a capital first letter, and the `429` message became a plain sentence. The expected replies below show the new text. Images 01 to 19 were saved on 17 November 2026, so they show the old lowercase text. They still prove the same behaviour.
 
@@ -236,6 +264,18 @@ UPDATE join_requests SET status = 'cancelled', updated_at = now() WHERE group_id
 
 ```sql
 DELETE FROM group_members WHERE group_id = 26 AND user_id = 3;
+```
+
+**Check group 26 before round 6.** It must show `leader_id` 2, `max_size` 8, `status` active, and `active_members` 2 (Anika and Rafi). Use the same query as "Check group 26 before round 5", with `g.leader_id` added:
+
+```sql
+SELECT g.id, g.title, g.leader_id, g.max_size, g.status, (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id AND gm.status = 'active') AS active_members FROM groups g WHERE g.id = 26;
+```
+
+**Undo the made-up bug of test 66** (always run this right after the image of test 66):
+
+```sql
+UPDATE groups SET leader_id = 3, updated_at = now() WHERE id = 26;
 ```
 
 ---
@@ -1899,6 +1939,346 @@ Body (raw, JSON):
 **Manual check:** in the response **Headers** tab, `Retry-After` is there. It is a number of seconds, close to 60.
 
 **Cleanup:** call 1 left one pending request from `postman01`. Run the "Cancel the pending requests of group 26 after test 60" SQL above.
+
+---
+
+### Test 61 — A stranger lists the members
+
+**What it is for:** shows that someone who is not in the group cannot see who is inside it. The reply is the same `404` as for a group that does not exist.
+
+**Before:** run the "Check group 26 before round 6" query above. Log in as `postman01` (test 07 body), and expect `200` with the name "Postman One". `postman01` is not a member of group 26.
+
+```text
+GET http://localhost:3000/api/v1/groups/26/members
+```
+
+Body: none.
+
+**Expected:** status `404 Not Found`.
+
+```json
+{
+  "status_code": 404,
+  "message": "This group does not exist",
+  "errors": []
+}
+```
+
+No `data` key and no member names.
+
+---
+
+### Test 62 — An active member lists the members
+
+**What it is for:** shows who a member sees inside the group: the leader first, then the oldest member, with only safe profile fields and no email.
+
+**Before:**
+1. Still logged in as `postman01`, send a join request as setup: `POST http://localhost:3000/api/v1/groups/26/join-requests` with the body `{ "message": "I want to practise trees and graphs with this group" }`. Expect `201`. **Write down the id: this is request D.**
+2. Log in as `student01` (test 14 body). Expect `200` with the name "Anika Rahman".
+3. Approve request D: `POST http://localhost:3000/api/v1/join-requests/D/approve`, body none. Expect `200` with `status` `approved`. Group 26 now has 3 active members.
+
+```text
+GET http://localhost:3000/api/v1/groups/26/members
+```
+
+Body: none.
+
+**Expected:** status `200 OK`. On 16 December 2026 the reply was:
+
+```json
+{
+  "data": [
+    { "user_id": 2, "name": "Anika Rahman", "department": "Physics", "academic_year": 2, "role": "leader", "joined_at": "2026-11-21T19:56:21.940Z" },
+    { "user_id": 3, "name": "Rafi Sarker", "department": "Mathematics", "academic_year": 1, "role": "member", "joined_at": "2026-12-11T04:07:02.679Z" },
+    { "user_id": 34, "name": "Postman One", "department": "CSE", "academic_year": 2, "role": "member", "joined_at": "2026-12-15T18:00:29.664Z" }
+  ]
+}
+```
+
+1. The leader comes first, then the other members, oldest `joined_at` first.
+2. Each person has exactly the keys `user_id`, `name`, `department`, `academic_year`, `role`, `joined_at`.
+3. No `email`, no `status`, no `meta` block.
+
+The `joined_at` times and the `user_id` of `postman01` change from run to run. Write down the `user_id` of `postman01`. Tests 66 to 69 use it (34 on 16 December 2026).
+
+---
+
+### Test 63 — The leader hands leadership to herself
+
+**What it is for:** shows that a handover to the person who already leads is refused with a plain sentence.
+
+**Before:** logged in as `student01` (test 62), the leader of group 26.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/handover
+```
+
+Body (raw, JSON):
+
+```json
+{
+  "new_leader_id": 2
+}
+```
+
+**Expected:** status `400 Bad Request`.
+
+```json
+{
+  "status_code": 400,
+  "message": "You are already the leader of this group",
+  "errors": []
+}
+```
+
+Nothing changes.
+
+---
+
+### Test 64 — The leader tries to remove herself
+
+**What it is for:** shows that the leader cannot remove herself, because that would leave the group with no leader. The message points to the leave route instead.
+
+**Before:** logged in as `student01`, the leader of group 26.
+
+```text
+DELETE http://localhost:3000/api/v1/groups/26/members/2
+```
+
+Body: none.
+
+**Expected:** status `400 Bad Request`.
+
+```json
+{
+  "status_code": 400,
+  "message": "The leader cannot remove themselves. Use leave instead",
+  "errors": []
+}
+```
+
+Anika stays the active leader.
+
+---
+
+### Test 65 — The leader hands over leadership
+
+**What it is for:** shows that a handover is instant, with no accept step. One transaction changes `groups.leader_id` and both member roles together, and the new leader gets a `became_leader` notification. The old leader stays as a normal member.
+
+**Before:** logged in as `student01`. Rafi (id 3) is an active member.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/handover
+```
+
+Body (raw, JSON):
+
+```json
+{
+  "new_leader_id": 3
+}
+```
+
+**Expected:** status `200 OK`.
+
+```json
+{
+  "data": {
+    "group_id": 26,
+    "leader_id": 3,
+    "previous_leader_id": 2
+  }
+}
+```
+
+**Manual step (DBeaver, the leader query).** This query is used again in tests 66 and 70:
+
+```sql
+SELECT gm.user_id, gm.role, gm.status, g.leader_id, (SELECT COUNT(*) FROM notifications n WHERE n.user_id = gm.user_id AND n.type = 'became_leader' AND (n.payload->>'group_id')::int = 26) AS became_leader_notes FROM group_members gm JOIN groups g ON g.id = gm.group_id WHERE gm.group_id = 26 AND gm.status = 'active' ORDER BY gm.user_id;
+```
+
+**Expected:** 3 rows. User 2 is `member`, user 3 is `leader`, user 34 is `member`, all `active`. `leader_id` is 3 on every row. `became_leader_notes` is 1 for user 3 and 0 for the others.
+
+Stay logged in as `student01`. Test 66 comes next.
+
+---
+
+### Test 66 — A second active leader through a real request
+
+**What it is for:** shows the database safety net. Even if a bug ever let the two leader records disagree, the partial unique index `group_members_one_active_leader_per_group` refuses a second active leader. Prisma gives `P2002`, the API answers `409` with a clear message, and the whole transaction rolls back.
+
+**How it works:** correct code never makes a second leader, so a bug is made up by hand first. `groups.leader_id` is pointed at Anika, while Rafi still holds the active leader row. Anika then hands over to `postman01`. The code believes Anika leads, so it would make `postman01` a second active leader. The index stops it.
+
+**Before:** test 65 is done. Logged in as `student01`.
+
+**Step 1 (DBeaver), the made-up bug:**
+
+```sql
+UPDATE groups SET leader_id = 2, updated_at = now() WHERE id = 26;
+```
+
+**Step 2 (Postman):**
+
+```text
+POST http://localhost:3000/api/v1/groups/26/handover
+```
+
+Body (raw, JSON). Use the `user_id` of `postman01` from test 62:
+
+```json
+{
+  "new_leader_id": 34
+}
+```
+
+**Expected:** status `409 Conflict`.
+
+```json
+{
+  "status_code": 409,
+  "message": "This group already has a leader. Please try again",
+  "errors": []
+}
+```
+
+The `P2002` code is not shown in the reply, because the service catches it and gives this sentence instead. The unit tests check that mapping, and the e2e tests run the same case against the test database.
+
+**Step 3 (DBeaver):** run the leader query of test 65. **Expected:** the same 3 rows as test 65, except that `leader_id` is 2 (the made-up bug). Only Rafi is `leader`, and `postman01` has 0 `became_leader` notifications. Nothing was saved.
+
+**Cleanup (right after the image):** run the "Undo the made-up bug of test 66" SQL above, then the leader query again. `leader_id` must be 3 on every row.
+
+---
+
+### Test 67 — A member who is not the leader tries a handover
+
+**What it is for:** shows that only the current leader can hand over leadership. A member may see the group, so the honest answer is `403`.
+
+**Before:** log in as `postman01` (test 07 body). `postman01` is a normal member of group 26, and Rafi is the leader.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/handover
+```
+
+Body (raw, JSON):
+
+```json
+{
+  "new_leader_id": 2
+}
+```
+
+**Expected:** status `403 Forbidden`.
+
+```json
+{
+  "status_code": 403,
+  "message": "Only the group leader can do this",
+  "errors": []
+}
+```
+
+Rafi stays the leader. (A student who is not in the group at all gets `404` with the message `This group does not exist`.)
+
+---
+
+### Test 68 — The leader removes a member
+
+**What it is for:** shows that the leader can remove a member. The row is not deleted. It becomes `removed`, with the time and the leader who did it, so the history stays.
+
+**Before:** log in as the second seed student (test 34 body). Expect `200` with the name "Rafi Sarker". Rafi leads group 26.
+
+```text
+DELETE http://localhost:3000/api/v1/groups/26/members/34
+```
+
+Use the `user_id` of `postman01` from test 62. Body: none.
+
+**Expected:** status `200 OK`.
+
+```json
+{
+  "data": {
+    "group_id": 26,
+    "user_id": 34,
+    "status": "removed"
+  }
+}
+```
+
+**Manual step (DBeaver):**
+
+```sql
+SELECT gm.user_id, gm.role, gm.status, gm.left_at IS NOT NULL AS has_left_at, gm.removed_by, g.leader_id FROM group_members gm JOIN groups g ON g.id = gm.group_id WHERE gm.group_id = 26 AND gm.user_id IN (2, 3, 34) ORDER BY gm.user_id;
+```
+
+**Expected:** 3 rows. User 2 is `member` and `active`. User 3 is `leader` and `active`. User 34 is `member` and `removed`, with `has_left_at` true and `removed_by` 3. `leader_id` is 3 on every row.
+
+---
+
+### Test 69 — The removed member lists the members with their own login
+
+**What it is for:** shows that a removed member loses access at once. Every member-only route reads the member row on each request, so a fresh login changes nothing.
+
+**Before:** log in as `postman01` (test 07 body). Expect `200` with the name "Postman One".
+
+```text
+GET http://localhost:3000/api/v1/groups/26/members
+```
+
+Body: none.
+
+**Expected:** status `404 Not Found`, the same reply as test 61.
+
+```json
+{
+  "status_code": 404,
+  "message": "This group does not exist",
+  "errors": []
+}
+```
+
+**Manual checks (no image):**
+1. `POST http://localhost:3000/api/v1/groups/26/leave`, body none, gives `404` with `This group does not exist`.
+2. `GET http://localhost:3000/api/v1/groups/26` gives `200` with `"my_role": null` and `"member_count": 2`. The group stays visible, but `postman01` is no longer inside.
+
+A removed member may come back only through a new join request that the leader approves.
+
+---
+
+### Test 70 — The leader leaves (auto-promote)
+
+**What it is for:** shows the auto-promote. When the leader leaves, the longest-standing active member becomes the leader in the same transaction, both leader records change together, and the new leader is told. The group is never left without a leader.
+
+**Before:** log in as the second seed student (test 34 body). Expect `200` with the name "Rafi Sarker". Rafi leads group 26, and Anika is the only other active member.
+
+```text
+POST http://localhost:3000/api/v1/groups/26/leave
+```
+
+Body: none.
+
+**Expected:** status `200 OK`.
+
+```json
+{
+  "data": {
+    "group_id": 26,
+    "my_status": "left",
+    "new_leader_id": 2,
+    "group_archived": false
+  }
+}
+```
+
+**Manual step (DBeaver):**
+
+```sql
+SELECT gm.user_id, gm.role, gm.status, gm.left_at IS NOT NULL AS has_left_at, g.leader_id, g.status AS group_status, (SELECT COUNT(*) FROM notifications n WHERE n.user_id = gm.user_id AND n.type = 'became_leader' AND (n.payload->>'group_id')::int = 26) AS became_leader_notes FROM group_members gm JOIN groups g ON g.id = gm.group_id WHERE gm.group_id = 26 AND gm.user_id IN (2, 3, 34) ORDER BY gm.user_id;
+```
+
+**Expected:** 3 rows. User 2 is `leader` and `active`, with `became_leader_notes` 1. User 3 is `member` and `left`, with `has_left_at` true (its 1 note is the old one from test 65). User 34 stays `removed`. `leader_id` is 2 on every row, and `group_status` is `active`.
+
+**Cleanup:** none. Group 26 is back to Anika as the leader and the only active member, with `max_size` 8.
 
 ---
 
