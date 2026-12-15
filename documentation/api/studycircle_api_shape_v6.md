@@ -1,13 +1,13 @@
 # StudyCircle — API Shape Rules (v6)
 
 **Written:** 8 November 2026 (v1)
-**Revised:** 20 November 2026 (v6). The profile routes (tracker item 23) were built and checked. Three rules were added: an id in the address that can never be a row id gives `404` (Sections 5 and 6), a suspended or deleted person is hidden from every public view with the same `404` as an unknown id (Sections 6 and 7), and another person's role is not shown on a public profile (Section 7). Section 8 now lists the profile routes. No earlier rule changed. Small edit on 22 November 2026 (no rule changed, the version stays v6): the first list route, the group search `GET /api/v1/groups`, was built. The shared `PaginationQueryDto` now exists (Section 4, and open item 2 in Section 9 is closed). Section 4 now says how number filters and empty values in a query are read, and Section 8 lists the group routes. Earlier revision on 19 November 2026 (v5). Two open items were closed: the `429` reply now has a plain sentence, and every top-level `message` now starts with a capital letter, including the auth messages. Section 3, rule 1 now says this. No other rule changed. Earlier revision on 19 November 2026 (v4). The code was checked against this file with 15 auth e2e tests. Three lines were changed on purpose to match the code: a suspended account gives `401`, not `403`; logout is a public route; and the `/api/v1` prefix now lives in `src/app.setup.ts`. No other rule changed. Earlier revision on 12 November 2026 (v3). The Step 5 code was run and checked. No rule was changed. This version updates the status line and adds a note about the address `/`. Small edit on 17 November 2026 (no rule changed, the version stays v3): the related files line now names the current files, the auth routes were checked against these rules, and one open item was added for the `429` message. Earlier revision on 11 November 2026 (v2): the shared code from Step 5 was written, and the small decisions made while writing it were added. No v1 rule was reversed. Some rules were made more exact.
+**Revised:** 20 November 2026 (v6). The profile routes (tracker item 23) were built and checked. Three rules were added: an id in the address that can never be a row id gives `404` (Sections 5 and 6), a suspended or deleted person is hidden from every public view with the same `404` as an unknown id (Sections 6 and 7), and another person's role is not shown on a public profile (Section 7). Section 8 now lists the profile routes. No earlier rule changed. Small edit on 22 November 2026 (no rule changed, the version stays v6): the first list route, the group search `GET /api/v1/groups`, was built. The shared `PaginationQueryDto` now exists (Section 4, and open item 2 in Section 9 is closed). Section 4 now says how number filters and empty values in a query are read, and Section 8 lists the group routes. A second small edit on 22 November 2026 (no rule changed, the version stays v6): the six join request routes were built. Section 2 says that an action which changes an item gives the changed item. Section 3 notes that the duplicate pending request is now answered with its exact message. Section 6 says that action routes give `200`. Section 7 lists the join request fields that are never sent. Section 8 lists the join request routes. Open item 1 in Section 9 is half closed. Earlier revision on 19 November 2026 (v5). Two open items were closed: the `429` reply now has a plain sentence, and every top-level `message` now starts with a capital letter, including the auth messages. Section 3, rule 1 now says this. No other rule changed. Earlier revision on 19 November 2026 (v4). The code was checked against this file with 15 auth e2e tests. Three lines were changed on purpose to match the code: a suspended account gives `401`, not `403`; logout is a public route; and the `/api/v1` prefix now lives in `src/app.setup.ts`. No other rule changed. Earlier revision on 12 November 2026 (v3). The Step 5 code was run and checked. No rule was changed. This version updates the status line and adds a note about the address `/`. Small edit on 17 November 2026 (no rule changed, the version stays v3): the related files line now names the current files, the auth routes were checked against these rules, and one open item was added for the `429` message. Earlier revision on 11 November 2026 (v2): the shared code from Step 5 was written, and the small decisions made while writing it were added. No v1 rule was reversed. Some rules were made more exact.
 **Scope:** Every REST route in the backend. This is a living document. If a rule changes, update this file and make a new version number (v3, v4).
 
 > **What this file is:** One rulebook for how every API reply looks from the outside. It has no code. The code in Step 5 and in every feature follows it.
 > **If the code and this file disagree:** this file wins. Fix the code, or change this file on purpose.
-> **Related files:** `studycircle_database_schema_mvp_v4.md` (tables), `studycircle_fixed_values.md` (fixed words), `studycircle_mvp_3_month_plan.md` (roadmap), `nestjs_setup_v11.md` (how the shared code, the auth layer, the profile routes, and the e2e tests are set up).
-> **Status (20 November 2026):** The code that follows these rules is written and checked. 163 unit tests and 44 e2e tests pass. The e2e tests use the same app setup as the real server, so they check these rules from the outside: the prefix, the `data` wrapper, the three-key error shape, the snake_case to camelCase key change (`academic_year`), the refusal of an unknown field (`role`), the field names in `errors`, the auth status codes and messages, the `429` reply with its plain sentence and `Retry-After` header, and, since v6, the profile rules: a bad id in the address gives `404`, a suspended or deleted person's public profile gives the same `404` as an unknown id, and no reply shows another person's email or role. Since 22 November 2026 the first list route exists. Its page style, the `meta` block, an empty result, an unknown query key, and the number filters were checked by hand in Postman (tests 40 to 48). They are not in the e2e tests yet. Rules that need later routes (database error codes through a real request, big ids) are not tested yet. They are tested when those routes exist. If a test shows that a rule here does not work, fix the code, or change this file on purpose and make v6.
+> **Related files:** `studycircle_database_schema_mvp_v4.md` (tables), `studycircle_fixed_values.md` (fixed words), `studycircle_mvp_3_month_plan.md` (roadmap), `nestjs_setup_v11.md` (how the shared code, the auth layer, the profile routes, the group routes, the join request routes, and the e2e tests are set up).
+> **Status (22 November 2026):** The code that follows these rules is written and checked. 267 unit tests and 85 e2e tests pass. The e2e tests use the same app setup as the real server, so they check these rules from the outside: the prefix, the `data` wrapper, the three-key error shape, the snake_case to camelCase key change (`academic_year`), the refusal of an unknown field (`role`), the field names in `errors`, the auth status codes and messages, the `429` reply with its plain sentence and `Retry-After` header, and, since v6, the profile rules: a bad id in the address gives `404`, a suspended or deleted person's public profile gives the same `404` as an unknown id, and no reply shows another person's email or role. The group search (the first list route) is checked by e2e tests too: its page style, the `meta` block, an empty result, an unknown query key, and the number filters. The join request routes are checked by e2e tests on the real test database: the exact `409` for a second pending request, the `429` reply, the `403` and `404` permission replies, and the fact that no reply shows an email or `reviewed_by`. The group routes and the search were also checked by hand in Postman (tests 30 to 48), and the join request routes in tests 49 to 60. Rules that need later routes (the one-leader index through a real request, big ids in the chat) are not tested yet. They are tested when those routes exist. If a test shows that a rule here does not work, fix the code, or change this file on purpose and make v7.
 
 ---
 
@@ -49,6 +49,8 @@ Every successful reply is wrapped in `data`. The frontend always reads the same 
 ```json
 { "data": null }
 ```
+
+**An action that changes an item** (for example approve, reject, or cancel a join request): status `200` with the changed item in `data`, so the frontend can show the new state without asking again. It does not send `null`.
 
 **Files:** a file download is not JSON. It is sent as an attachment (see the safe upload rules in the 3-month plan, Section 4). It is not wrapped in `data`. Errors on the download route still use the error shape below.
 
@@ -107,13 +109,13 @@ Rules:
 | `P2034` (two transactions collided) | `409` | The server was busy. Please try again |
 | Any other code | `500` | Something went wrong on our side |
 
-A service should still catch the cases it knows well (for example a second pending join request) and give an exact message, like the 409 example above. The table above is only the safety net.
+A service should still catch the cases it knows well (for example a second pending join request) and give an exact message, like the 409 example above. The table above is only the safety net. The join request service does this: it catches `P2002` from the partial unique index and answers with the exact message "You already have a pending request for this group". A `P2034` from a Serializable transaction is retried up to 3 times by a shared helper. Only when the last try also collides does the reply become the `409` above.
 
 ---
 
 ## 4. Pagination
 
-**Page style** (used by search, users table, groups table, reports, notifications):
+**Page style** (used by search, the join request lists, users table, groups table, reports, notifications):
 
 | Item | Rule |
 |---|---|
@@ -126,7 +128,7 @@ A service should still catch the cases it knows well (for example a second pendi
 | Past the last page | The reply has an empty `data` list and the same `meta`. It is not an error. |
 | `meta` keys | `page`, `limit`, `total`, `total_pages` |
 
-How the DTO treats them: a list route lists `page` and `limit` in its DTO with `@IsOptional()` only, and no number rule. The pagination helper cleans the values. This is needed because unknown fields are refused (Section 3, rule 5), and because a bad number must be fixed, not refused. The shared `PaginationQueryDto` (`src/common/pagination/pagination-query.dto.ts`) holds both keys. A list route's own query DTO extends it, for example `SearchGroupsDto extends PaginationQueryDto`.
+How the DTO treats them: a list route lists `page` and `limit` in its DTO with `@IsOptional()` only, and no number rule. The pagination helper cleans the values. This is needed because unknown fields are refused (Section 3, rule 5), and because a bad number must be fixed, not refused. The shared `PaginationQueryDto` (`src/common/pagination/pagination-query.dto.ts`) holds both keys. A list route's own query DTO extends it, for example `SearchGroupsDto extends PaginationQueryDto`. A list route with no other filter, like the join request lists, uses `PaginationQueryDto` itself.
 
 **Other values in a query (filters and sorts):**
 
@@ -184,13 +186,13 @@ No feature code should change key names by hand.
 
 | Code | When to use it |
 |---|---|
-| `200` | Success (read, update, action) |
+| `200` | Success (read, update, action). The action routes of a join request (approve, reject, cancel) give `200`, because they act on an item that already exists. |
 | `201` | Something was created (register, create group, send join request) |
 | `400` | Bad input (validation failed, a field the route does not list, or broken JSON) |
 | `401` | Not logged in, the login has expired, or the account is suspended or deleted. A suspended account gets the same reply as "not logged in" on purpose, so a stranger cannot tell the cases apart. |
 | `403` | Logged in, but not allowed (for example a student who is not the leader tries to edit a group, or a student calls an admin route) |
 | `404` | Not found. **Also used when a non-member asks for a group's private data** (chat, posts, files, members-only lists). We do not say "it exists but you cannot see it." **Also used** when an id in the address can never be a row id (Section 5), and when someone asks for the public profile of a suspended or deleted person: the reply is the same as for an unknown id. |
-| `409` | Conflict (a duplicate pending join request, the group is full, the person is already a member) |
+| `409` | Conflict (a duplicate pending join request, the group is full, the person is already a member, a join request that was already answered) |
 | `429` | Too many requests (rate limit hit) |
 | `500` | Server problem. The message stays generic. |
 
@@ -204,13 +206,15 @@ No feature code should change key names by hand.
 |---|---|
 | `password_hash` | Never leaves the server. |
 | `token_hash` (refresh tokens) | Never leaves the server. |
-| Another person's `email` | Emails are never shown to other users. |
+| Another person's `email` | Emails are never shown to other users. This includes the student's details in the leader's list of join requests, which show only `id`, `name`, `department`, and `academic_year`. |
 | `user_id` and the writer's name on a **review**, when the reader is the leader or the admin | The leader must not see who wrote a review (decided in week 1). |
 | `stored_name` of a file | The random server name stays private. Downloads go through the membership check route. |
 | `deleted_at` rows | Soft-deleted rows are filtered out and never shown. |
-| A suspended person, in any public view | A suspended account is hidden like a deleted one. Its public profile gives the same `404` as an unknown id, so nobody can tell that the account exists. |
+| A suspended person, in any public view | A suspended account is hidden like a deleted one. Its public profile gives the same `404` as an unknown id, so nobody can tell that the account exists. The leader's list of join requests also leaves out requests of a suspended or deleted student. |
 | Another person's `role` | A public profile shows no role, so a stranger cannot find the admin account. A person's own profile may show their own role. |
 | Hidden subjects (`is_active = false`) | A subject hidden by the admin is not shown on any profile, and adding it gives `404`, the same as an unknown subject. |
+| `reviewed_by` of a join request | The student already knows the leader from the group page. The student's view of a request never holds the leader's id. |
+| `review_note` of a join request that is not rejected | The student sees the leader's reason only on a rejected request. |
 
 **How to enforce it:** every route sends its reply through a response shape (a DTO or serializer) that lists only the safe fields. Never send a raw Prisma object.
 
@@ -227,6 +231,7 @@ The shape of the reply does not decide access. The server checks every request.
 5. Group space routes (chat, posts, files, members list): need an **active** member of that group. A removed member loses access at once.
 6. Profile routes: need a valid login. The routes that change data use `me` in the address (`PATCH /users/me`, `POST /users/me/subjects`, `DELETE /users/me/subjects/5`) and never a user id, so a person can only change their own profile. The user id always comes from the login cookie. Any logged-in person may read another person's public profile (`GET /users/12/profile`).
 7. Group routes: need a valid login. Any logged-in person may search groups (`GET /groups`) and open a group page (`GET /groups/12`). Search shows only active groups whose exam date has not passed. Only the leader may change a group (`PATCH /groups/12`), as rule 3 says.
+8. Join request routes: need a valid login. Any logged-in student may send a request to an active group (`POST /groups/12/join-requests`) and may list or cancel only their own requests (`GET /users/me/join-requests`, `POST /join-requests/5/cancel`). The student id always comes from the login cookie. Only the leader of the group may list its pending requests (`GET /groups/12/join-requests`) and approve or reject them (`POST /join-requests/5/approve`, `POST /join-requests/5/reject`). On these leader routes, a member who is not the leader gets `403`, and a non-member gets `404`. Only a `pending` request can change.
 
 ---
 
@@ -244,9 +249,10 @@ The shape of the reply does not decide access. The server checks every request.
 | Shared page query DTO | Lists `page` and `limit` as allowed query keys. Every list route's query DTO extends it. | `src/common/pagination/pagination-query.dto.ts` |
 | Fixed-word constants | The fixed `varchar` lists from `studycircle_fixed_values.md`, Part B. | `src/common/constants/` |
 | Safe id pipe | Checks an id in the address (Section 5) and gives `404` with the route's message when it can never be a row id. It runs after the global pipes, which have already turned the text into a number. | `src/common/pipes/parse-id.pipe.ts` |
+| Serializable retry helper | Runs database work in a Serializable transaction and runs it again after a collision (`P2034`), up to 3 tries. Approve and reject use it, so a group can never go over its size. | `src/common/database/run-serializable.ts` |
 
 **Open items to confirm after testing:**
-1. Prisma error codes with the PostgreSQL adapter. Break each of the two partial indexes with a real request and check which code comes back. The table in Section 3, rule 8 is the expected result.
+1. Prisma error codes with the PostgreSQL adapter. Break each of the two partial indexes with a real request and check which code comes back. The table in Section 3, rule 8 is the expected result. **Half closed (22 November 2026):** the pending-request index was broken with a real request. The database gave `P2002`, and the join request service answered `409` with the exact message "You already have a pending request for this group". The one-leader index is still open, because it needs the leadership routes (week 5).
 2. **Closed (22 November 2026).** The shared `PaginationQueryDto` was built with the group search, the first list route (Section 4).
 3. The cursor helper for chat is not built yet (week 6).
 4. **Closed (19 November 2026).** The `429` reply from the rate limit had the message `ThrottlerException: Too Many Requests`. The exception filter now gives every `429` the plain sentence "Too many requests. Please try again later", with an empty `errors` list. The `Retry-After` header (for example `60`) is still sent, because the filter never touches headers. A unit test and an e2e test check both.

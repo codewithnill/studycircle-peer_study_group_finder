@@ -34,7 +34,9 @@ function wait(ms: number): Promise<void> {
 // runs one piece of database work inside a transaction at the serializable level,
 // and runs it again from the start when it collides with another transaction.
 // "serializable" makes postgres act as if transactions ran one after the other, never at the same time.
-// this replaces a row lock, which prisma does not offer without raw sql.
+// note: the leadership changes (leave, remove, handover) also lock the group row with a small raw query
+// ("FOR UPDATE" in leadership.service.ts), so two of them on the same group wait for each other.
+// the lock and this level work together: the lock makes the second change wait, and this level makes it run again with fresh data.
 // "<T>" means the helper gives back whatever the work gives back.
 export async function runSerializable<T>(
   prisma: TransactionRunner,

@@ -4,7 +4,7 @@
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -30,7 +30,19 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | ADDED | Folder tree after the group routes | Final Folder Structure (After Group Routes) |
 | ADDED | Troubleshooting rows, cheat sheet rows, and rules for the profile routes | Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 | CHANGED | `register.dto.ts` now uses the shared limits and turns an empty `department` into `null` | Part 10, Step 52 |
-| UPDATED | The unit test count is now 214 in 22 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, and 185 in 21 after Step 59). The e2e count is now 67 in 6 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, and 62 in 6 after Step 59) | Parts 10 to 13 |
+| ADDED | Part 14: the 13 join request decisions and the small choices made while writing the code | Part 14, Step 62 |
+| ADDED | Part 14: the shared `runSerializable` retry helper (Serializable transaction, up to 3 tries on `P2034`), and why it is needed | Part 14, Step 63 |
+| ADDED | Part 14: the small `NotificationsService` and its module | Part 14, Step 64 |
+| ADDED | Part 14: `join-requests.constants.ts`, `SendJoinRequestDto`, and `RejectJoinRequestDto` | Part 14, Step 65 |
+| ADDED | Part 14: `JoinRequestsService` with send, cancel, two lists, approve, and reject, the reply shapes, and the approve transaction in order | Part 14, Step 66 |
+| ADDED | Part 14: `JoinRequestsController` with six routes, `JoinRequestsModule`, and the wiring in `app.module.ts` | Part 14, Step 67 |
+| ADDED | Part 14: the new unit and e2e tests, the checks, and Postman round 5 | Part 14, Step 68 |
+| ADDED | Known limits of the join requests | Part 14, end |
+| CHANGED | The known-limit row "Members are added only by tests for now" and the search decision row about full groups, because join requests now add members | Known Limits of the Group Routes, Part 13 decisions |
+| CHANGED | The open item about breaking the two partial indexes: the pending-request index is done, the one-leader index is still open | Step 21 |
+| ADDED | Folder tree after the join requests | Final Folder Structure (After Join Requests) |
+| ADDED | Troubleshooting rows, cheat sheet rows, and rules for the join requests | Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
+| UPDATED | The unit test count is now 267 in 27 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, and 214 in 22 after Step 61). The e2e count is now 85 in 7 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, and 67 in 6 after Step 61) | Parts 10 to 14 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 
@@ -40,11 +52,11 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 
 | Location | Purpose | Final state |
 |---|---|---|
-| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, six feature modules and the `lookups` module, a seed script, and a test database setup for e2e tests |
+| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, six feature modules and the `lookups`, `notifications`, and `join-requests` modules, a seed script, and a test database setup for e2e tests |
 | `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
-| `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 21 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, and 1 from Part 13: the shared `PaginationQueryDto`) |
+| `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 23 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, and 2 from Part 14: the retry helper `run-serializable.ts` and its spec) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
-| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, and 6 support files in `support/` |
+| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, and 6 support files in `support/` |
 | `frontend/` | Planned Next.js frontend with React 19, TypeScript, and Tailwind CSS | Empty placeholder folder |
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
@@ -689,7 +701,7 @@ Run these checks:
 Checks that need a real route:
 - Send a body with a snake_case key. It must reach the code as camelCase and be validated. **Done:** the auth e2e test sends `academic_year` on register (Step 47).
 - Send a body with a field that the DTO does not list. It must give a 400 with an `errors` item. **Done:** the auth e2e test sends `role` on register (Step 47).
-- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Still open:** it needs the join request and leadership routes (week 5).
+- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Half done:** the pending-request index was broken with a real request in Part 14 (`P2002`, answered as `409`, with nothing extra saved). The one-leader index is still open, because it needs the leadership routes (week 5).
 
 ---
 
@@ -2137,7 +2149,7 @@ Commit: `src/auth/guards/jwt-auth.guard.spec.ts` and `src/auth/guards/roles.guar
 | "Today" means the server's UTC date | Late at night in Bangladesh (UTC+6), UTC can still be yesterday, so the check is a little kind and never unfair. |
 | The leader's name is shown to every logged-in user | Only the name and id, the same as a public profile. The email is never sent. |
 | The admin cannot open a removed group yet | Admin views come in week 9. |
-| Members are added only by tests for now | Join requests and approvals are week 5. The e2e tests add members straight in the test database. |
+| Members come in only through approved join requests | Part 14 added approve. Leaving, removing, handing over, and auto-promote come next in week 5. Some e2e tests still add members straight in the test database. |
 
 ---
 
@@ -2157,7 +2169,7 @@ Commit: `src/auth/guards/jwt-auth.guard.spec.ts` and `src/auth/guards/roles.guar
 |---|---|---|---|
 | 1 | Route path | `GET /api/v1/groups` | Plural nouns (API shape, Section 5). It does not clash with `GET /groups/:id`, which needs an id after it. |
 | 2 | Which groups appear? | Only `active` groups that are not deleted. `closed`, `archived`, and `removed` are hidden. | The fixed values file (A4) says only `active` is shown in search. A closed group can still be opened by its id. |
-| 3 | Full groups | Shown, with `seats_left: 0` | A student can still see that the group exists. Joining is refused later, in week 5. |
+| 3 | Full groups | Shown, with `seats_left: 0` | A student can still see that the group exists. Sending a join request to a full group is refused with `409` (Part 14). |
 | 4 | Exam date filter | A range: `exam_from` and `exam_to`, either one or both, as `YYYY-MM-DD`. The same day in both means "exactly this day". A first day after the last day gives `400`. | One shape covers "before", "after", "between", and "on". |
 | 5 | Location filter | "Contains", ignoring upper and lower case | Places are typed freely, for example "Dhaka University" and "dhaka". |
 | 6 | No exam date in "exam soonest" | Goes last | A skill group has no deadline, so it is the least urgent. |
@@ -2251,6 +2263,214 @@ The e2e search tests make their groups straight in the test database with a smal
 | No filter for "only groups with free seats" | Full groups are shown on purpose. Add a filter later if students ask for it. |
 | "Today" means the server's UTC date | Late at night in Bangladesh, a group whose exam was "yesterday" in Dhaka can still show for a few hours. |
 | No match score | Sorting by how many filters match is a Stretch item in the plan. |
+
+---
+
+# Part 14 — Join Requests (ADDED)
+
+**What problem this solves:** a student who finds a group must be able to ask to join, and the leader must be able to say yes or no, and say why. Without this, students go back to chat messages where nobody tracks who asked, and a group can grow bigger than planned. Now every join goes through one request. The leader decides. A rejected student gets a reason. The group can never go over its size, even when two approvals arrive at the same moment.
+
+> **Status (22 November 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors. `npm test` passes 267 tests in 27 suites (it was 214 in 22). `npm run test:e2e` passes 85 tests in 7 suites (it was 67 in 6), and the output names `studycircle_test`. Postman round 5 (tests 49 to 60) was run, with DBeaver rows for the success and the rollback of the approve transaction.
+
+**Part 14 did not change `tsconfig.json`, `prisma.config.ts`, the schema, any migration, `app.setup.ts`, `package.json`, or `package-lock.json`.** No new packages were installed. The only existing file that changed is `app.module.ts`, which now imports `JoinRequestsModule`. The new module and the notifications module are new folders in `src/`.
+
+## Step 62 — The Join Request Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | Six routes, listed in Step 67 | Routes that start from a group or from "me" show whose requests they are. The action routes only need the request's own number, because each request belongs to one group. |
+| 2 | Notifications | Build a small `NotificationsService` now. It only saves one row in `notifications`, inside the same transaction as the action. The bell list and "mark as read" stay in week 8. | The plan asks for the notification service early. A row saved inside the transaction is never lost, and never exists for an action that failed. |
+| 3 | Text limits | The student's message is optional, trimmed, up to 500 characters. The reject reason is required, trimmed, 3 to 500 characters. | Both columns are `varchar(500)`. The 3-character minimum blocks an empty answer like "." or "no". |
+| 4 | A full group | Sending a request to a full group gives `409`. Approve checks the count again inside its transaction. A request that was pending before the group filled stays pending, and the leader can still reject it. | A request that can never be approved only makes the student wait. A waitlist is in the "Later" list. |
+| 5 | Who can send | Any logged-in student, for an `active`, not deleted group. An active member (the leader too) gets `409`. A closed, archived, removed, deleted, or unknown group gives `404`. A person who left or was removed may ask again. | The same `404` for every hidden group follows the API shape rules. Asking again was decided on 13 November. |
+| 6 | What a student sees | `id`, `group_id`, `group_title`, `status`, `message`, `review_note` (only when rejected), `reviewed_at`, `created_at`. Never `reviewed_by`. | The student already knows the leader from the group page. |
+| 7 | Permissions | A non-member gets `404`. A member who is not the leader gets `403` with the same message as `PATCH /groups/:id`. Cancelling someone else's request gives `404`. A request that is no longer pending gives `409`. | Private group data is never confirmed to strangers. A member may see the group, so `403` is honest. |
+| 8 | Status words | Imported from the generated Prisma client. The three notification types are imported from `src/common/constants`. | One spelling everywhere, so a typo fails while the code is checked. |
+| 9 | A person who rejoins | Approve reuses the old `group_members` row: `active`, role `member`, `joined_at` set to now, `left_at` and `removed_by` cleared. | Fixed values file, A6, rule 1: one row per person per group. A new `joined_at` puts the person at the back of the line for auto-promote. |
+| 10 | A second pending request | The code does not check first. The insert goes to the database, the partial unique index refuses it with `P2002`, and the service turns that into `409` with an exact message. | Two clicks at the same moment can both pass a code check. Only the database rule is safe. It also lets a real request break the index. |
+| 11 | Retry | One shared helper, `runSerializable`, tries up to 3 times after a collision (`P2034`), then the shared filter answers `409`. | Part B (handover and leave) reuses it. |
+| 12 | Rate limit | Sending: 10 per minute. The other routes use the default of 100. | The same as group create. Only the leader can call approve and reject, so they need no tighter limit. |
+| 13 | The course screenshot | A success and a rollback of the approve transaction, each with the database rows in DBeaver. An e2e test also sends two approvals for the last seat at the same moment. | The rollback is a full group. The race test proves the group never goes over its size. |
+
+**Small choices made while writing the code:**
+
+1. Approve and reject answer a stranger with `404` and the request message (`This join request does not exist`), not the group message, because these routes use the request's number.
+2. The leader's list shows the student's `id`, `name`, `department`, and `academic_year` only, the same safe fields as a public profile. It never shows an email.
+3. The leader's list and approve hide a suspended or deleted student, the same way public views do (API shape rules, Section 7).
+4. Approve on a group that is not `active` (for example closed) gives `409` with the message `This group is full`, because no new person may come in.
+5. The leader check runs before the "already answered" check, so a stranger can never learn the status of a request.
+
+## Step 63 — The Shared Retry Helper
+
+**The problem:** the leader may approve two students at the same moment (two tabs, or two fast clicks) when only one seat is left. Both approvals count "1 seat left" and both add a member. The group goes over its size. This kind of bug is called a **race condition**. The exact form here is **write skew**: each transaction reads the same number, makes a decision that is right on its own, and saves its change. Together the two changes break the rule.
+
+**The fix:** the **Serializable** isolation level. It makes PostgreSQL act as if transactions ran one after the other. When two of them touch the same data, PostgreSQL lets one finish and cancels the other (a serialization failure). Prisma shows this as error `P2034`. The cancelled one is run again from the start, and on the second run it reads fresh numbers. This is called optimistic concurrency control: nothing is locked first, the database checks at the end, and the work is repeated when there was a clash. The other way, pessimistic locking (`SELECT ... FOR UPDATE`), needs raw SQL, which the project avoids.
+
+Docs: https://www.postgresql.org/docs/current/transaction-iso.html and https://www.prisma.io/docs/orm/prisma-client/queries/transactions
+
+| File | What it does |
+|---|---|
+| `src/common/database/run-serializable.ts` (NEW) | `runSerializable(prisma, work)` runs `work` inside a `$transaction` at the Serializable level. On `P2034` it waits a short, growing, slightly random time and runs the whole work again, up to 3 tries in total (`SERIALIZABLE_MAX_ATTEMPTS`). Any other error goes straight to the caller. After the last try, the `P2034` error goes to the caller too, and the shared filter answers `409`, `The server was busy. Please try again`. `isTransactionConflict()` checks the error's name and code, the same way the shared filter does, so a fake error works in a test. |
+| `src/common/database/run-serializable.spec.ts` (NEW) | 9 tests with a fake connection: one try at the Serializable level, one retry then success, giving up after 3 tries, no retry after a normal error, no retry after another Prisma error, a custom maximum, and the check function on its own. |
+
+**Why the whole work runs again:** every count and check inside it reads fresh data on each try. A second try never reuses a number from the first try, so the group can never go over its size.
+
+**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part B will use the helper for the handover and the leave.
+
+## Step 64 — The Notification Service
+
+| File | What it does |
+|---|---|
+| `src/notifications/notifications.service.ts` (NEW) | `create(input, client)` saves one row in `notifications`. `client` is the transaction of the caller, so the row is saved together with the action and rolls back with it. Without a client, the normal connection is used. The payload is copied key by key (`group_id`, `group_title`, `message`, `related_id`), so no extra key can reach the column. `read_at` stays empty. |
+| `src/notifications/notifications.module.ts` (NEW) | Provides and exports the service. It has no routes yet. The bell list and "mark as read" come in week 8. |
+| `src/notifications/notifications.service.spec.ts` (NEW) | 3 tests: the row goes through the normal connection when there is no transaction, it goes through the given transaction and never through the normal connection, and an extra payload key is never saved. |
+
+The notification types and the payload shape already existed in `src/common/constants/notification-types.ts`. Part 14 uses three types: `join_request_received` (to the leader), `join_request_approved` and `join_request_rejected` (to the student). The reject message includes the leader's reason. Email can plug in here later without changing the features that call the service (the plan, Section 8, rule 6).
+
+## Step 65 — The Constants and the Two Input Shapes
+
+| File | What it does |
+|---|---|
+| `src/join-requests/join-requests.constants.ts` (NEW) | The limits (`JOIN_REQUEST_MESSAGE_MAX_LENGTH` 500, `REJECT_REASON_MIN_LENGTH` 3, `REJECT_REASON_MAX_LENGTH` 500) and five messages, each written once. |
+| `src/join-requests/dto/send-join-request.dto.ts` (NEW) | The `POST /groups/:id/join-requests` body. Only `message`, optional. `trimToNull` turns `""` or spaces into `null`. It does not list `group_id`, `user_id`, or `status`, so the validation pipe refuses them with `400`. |
+| `src/join-requests/dto/reject-join-request.dto.ts` (NEW) | The `POST /join-requests/:id/reject` body. Only `reason`, required. `trimText` removes the outer spaces first, so `"  no  "` counts as 2 characters and is refused. The client sends `reason`. The service saves it in the `review_note` column. |
+| `src/join-requests/dto/join-requests-dto.spec.ts` (NEW) | 10 tests for both shapes. |
+
+**The messages:**
+
+| Constant | Text | Status |
+|---|---|---|
+| `JOIN_REQUEST_NOT_FOUND_MESSAGE` | `This join request does not exist` | `404` |
+| `ALREADY_MEMBER_MESSAGE` | `You are already a member of this group` | `409` |
+| `GROUP_FULL_MESSAGE` | `This group is full` | `409` |
+| `DUPLICATE_PENDING_MESSAGE` | `You already have a pending request for this group` | `409` |
+| `REQUEST_ALREADY_ANSWERED_MESSAGE` | `This request has already been answered` | `409` |
+
+The group messages (`This group does not exist`, `Only the group leader can do this`) are imported from `groups.constants.ts`, never typed again.
+
+## Step 66 — The Join Requests Service
+
+`src/join-requests/join-requests.service.ts` (NEW) holds every rule. The controller stays thin.
+
+**The methods:**
+
+| Method | What it does |
+|---|---|
+| `sendRequest(groupId, userId, dto)` | One transaction at the default level: the group must be `active` and not deleted (`404`), the person must not be an active member (`409`), the group must have a free seat (`409`), then the pending request is created and the leader's notification is saved. There is no "already pending?" check. The index refuses a duplicate, and the service turns `P2002` into `409` with `DUPLICATE_PENDING_MESSAGE`. Any other error goes on unchanged. The finished request is read back after the transaction. |
+| `cancelRequest(requestId, userId)` | Finds the request by its id **and** the student's id together, so someone else's request gives `404`. Then `updateMany` changes it to `cancelled` only while it is still `pending`. A count of 0 means it was answered a split second earlier, and the answer is `409`. One database command does the check and the change, so no transaction is needed. |
+| `listMyRequests(userId, query)` | The student's own requests, newest first, with the page numbers. The reason is shown only on a rejected request. |
+| `listGroupRequests(groupId, userId, query)` | The leader's list: only `pending` requests, oldest first, only for active, not deleted students. A member who is not the leader gets `403`. A non-member gets `404`. |
+| `approveRequest(requestId, userId)` | One `runSerializable` transaction: load the request and its group and check the leader, check that the student's account is active, check that the group is `active`, count the active members and compare with `max_size`, add the member with `upsert`, set the request to `approved` with `reviewed_by` and `reviewed_at`, and save the student's notification. If any step fails, nothing is saved. |
+| `rejectRequest(requestId, userId, dto)` | One `runSerializable` transaction: the same loader, then `rejected` with the reason in `review_note`, and the student's notification. It never adds a member. |
+
+**The shared checks:**
+
+| Private method | What it does |
+|---|---|
+| `loadRequestForLeader` | Finds the request, then its group (a removed or deleted group acts as missing), then runs `assertLeader`, then checks that the request is still `pending`. The leader check runs first, so a stranger never learns the status. |
+| `assertLeader` | The leader passes. An active member gets `403`. Everyone else gets `404` with the message the route chose. The leader is read from the database, never from the request. |
+| `findActiveMembership`, `countActiveMembers` | Small reads that work inside a transaction. |
+| `readStudentView`, `readLeaderView` | Read the finished request **after** the transaction. A query with linked fields inside a transaction made the `pg` driver print a warning in Part 13, so the transactions here read only plain columns. |
+
+**The two reply shapes** (the response interceptor changes the keys to snake_case):
+
+| Shape | Keys | Used by |
+|---|---|---|
+| Student view | `id`, `group_id`, `group_title`, `status`, `message`, `review_note`, `reviewed_at`, `created_at` | send, cancel, the student's own list |
+| Leader view | `id`, `status`, `message`, `review_note`, `reviewed_at`, `created_at`, `student` (`id`, `name`, `department`, `academic_year`) | the group's list, approve, reject |
+
+Every field is written out by hand in two mapping functions, so a field added to a query later never reaches a reply by accident. `reviewed_by` is never sent. No reply holds an email.
+
+**The approve transaction, in order:**
+
+1. The retry helper starts a Serializable transaction.
+2. The request, its group, and the leader check.
+3. The student's account must still be active.
+4. The group must be `active`.
+5. The active members are counted. At or above `max_size` stops the transaction with `409` (the rollback).
+6. The member row is created, or the old row is reused (decision 9).
+7. The request becomes `approved`.
+8. The student's notification is saved.
+9. Commit. If PostgreSQL reports a collision, steps 1 to 8 run again.
+
+## Step 67 — The Controller, the Module, and the Wiring
+
+| File | What it does |
+|---|---|
+| `src/join-requests/join-requests.controller.ts` (NEW) | `@Controller()` with no name, because the routes live under `groups`, `users`, and `join-requests`. Six thin routes. `@CurrentUser()` gives the logged-in person. `ParseIdPipe` checks every id in the address. The action routes use `@HttpCode(HttpStatus.OK)`, so they answer `200`, not `201`. No route has `@Public()`. |
+| `src/join-requests/join-requests.module.ts` (NEW) | Imports `NotificationsModule`. Lists the controller and the service. |
+| `src/app.module.ts` (CHANGED) | Imports `JoinRequestsModule`. |
+
+**The routes** (all start with `/api/v1`, all need a login):
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `POST /groups/:id/join-requests` | `201`, the student view | `400` (extra field, message over 500 characters), `401`, `404` (group not open or unknown), `409` (already a member, group full, already pending), `429` (more than 10 per minute) |
+| `GET /groups/:id/join-requests` | `200`, a page of the leader view with `meta` | `401`, `403` (member, not the leader), `404` (non-member or unknown group) |
+| `GET /users/me/join-requests` | `200`, a page of the student view with `meta` | `401` |
+| `POST /join-requests/:id/approve` | `200`, the leader view | `401`, `403`, `404`, `409` (answered, group full or not open, or busy) |
+| `POST /join-requests/:id/reject` | `200`, the leader view | `400` (no reason, too short, too long), `401`, `403`, `404`, `409` |
+| `POST /join-requests/:id/cancel` | `200`, the student view | `401`, `404` (not the student's request), `409` (already answered) |
+
+`users/me/join-requests` uses `me`, so the id always comes from the login cookie. The sending limit is set with `@Throttle({ default: { limit: 10, ttl: 60_000 } })`.
+
+## Step 68 — Tests and Verify Part 14
+
+**Unit tests** (`npm test`): 267 tests in 27 suites.
+
+| File | Tests | What is proved |
+|---|---|---|
+| `src/common/database/run-serializable.spec.ts` | 9 | See Step 63. |
+| `src/notifications/notifications.service.spec.ts` | 3 | See Step 64. |
+| `src/join-requests/dto/join-requests-dto.spec.ts` | 10 | The message is optional and trimmed, `""` and spaces become `null`, 500 passes and 501 fails, a message that is not text fails. The reason is required, trimmed, 3 to 500, and must be text. |
+| `src/join-requests/join-requests.service.spec.ts` | 25 | Send (saves a pending request and tells the leader, `null` message, `404` for a group that is not open, `409` for a member and the leader, `409` for a full group, `P2002` becomes the exact `409`, another error passes on unchanged). Cancel (own request only, `404` for someone else's, `409` when answered). Both lists (own requests only, the reason only when rejected, no hidden accounts, `403` for a member, `404` for a non-member and an unknown group). Approve (member added in one Serializable transaction, the old row reused, `409` for a full group with nothing saved, `409` for a group that is not open, `403` and `404`, `404` for an unknown request, `409` when answered, `404` for a suspended student). Reject (the reason saved, `403`, `404`, `409`). |
+| `src/join-requests/join-requests.controller.spec.ts` | 6 | Every route hands the logged-in id, the address id, and the body to the service. |
+
+The service tests use small hand-written fakes. The fake `$transaction` simply runs the work with the fake database.
+
+**E2E tests** (`npm run test:e2e`): 85 tests in 7 suites. `test/join-requests.e2e-spec.ts` (NEW) holds 18 tests on the real test database, with a small `seedGroup()` helper and the login helper from Part 10:
+
+| Group | What is proved |
+|---|---|
+| Login is required | All six routes give `401` without a cookie. |
+| Send | A pending request with the exact 8 keys, the trimmed message, and the leader's notification row. A second request is refused by the **real index** with `409` and the exact message, and the failed transaction also rolled back its notification. Two sends at the same moment: one `201` and one `409`. Members, the leader, a full group, and every group that is not open (closed, archived, removed, deleted, unknown, a word) are refused. An extra `status` field and a message over 500 characters give `400`. The 11th send in a minute gives `429` with the plain sentence and a `Retry-After` header (the first send is saved, the next nine are refused as duplicates, and they still count toward the limit). |
+| Lists | The leader sees only pending requests, with the student's safe fields and no email. A member gets `403` and a stranger gets `404`. A student sees only their own requests, newest first, with the reason only on a rejected one. |
+| Approve | The success case: member row, request, and notification saved together, and the group page counts the new member. The rollback case: a group that filled up after the request was sent gives `409`, and every row stays as it was. The race: two approvals for the last seat at the same moment give one `200` and one `409`, and the group has exactly 2 active members. A member gets `403`, a stranger and an unknown id get `404`, a second approval gets `409`. A removed member rejoins through a new request, and the old member row is reused. |
+| Reject | A missing reason and a too-short reason give `400`. A good reason is saved and the student is told. A member gets `403` and a stranger gets `404`. No member is added. |
+| Cancel | Only the student's own pending request. A stranger gets `404`. A second cancel gets `409`. After cancelling, the student may ask again. |
+
+**Rules inside the e2e file:**
+1. The messages are written out in full, on purpose, so a changed message makes a test fail.
+2. Status codes from a race are sorted with a compare function (`sortedStatuses`). A plain `.sort()` compares numbers as text, and the lint rule `require-array-sort-compare` warns about it.
+3. The loser of the approve race may see `This group is full` (after a retry) or `The server was busy. Please try again` (after the last retry). Both are safe answers.
+4. Every test builds a fresh app, so the rate limit counts start at 0.
+
+**Verify.** Run from `backend/`:
+
+| Check | Command | Expected |
+|---|---|---|
+| Types | `npx tsc --noEmit` | Prints nothing |
+| Lint | `npm run lint` | `Found 0 warnings and 0 errors.` |
+| Unit tests | `npm test` | 267 tests pass in 27 suites |
+| E2E tests | `npm run test:e2e` | 85 tests pass in 7 suites, and the output names `studycircle_test` |
+| Real server | `npm run start:dev` | Six new `Mapped {/api/v1/...}` lines for the join request routes |
+| Postman (round 5) | Tests 49 to 60 in `postman_manual_api_tests.md` | All pass. The transaction success and rollback are shown with the DBeaver rows. |
+| `package.json` | `git --no-pager diff package.json` | No change |
+
+**Postman round 5 (22 November 2026).** The leader is Anika Rahman (`student01`, id 2) of group 26. Rafi Sarker (`student02`, id 3) sends a request, and a third account (`postman01`) sends two more. The success test shows the request `approved`, 2 active members, and one approved notification. The rollback test makes the group full first (`max_size` 2), and then the approve gives `409`. DBeaver shows the second request still `pending`, the same 2 member rows, and no notification. Afterwards the size is set back to 8. Rafi stays a member of group 26 in the development database.
+
+## Known Limits of the Join Requests
+
+| Limit | Plain-English explanation |
+|---|---|
+| The "group is full" check when sending is only a courtesy | Sending does not add a member, so it runs at the default level. Approve is the real guard, and it runs Serializable. |
+| A request that was pending when the group filled stays pending | The leader can still reject it with a reason. A waitlist is in the "Later" list. |
+| Approve on a closed group says `This group is full` | One message covers both cases for now. Add a separate message if the frontend needs to tell them apart. |
+| The leader's list hides requests of a suspended or deleted student | They stay in the table as history. The list shows pending requests of active students only. |
+| The bell list does not exist yet | The notification rows are saved, but the routes to read them and mark them as read come in week 8. |
+| The reject reason is also inside the notification message | The message holds the whole reason (up to 500 characters). Shorten it in the bell list if the frontend needs to. |
+| The retry gives up after 3 tries | A very busy moment gives `409`, `The server was busy. Please try again`. The person can click again. |
+| Leaving, removing, handing over, and auto-promote are not built | They come next in week 5. They will reuse `runSerializable`. |
 
 ---
 
@@ -2627,6 +2847,40 @@ studycircle-peer_study_group_finder/
         └── groups.e2e-spec.ts                (CHANGED: 5 new search tests, 4 routes in the no-cookie test)
 ```
 
+## Final Folder Structure (After Join Requests) (ADDED)
+
+This shows only what is **new or changed** after Part 14. Everything else stays as in the trees above. `package.json` did not change.
+
+```text
+studycircle-peer_study_group_finder/
+├── screenshots/
+│   └── postman_manual_api_testing/       (CHANGED: new screenshots, tests 49 to 60)
+└── backend/
+    ├── src/
+    │   ├── app.module.ts                 (CHANGED: imports JoinRequestsModule)
+    │   ├── common/
+    │   │   └── database/
+    │   │       ├── run-serializable.ts       (NEW: Serializable transaction with retry on P2034)
+    │   │       └── run-serializable.spec.ts  (NEW: 9 tests)
+    │   ├── notifications/
+    │   │   ├── notifications.module.ts       (NEW: provides and exports the service)
+    │   │   ├── notifications.service.ts      (NEW: saves one notification row, inside a transaction when given one)
+    │   │   └── notifications.service.spec.ts (NEW: 3 tests)
+    │   └── join-requests/
+    │       ├── join-requests.constants.ts    (NEW: limits and five messages)
+    │       ├── join-requests.module.ts       (NEW)
+    │       ├── join-requests.controller.ts   (NEW: six routes)
+    │       ├── join-requests.controller.spec.ts (NEW: 6 tests)
+    │       ├── join-requests.service.ts      (NEW: send, cancel, two lists, approve, reject)
+    │       ├── join-requests.service.spec.ts (NEW: 25 tests)
+    │       └── dto/
+    │           ├── send-join-request.dto.ts      (NEW)
+    │           ├── reject-join-request.dto.ts    (NEW)
+    │           └── join-requests-dto.spec.ts     (NEW: 10 tests)
+    └── test/
+        └── join-requests.e2e-spec.ts         (NEW: 18 tests for the six routes)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -2724,6 +2978,19 @@ studycircle-peer_study_group_finder/
 | `GET /groups` gives `200` with `{ "data": [] }` | Nothing matches the filters, or the page is past the last page. | This is not an error. Check `meta.total`, and loosen the filters. |
 | `DeprecationWarning: Calling client.query() when the client is already executing a query` in a test run | A query that asks for linked fields (like `subject` or `_count`) runs inside a transaction. Prisma 7 starts several small queries at once on the one transaction connection. | Read with linked fields outside a transaction, as the search does (Part 13, Step 61). To find the line, run `$env:NODE_OPTIONS="--trace-deprecation"` before the tests, then `$env:NODE_OPTIONS=""` after. |
 | Postman says `Invalid protocol: get http:` | The word `GET` was pasted into the address box. | Keep `GET` in the dropdown and only the address in the box. |
+| `POST /groups/:id/join-requests` gives `409`, `You already have a pending request for this group` | The student already has a pending request for this group. The partial unique index refused the second one (`P2002`). | This is the rule working. Cancel the old request (`POST /join-requests/:id/cancel`) or wait for the leader's answer. |
+| `POST /groups/:id/join-requests` gives `409`, `You are already a member of this group` | The person is an active member, or the leader, of the group. | This is the rule working. A person who left or was removed may ask again. |
+| `POST /groups/:id/join-requests` gives `404`, `This group does not exist` | The group is closed, archived, removed, deleted, or unknown. Only `active` groups take requests. | Check `status` and `deleted_at` in DBeaver. This is on purpose. |
+| A join request route gives `409`, `This group is full` | The active members (the leader counts) have reached `max_size`. On approve, the group may also not be `active`. | Check `max_size`, the active member count, and `status` in DBeaver. The leader can raise the size with `PATCH /groups/:id`, or reject the request. |
+| Approve, reject, or cancel gives `409`, `This request has already been answered` | Only `pending` can change. Approved, rejected, and cancelled are final. | Check `status` in `join_requests`. The student can send a new request if nothing is pending. |
+| Approve or reject gives `404`, `This join request does not exist` | The id is unknown, the person is not in the group, or the student's account is suspended or deleted. | Check the id, the login, and the student's `status` in DBeaver. |
+| The leader's list or approve gives `403`, `Only the group leader can do this` | The person is a member of the group, but not its leader. | Log in as the leader. The leader is read from `groups.leader_id`. |
+| Approve gives `409`, `The server was busy. Please try again` | Two transactions collided on the same group three times in a row. | Click again. The retry helper already tried 3 times. |
+| Reject gives `400` and every `field` is `reason` | The reason is missing, shorter than 3 characters after trimming, longer than 500, or not text. | Send a real reason, for example `{ "reason": "We meet only in the evening" }`. |
+| Sending a join request gives `429` | More than 10 sends in one minute from one address. Refused duplicates count too. | Wait 60 seconds. The reply has a `Retry-After` header. |
+| The leader's list is empty, but a student asked | Only pending requests of active, not deleted students show. The request may be answered, or the student suspended. | Check `status` in `join_requests` and `users` in DBeaver. |
+| A student does not see the reason on a request | The reason is shown only when the status is `rejected`. | Check that the request is rejected. This is on purpose. |
+| Lint warns `typescript(require-array-sort-compare)` in a test | `.sort()` was used with no compare function. It compares numbers as text. | Use `.sort((a, b) => a - b)` for numbers, like `sortedStatuses` in the join requests e2e file. |
 
 ## Quick Cheat Sheet
 
@@ -2783,6 +3050,14 @@ studycircle-peer_study_group_finder/
 | Search groups (Postman, logged in) | `GET http://localhost:3000/api/v1/groups` |
 | Search one subject, nearest exam first (Postman, logged in) | `GET http://localhost:3000/api/v1/groups?subject_id=2&sort=exam_soonest` |
 | See the second page of 5 (Postman, logged in) | `GET http://localhost:3000/api/v1/groups?page=2&limit=5` |
+| Run only the join request unit tests | `npm run test -- join-requests` |
+| Run only the retry helper tests | `npm run test -- run-serializable` |
+| Run only the notification tests | `npm run test -- notifications` |
+| Run only the join request e2e tests | `npm run test:e2e -- join-requests` |
+| Send a join request (Postman, logged in) | `POST http://localhost:3000/api/v1/groups/26/join-requests` with an optional `message` |
+| See a group's pending requests as its leader (Postman) | `GET http://localhost:3000/api/v1/groups/26/join-requests` |
+| See my own join requests (Postman) | `GET http://localhost:3000/api/v1/users/me/join-requests` |
+| Approve, reject, or cancel a request (Postman) | `POST http://localhost:3000/api/v1/join-requests/40/approve`, `.../reject` with a `reason`, or `.../cancel` |
 
 ## Rules to Never Forget
 
@@ -2879,3 +3154,15 @@ studycircle-peer_study_group_finder/
 - Every sort ends with the `id` as a tie-break, so pages never repeat or skip a row.
 - A search with no match gives `200` with an empty list. Never answer it with `404`.
 - Never read linked fields (relations or `_count`) inside a transaction with Prisma 7 and `@prisma/adapter-pg`. Read them outside, like `getGroup()` and `searchGroups()`.
+- Every database change that must keep a count or size rule runs through `runSerializable` (`src/common/database/run-serializable.ts`). Never write another retry loop. Never retry an error that is not `P2034`.
+- Prisma has no built-in row lock, so a count-then-add rule uses the Serializable level with retry, not raw SQL.
+- Never check "is there already a pending request?" in code before the insert. The partial unique index is the check. Catch `P2002` and give the exact message.
+- Save a notification inside the same transaction as the action it reports: pass the transaction (`tx`) to `NotificationsService.create`. A failed action then leaves no notification behind.
+- The notification payload has only the four known keys. Build it key by key. Never pass an object from a request.
+- Only a `pending` join request can change. Approved, rejected, and cancelled are final. A new request is a new row.
+- A person who rejoins reuses their old `group_members` row (`upsert`), with `joined_at` set to now. Never create a second row for the same person and group.
+- Approve and reject answer a stranger with the request's `404`. A member who is not the leader gets `403`. The leader check runs before the "already answered" check.
+- A student's join request reply never holds `reviewed_by`. The leader's list never holds an email. A suspended or deleted student is hidden from the leader's list.
+- Read a finished request after its transaction ends, not inside it, so the `pg` driver never warns about parallel queries on one connection.
+- In tests, sort numbers with a compare function.
+- Part 14 routes: sending gives `201`, the action routes (approve, reject, cancel) give `200`, and sending is limited to 10 per minute.
