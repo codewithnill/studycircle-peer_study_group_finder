@@ -33,3 +33,27 @@ export const SIZE_BELOW_MEMBERS_MESSAGE = 'The group already has more members th
 
 // 400: the search asked for exam days where the first day comes after the last day, so nothing could ever match.
 export const EXAM_RANGE_INVALID_MESSAGE = 'The first exam day cannot be after the last exam day';
+
+// ---------- leaving, removing, and handing over leadership (week 5, part 2) ----------
+
+// 404: the chosen person is not an active member of this group.
+// it covers a person who never joined, who left, who was removed, and a suspended or deleted account.
+// safety: all of these give the same reply, so a leader cannot use the route to find out who was suspended.
+export const MEMBER_NOT_FOUND_MESSAGE = 'This person is not an active member of this group';
+
+// 400: the leader tried to remove themselves. the leave route is the right way out.
+export const CANNOT_REMOVE_SELF_MESSAGE = 'The leader cannot remove themselves. Use leave instead';
+
+// 400: the leader tried to hand leadership to themselves.
+export const ALREADY_LEADER_MESSAGE = 'You are already the leader of this group';
+
+// 409: an archived group is kept only for history, so its members cannot be removed and its leader cannot change.
+export const GROUP_ARCHIVED_MESSAGE = 'Members cannot be changed in an archived group';
+
+// 409: the database refused a second active leader (P2002 from the one-leader index).
+// the shared filter would say "This value is already in use", so this clearer sentence is given instead.
+export const LEADER_CONFLICT_MESSAGE = 'This group already has a leader. Please try again';
+
+// the review note saved on pending join requests when the last person leaves and the group is archived.
+// the student sees it as the reason, so nobody waits for a group that no one runs.
+export const GROUP_ARCHIVED_REVIEW_NOTE = 'This group was archived';
