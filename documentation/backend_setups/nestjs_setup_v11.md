@@ -1,10 +1,10 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 22 November 2026
+**Last updated:** 16 December 2026
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -38,11 +38,16 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | ADDED | Part 14: `JoinRequestsController` with six routes, `JoinRequestsModule`, and the wiring in `app.module.ts` | Part 14, Step 67 |
 | ADDED | Part 14: the new unit and e2e tests, the checks, and Postman round 5 | Part 14, Step 68 |
 | ADDED | Known limits of the join requests | Part 14, end |
+| ADDED | Part 15: the member route decisions, `LeadershipService`, `GroupMembersService`, `HandoverLeadershipDto`, `GroupMembersController`, the tests, Postman round 6, and the known limits | Part 15, Steps 69 to 73 |
+| CHANGED | The open item about breaking the two partial indexes is closed | Step 21 |
+| CHANGED | The comment in `run-serializable.ts` no longer says the Serializable level replaces a row lock | Part 14, Step 63 |
+| CHANGED | The known-limit rows about leaving, archiving, and members | Known Limits of the Group Routes and of the Join Requests |
+| ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for the member routes | Final Folder Structure (After Member Routes), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 | CHANGED | The known-limit row "Members are added only by tests for now" and the search decision row about full groups, because join requests now add members | Known Limits of the Group Routes, Part 13 decisions |
 | CHANGED | The open item about breaking the two partial indexes: the pending-request index is done, the one-leader index is still open | Step 21 |
 | ADDED | Folder tree after the join requests | Final Folder Structure (After Join Requests) |
 | ADDED | Troubleshooting rows, cheat sheet rows, and rules for the join requests | Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
-| UPDATED | The unit test count is now 267 in 27 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, and 214 in 22 after Step 61). The e2e count is now 85 in 7 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, and 67 in 6 after Step 61) | Parts 10 to 14 |
+| UPDATED | The unit test count is now 305 in 31 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, and 267 in 27 after Step 68). The e2e count is now 104 in 8 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, and 85 in 7 after Step 68) | Parts 10 to 15 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 
@@ -52,11 +57,11 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 
 | Location | Purpose | Final state |
 |---|---|---|
-| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, six feature modules and the `lookups`, `notifications`, and `join-requests` modules, a seed script, and a test database setup for e2e tests |
+| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, the member routes (member list, leave, remove, handover, and the auto-promote), six feature modules and the `lookups`, `notifications`, and `join-requests` modules, a seed script, and a test database setup for e2e tests |
 | `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
 | `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 23 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, and 2 from Part 14: the retry helper `run-serializable.ts` and its spec) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
-| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, and 6 support files in `support/` |
+| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, and 6 support files in `support/` |
 | `frontend/` | Planned Next.js frontend with React 19, TypeScript, and Tailwind CSS | Empty placeholder folder |
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
@@ -701,7 +706,7 @@ Run these checks:
 Checks that need a real route:
 - Send a body with a snake_case key. It must reach the code as camelCase and be validated. **Done:** the auth e2e test sends `academic_year` on register (Step 47).
 - Send a body with a field that the DTO does not list. It must give a 400 with an `errors` item. **Done:** the auth e2e test sends `role` on register (Step 47).
-- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Half done:** the pending-request index was broken with a real request in Part 14 (`P2002`, answered as `409`, with nothing extra saved). The one-leader index is still open, because it needs the leadership routes (week 5).
+- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Done:** the pending-request index was broken with a real request in Part 14 (`P2002`, answered as `409`, with nothing extra saved). The one-leader index was broken with a real handover request in Part 15 (`P2002`, answered as `409` with `This group already has a leader. Please try again`, and the whole transaction rolled back).
 
 ---
 
@@ -2144,12 +2149,12 @@ Commit: `src/auth/guards/jwt-auth.guard.spec.ts` and `src/auth/guards/roles.guar
 
 | Limit | Plain-English explanation |
 |---|---|
-| No close, reopen, or archive yet | The status never changes through these routes. It comes with leaving, archiving, and the admin work. |
+| No close or reopen yet | The status never changes through these routes. Since Part 15, the system archives a group when the last person leaves. A leader button to close or archive a group is still open. |
 | A closed or archived group can still be edited by its leader | Harmless for now. Decide later whether a closed group should be read-only. |
 | "Today" means the server's UTC date | Late at night in Bangladesh (UTC+6), UTC can still be yesterday, so the check is a little kind and never unfair. |
 | The leader's name is shown to every logged-in user | Only the name and id, the same as a public profile. The email is never sent. |
 | The admin cannot open a removed group yet | Admin views come in week 9. |
-| Members come in only through approved join requests | Part 14 added approve. Leaving, removing, handing over, and auto-promote come next in week 5. Some e2e tests still add members straight in the test database. |
+| Members come in only through approved join requests | Part 14 added approve, and Part 15 added leaving, removing, handing over, and the auto-promote. Some e2e tests still add members straight in the test database. |
 
 ---
 
@@ -2315,7 +2320,7 @@ Docs: https://www.postgresql.org/docs/current/transaction-iso.html and https://w
 
 **Why the whole work runs again:** every count and check inside it reads fresh data on each try. A second try never reuses a number from the first try, so the group can never go over its size.
 
-**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part B will use the helper for the handover and the leave.
+**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part 15 uses the helper for leave, remove, and handover, and adds a row lock (`SELECT ... FOR UPDATE`) in one small raw query, because the schema asks for it (Section 3, safety rule 2). The lock and the Serializable level work together there (Step 70).
 
 ## Step 64 — The Notification Service
 
@@ -2470,7 +2475,126 @@ The service tests use small hand-written fakes. The fake `$transaction` simply r
 | The bell list does not exist yet | The notification rows are saved, but the routes to read them and mark them as read come in week 8. |
 | The reject reason is also inside the notification message | The message holds the whole reason (up to 500 characters). Shorten it in the bell list if the frontend needs to. |
 | The retry gives up after 3 tries | A very busy moment gives `409`, `The server was busy. Please try again`. The person can click again. |
-| Leaving, removing, handing over, and auto-promote are not built | They come next in week 5. They will reuse `runSerializable`. |
+| A seat freed by a leave is not announced | The pending requests are not told. The leader decides when to approve again. |
+
+---
+
+# Part 15 — Leaving, Removing, Handing Over, and the Auto-Promote (ADDED)
+
+**What problem this solves:** a study group lives longer than one leader's free time. Without these routes, a leader who gets busy leaves the group without an owner, nobody can approve new students, and the group dies. A member who causes trouble could not be removed. Now any member can leave, the leader can remove a member and hand over the group at any time, and when a leader leaves, the longest-standing member takes over at once. A group never has zero or two leaders, and a removed member is cut off at once.
+
+> **Status (16 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 112 files). `npm test` passes 305 tests in 31 suites (it was 267 in 27). `npm run test:e2e` passes 104 tests in 8 suites (it was 85 in 7), and the output names `studycircle_test`. Postman round 6 (tests 61 to 70) passed, with the DBeaver rows for the handover, the one-leader index break, the removal, and the auto-promote.
+
+**Part 15 did not change `tsconfig.json`, `prisma.config.ts`, the schema, any migration, `app.module.ts`, `app.setup.ts`, the notification constants, `package.json`, or `package-lock.json`.** No new packages were installed. The `became_leader` notification type already existed in `src/common/constants/notification-types.ts`. Only the comment in `run-serializable.ts` changed.
+
+## Step 69 — The Member Route Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | `GET /groups/:id/members`, `POST /groups/:id/leave`, `DELETE /groups/:id/members/:userId`, `POST /groups/:id/handover` with `{ "new_leader_id": 7 }` | Things inside a group sit under the group (API shape, Section 5). The member is named by the user id, because the frontend knows user ids. |
+| 2 | A member list route | Added now | The leader needs to see who to remove or promote. A group holds at most 30 people, so the list has no pages. |
+| 3 | 404 or 403 | A non-member gets `404` on all four routes, including a person who left or was removed. A member who is not the leader gets `403` on remove and handover. | The same rule as the join request routes. Private group data is never confirmed to strangers. |
+| 4 | The leader and themselves | The leader may leave (the auto-promote runs). Removing oneself and handing over to oneself give `400`. | Leaving is the right way out. The other two make no sense. |
+| 5 | Who can lead | Only an active member of the same group, with an active, not deleted account. The auto-promote skips suspended and deleted people. A handover to them gives the same `404` as a stranger. | A suspended or deleted person can never log in to lead. |
+| 6 | Group status | Leave works in `active`, `closed`, and `archived` groups. Remove and handover work in `active` and `closed` groups. An archived group gives `409`. A removed or deleted group gives `404`. | Anyone can always walk out. An archived group is history. |
+| 7 | Pending requests when a group is archived | Rejected by the system, with the reason `This group was archived`, `reviewed_by` empty, and a `join_request_rejected` notification for each student | Nobody waits for a group that no one runs. |
+| 8 | Notify a removed member? | No. The 7 fixed notification types stay. | A new type needs a team decision first (fixed values file, Part D). |
+| 9 | Rate limits | Leave 10, remove 20, handover 10 per minute. The member list uses the default of 100. | Remove is higher, because a leader may clean up several members at once. |
+| 10 | The leaver's data | Messages, posts, files, notifications, and old requests stay as history. Only access ends. | Every access check reads `group_members.status = active`. |
+| 11 | `became_leader` | Sent to the new leader on a handover and on an auto-promote. The old leader gets nothing. | Fixed values file, B1. |
+| 12 | Two changes at the same moment | `runSerializable` plus a row lock on the group (`SELECT ... FOR UPDATE`) | The schema asks for the lock (Section 3, safety rule 2). |
+| 13 | The shared auto-promote | One `LeadershipService` in the groups module, exported | The admin code reuses it in week 10, when a leader is suspended or deleted. |
+| 14 | Breaking the one-leader index with a real request | A "data drift" test: `groups.leader_id` is pointed at a member by hand, then that member hands over | Correct code never makes a second leader, so a made-up bug is the only honest way to reach the index through the API. |
+
+## Step 70 — The Leadership Service
+
+`src/groups/leadership.service.ts` (NEW) is the one place for the rule "a group always has exactly one active leader". Every method takes `tx`, the caller's transaction, and never starts its own, so the whole change succeeds or fails as one piece.
+
+| Method | What it does |
+|---|---|
+| `lockGroup(tx, groupId)` | Locks the group row with `SELECT id FROM groups WHERE id = ${groupId} FOR UPDATE`, then reads the live group (`id`, `title`, `leaderId`, `status`). A missing, removed, or deleted group gives `null`. |
+| `makeLeader(tx, group, newLeaderId, message)` | Gives the new leader's member row the `leader` role, changes `groups.leader_id`, and saves the `became_leader` notification (with the group id as `related_id`). |
+| `promoteNextLeader(tx, group, outgoingUserId, message?)` | Picks the active member with an active account, oldest `joined_at` first, then the lowest member id, never the outgoing person. Then it calls `makeLeader`. When nobody is found, it archives the group and rejects its pending requests. It gives back `{ newLeaderId, archived }`. |
+
+**Why raw SQL here.** Prisma has no "lock this row" option. The query uses `$queryRaw` with backticks (a tagged template), so the group id is sent as a separate value and can never run as code. Never use `$queryRawUnsafe` with a value from a request.
+
+**How the lock and the Serializable level work together.** A handover and a "leader leaves" at the same moment both want to change the leader. The lock makes the second one wait until the first one has finished. After the wait, PostgreSQL sees that the row changed under a Serializable transaction and cancels the second one (`P2034`). `runSerializable` then runs it again from the start, with fresh data, so the second change always sees the result of the first. Docs: https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS
+
+**The order of the updates matters.** The one-leader index checks after every single command. So the old leader always steps down first (role `member`), and only then does the new leader get the role. The reverse order would break the index for a moment and fail with `P2002`.
+
+**Archiving.** When nobody is left, the group status becomes `archived`, and `groups.leader_id` keeps the last leader, because the column can never be empty. The rule "exactly one active leader" then applies to groups that still have people inside.
+
+## Step 71 — The Group Members Service, the DTO, and the Messages
+
+| File | What it does |
+|---|---|
+| `src/groups/group-members.service.ts` (NEW) | `listMembers`, `leaveGroup`, `removeMember`, and `handOver`, the safe member select, and the reply shapes. |
+| `src/groups/dto/handover-leadership.dto.ts` (NEW, + spec) | The handover body: only `newLeaderId` (the client sends `new_leader_id`), a whole number from 1 to `MAX_INT_ID`. Text like `"7"` is refused. |
+| `src/groups/groups.constants.ts` (CHANGED) | Six new constants (below). |
+
+| Method | What it does |
+|---|---|
+| `listMembers(groupId, viewerId)` | The group must exist, and the viewer must be an active member, else `404`. The active members with active accounts are read outside a transaction, sorted by role (the leader first, because PostgreSQL sorts an enum in the order it was written), then `joined_at`, then id. |
+| `leaveGroup(groupId, userId)` | Locks the group, finds the caller's active row (`404` if none), and sets it to `left`, role `member`, with `left_at`. If the caller was the leader, `promoteNextLeader` runs in the same transaction. |
+| `removeMember(groupId, userId, targetUserId)` | Locks the group, checks the leader (`403` or `404`), refuses an archived group (`409`) and the leader's own id (`400`), finds the target's active row (`404`), and sets it to `removed`, role `member`, with `left_at` and `removed_by`. |
+| `handOver(groupId, userId, dto)` | Locks the group, checks the leader, refuses an archived group and the leader's own id, checks that the new leader is an active member with an active account (`404`), steps the old leader down, then calls `makeLeader`. |
+
+Every change runs through one private helper, `runMembershipChange`. It calls `runSerializable` and turns a `P2002` (the one-leader index) into `409` with `LEADER_CONFLICT_MESSAGE`.
+
+| Constant | Text | Status |
+|---|---|---|
+| `MEMBER_NOT_FOUND_MESSAGE` | `This person is not an active member of this group` | `404` |
+| `CANNOT_REMOVE_SELF_MESSAGE` | `The leader cannot remove themselves. Use leave instead` | `400` |
+| `ALREADY_LEADER_MESSAGE` | `You are already the leader of this group` | `400` |
+| `GROUP_ARCHIVED_MESSAGE` | `Members cannot be changed in an archived group` | `409` |
+| `LEADER_CONFLICT_MESSAGE` | `This group already has a leader. Please try again` | `409` |
+| `GROUP_ARCHIVED_REVIEW_NOTE` | `This group was archived` | the reason on rejected requests |
+
+## Step 72 — The Controller and the Wiring
+
+| File | What it does |
+|---|---|
+| `src/groups/group-members.controller.ts` (NEW, + spec) | `@Controller('groups')`, the same start as `GroupsController`. Nest matches each full path on its own, so the two never clash. Leave and handover use `@HttpCode(HttpStatus.OK)`. A `DELETE` gives `200` by default. |
+| `src/groups/groups.module.ts` (CHANGED) | Imports `NotificationsModule`, lists both controllers and three providers, and exports `LeadershipService` for the admin module. |
+| `src/common/database/run-serializable.ts` (CHANGED) | Only the comment about the row lock. |
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `GET /groups/:id/members` | `200`, a list of `{ user_id, name, department, academic_year, role, joined_at }`, no `meta` | `401`, `404` |
+| `POST /groups/:id/leave` | `200`, `{ group_id, my_status, new_leader_id, group_archived }` | `401`, `404`, `429` (10 per minute) |
+| `DELETE /groups/:id/members/:userId` | `200`, `{ group_id, user_id, status: "removed" }` | `400`, `401`, `403`, `404`, `409`, `429` (20 per minute) |
+| `POST /groups/:id/handover` | `200`, `{ group_id, leader_id, previous_leader_id }` | `400`, `401`, `403`, `404`, `409`, `429` (10 per minute) |
+
+## Step 73 — Tests and Verify Part 15
+
+**Unit tests** (`npm test`): 305 tests in 31 suites. New files: `leadership.service.spec.ts` (the lock comes first with the id as a separate value, the leader change and its notification inside `tx`, the promote filter and order, archiving with the rejected requests), `group-members.service.spec.ts` (every rule of the four methods, the step-down before `makeLeader`, `P2002` to the leader message, a `P2034` retry), `group-members.controller.spec.ts`, and `dto/handover-leadership.dto.spec.ts`.
+
+**E2E tests** (`npm run test:e2e`): 104 tests in 8 suites. `test/group-members.e2e-spec.ts` (NEW) holds 19 tests on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Login | All four routes give `401` without a cookie. |
+| Member list | The leader first, exactly 6 safe keys, no email, no suspended account. A stranger gets `404`. |
+| Leave | A member leaves and loses access. The leader leaves and the oldest `joined_at` is promoted, with `became_leader`. The lowest member id breaks a tie. A suspended member is skipped. The last person archives the group and its pending request is rejected. The 11th leave in a minute gives `429`. |
+| Remove | The removed member, with their own login, loses every member route at once. `403`, `404`, `400`, `409` in an archived group, and `429` after 20. |
+| Handover | Instant, both records change, the old leader stays, the powers move at once. A suspended member gets the member `404`. |
+| One-leader index | After `groups.leader_id` is pointed at a member by hand, that member's handover gives `409`, and nothing is saved. |
+| Race | A handover and a leave by the same leader at once always end with exactly one active leader that matches `groups.leader_id`, and one `became_leader` notification. |
+
+The race has two safe endings. If the handover wins, the leave runs for a normal member (`200` and `200`). If the leave wins, the oldest member is promoted, and the handover finds a non-member (`200` and `404`).
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (305 in 31 suites), and `npm run test:e2e` (104 in 8 suites, the output names `studycircle_test`). Then run Postman round 6 (tests 61 to 70 in `postman_manual_api_tests.md`). `git --no-pager diff package.json` shows no change.
+
+**Postman round 6 (16 December 2026).** Group 26, with Anika Rahman (id 2) as the leader, Rafi Sarker (id 3), and `postman01` (id 34). Anika handed over to Rafi, a made-up bug was refused by the one-leader index with `409` and put back, Rafi removed `postman01`, who then got `404` with their own login, and Rafi left, so Anika was promoted again.
+
+## Known Limits of the Member Routes
+
+| Limit | Plain-English explanation |
+|---|---|
+| The leader cannot close or archive a group by hand | The system archives a group only when the last person leaves. |
+| A removed member is not told | No notification type exists for it. Adding one needs a team decision. |
+| `leader_id` of an archived group points to the last leader | The column can never be empty. Nobody can change an archived group. |
+| Suspending or deleting a leader does not run the auto-promote yet | The admin routes come in week 10. They will call `LeadershipService.promoteNextLeader`. |
 
 ---
 
@@ -2881,6 +3005,35 @@ studycircle-peer_study_group_finder/
         └── join-requests.e2e-spec.ts         (NEW: 18 tests for the six routes)
 ```
 
+## Final Folder Structure (After Member Routes) (ADDED)
+
+This shows only what is **new or changed** after Part 15. Everything else stays as in the trees above. `package.json` did not change.
+
+```text
+studycircle-peer_study_group_finder/
+├── screenshots/
+│   └── postman_manual_api_testing/       (CHANGED: new screenshots, tests 61 to 70)
+└── backend/
+    ├── src/
+    │   ├── common/
+    │   │   └── database/
+    │   │       └── run-serializable.ts       (CHANGED: only the comment about the row lock)
+    │   └── groups/
+    │       ├── groups.constants.ts           (CHANGED: six new constants)
+    │       ├── groups.module.ts              (CHANGED: NotificationsModule, two controllers, three providers, exports LeadershipService)
+    │       ├── leadership.service.ts         (NEW: row lock, makeLeader, promoteNextLeader, archive)
+    │       ├── leadership.service.spec.ts    (NEW)
+    │       ├── group-members.service.ts      (NEW: member list, leave, remove, handover)
+    │       ├── group-members.service.spec.ts (NEW)
+    │       ├── group-members.controller.ts   (NEW: four routes)
+    │       ├── group-members.controller.spec.ts (NEW)
+    │       └── dto/
+    │           ├── handover-leadership.dto.ts      (NEW)
+    │           └── handover-leadership.dto.spec.ts (NEW)
+    └── test/
+        └── group-members.e2e-spec.ts         (NEW: 19 tests for the four routes)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -2991,6 +3144,14 @@ studycircle-peer_study_group_finder/
 | The leader's list is empty, but a student asked | Only pending requests of active, not deleted students show. The request may be answered, or the student suspended. | Check `status` in `join_requests` and `users` in DBeaver. |
 | A student does not see the reason on a request | The reason is shown only when the status is `rejected`. | Check that the request is rejected. This is on purpose. |
 | Lint warns `typescript(require-array-sort-compare)` in a test | `.sort()` was used with no compare function. It compares numbers as text. | Use `.sort((a, b) => a - b)` for numbers, like `sortedStatuses` in the join requests e2e file. |
+| A member route gives `404` for a group that exists | The person is not an active member. A person who left or was removed counts as a stranger. | Log in as an active member. This is on purpose. |
+| Remove or handover gives `403`, `Only the group leader can do this` | The person is a member, but not the leader (`groups.leader_id`). After a handover, the old leader is a normal member. | Log in as the leader. |
+| Remove or handover gives `404`, `This person is not an active member of this group` | The target never joined, left, was removed, or has a suspended or deleted account. | Pick a `user_id` from `GET /groups/:id/members`. |
+| Remove gives `400`, `The leader cannot remove themselves. Use leave instead` | The leader sent their own id. | Use `POST /groups/:id/leave`. The auto-promote picks the next leader. |
+| Remove or handover gives `409`, `Members cannot be changed in an archived group` | The group is `archived`. | This is on purpose. An archived group is history. |
+| Handover gives `409`, `This group already has a leader. Please try again` | The one-leader index refused a second active leader (`P2002`). In real use, the two leader records were out of step. | Check `groups.leader_id` and the `leader` rows in `group_members` in DBeaver. They must match. Never drop the index. |
+| The leader left, but nobody became the leader | Nobody else was an active member with an active account, so the group was archived. | Check `group_archived` in the reply. This is on purpose. |
+| A leadership change seems to hang | Another transaction holds the same group row lock and has not finished, for example a paused debugger. | Finish or stop the other transaction. The lock ends with it. |
 
 ## Quick Cheat Sheet
 
@@ -3058,6 +3219,11 @@ studycircle-peer_study_group_finder/
 | See a group's pending requests as its leader (Postman) | `GET http://localhost:3000/api/v1/groups/26/join-requests` |
 | See my own join requests (Postman) | `GET http://localhost:3000/api/v1/users/me/join-requests` |
 | Approve, reject, or cancel a request (Postman) | `POST http://localhost:3000/api/v1/join-requests/40/approve`, `.../reject` with a `reason`, or `.../cancel` |
+| Run only the member e2e tests | `npm run test:e2e -- group-members` |
+| See a group's members (Postman, as a member) | `GET http://localhost:3000/api/v1/groups/26/members` |
+| Leave a group (Postman) | `POST http://localhost:3000/api/v1/groups/26/leave` |
+| Remove a member as the leader (Postman) | `DELETE http://localhost:3000/api/v1/groups/26/members/7` |
+| Hand over leadership (Postman) | `POST http://localhost:3000/api/v1/groups/26/handover` with `{ "new_leader_id": 7 }` |
 
 ## Rules to Never Forget
 
@@ -3166,3 +3332,10 @@ studycircle-peer_study_group_finder/
 - Read a finished request after its transaction ends, not inside it, so the `pg` driver never warns about parallel queries on one connection.
 - In tests, sort numbers with a compare function.
 - Part 14 routes: sending gives `201`, the action routes (approve, reject, cancel) give `200`, and sending is limited to 10 per minute.
+- Every leadership change goes through `LeadershipService` and `runSerializable`, and locks the group row first. Never change `groups.leader_id` or a `leader` role anywhere else.
+- The row lock is the one allowed raw query in a feature, because Prisma has no lock option. Use `$queryRaw` with backticks, never `$queryRawUnsafe` with a value from a request.
+- The old leader always steps down to `member` before the new leader gets the `leader` role, in the same transaction as the `groups.leader_id` change.
+- The auto-promote picks the oldest `joined_at`, then the lowest member id, and skips suspended and deleted accounts.
+- Catch `P2002` from the one-leader index and give `LEADER_CONFLICT_MESSAGE`. Never drop or weaken the index.
+- A member who leaves or is removed keeps their row as history. Never delete a `group_members` row.
+- Every member-only check reads `status = active` on each request, so a removed member loses access at once. Never cache membership.
