@@ -35,46 +35,109 @@ describe('NotificationsService', () => {
     },
   };
 
-  // the normal connection's fake "create", kept in its own variable (lint rule "unbound-method").
+  // the normal connection's fake "create" and "createMany", each kept in its own variable (lint rule "unbound-method").
   let prismaCreate: jest.Mock;
+  let prismaCreateMany: jest.Mock;
   // the service under test.
   let service: NotificationsService;
 
   // "beforeEach" runs before every test, so each test starts with clean fakes.
   beforeEach(() => {
     prismaCreate = jest.fn().mockResolvedValue({});
-    const prisma = { notification: { create: prismaCreate } } as unknown as PrismaService;
+    prismaCreateMany = jest.fn().mockResolvedValue({ count: 2 });
+    const prisma = {
+      notification: { create: prismaCreate, createMany: prismaCreateMany },
+    } as unknown as PrismaService;
     service = new NotificationsService(prisma);
   });
 
-  // without a transaction, the row is saved through the normal connection.
-  it('saves one row through the normal connection when no transaction is given', async () => {
-    await service.create(input);
+  describe('create', () => {
+    // without a transaction, the row is saved through the normal connection.
+    it('saves one row through the normal connection when no transaction is given', async () => {
+      await service.create(input);
 
-    expect(prismaCreate).toHaveBeenCalledTimes(1);
-    expect(prismaCreate).toHaveBeenCalledWith(expectedRow);
+      expect(prismaCreate).toHaveBeenCalledTimes(1);
+      expect(prismaCreate).toHaveBeenCalledWith(expectedRow);
+    });
+
+    // with a transaction, the row must be saved inside it, so it rolls back together with the action.
+    it('saves the row inside the given transaction, never through the normal connection', async () => {
+      const txCreate = jest.fn().mockResolvedValue({});
+      const tx = { notification: { create: txCreate } } as unknown as Prisma.TransactionClient;
+
+      await service.create(input, tx);
+
+      expect(txCreate).toHaveBeenCalledWith(expectedRow);
+      expect(prismaCreate).not.toHaveBeenCalled();
+    });
+
+    // safety: an extra key in the payload must never reach the database.
+    it('saves only the four known payload keys', async () => {
+      const withExtra = {
+        ...input,
+        payload: { ...input.payload, secret: 'should not be saved' },
+      } as NewNotification;
+
+      await service.create(withExtra);
+
+      expect(prismaCreate).toHaveBeenCalledWith(expectedRow);
+    });
   });
 
-  // with a transaction, the row must be saved inside it, so it rolls back together with the action.
-  it('saves the row inside the given transaction, never through the normal connection', async () => {
-    const txCreate = jest.fn().mockResolvedValue({});
-    const tx = { notification: { create: txCreate } } as unknown as Prisma.TransactionClient;
+  describe('createMany', () => {
+    // a second sample for a different person, so the list has two rows.
+    const second: NewNotification = {
+      userId: 9,
+      type: NOTIFICATION_TYPES.SESSION_CREATED,
+      payload: {
+        group_id: 12,
+        group_title: 'Graph Theory Prep',
+        message: 'New session in Graph Theory Prep: Linked list practice',
+        related_id: 55,
+      },
+    };
 
-    await service.create(input, tx);
+    // every input becomes one row, in one database command, and the count comes back.
+    it('saves every row in one command and gives back the count', async () => {
+      const count = await service.createMany([input, second]);
 
-    expect(txCreate).toHaveBeenCalledWith(expectedRow);
-    expect(prismaCreate).not.toHaveBeenCalled();
-  });
+      expect(count).toBe(2);
+      expect(prismaCreateMany).toHaveBeenCalledTimes(1);
+      expect(prismaCreateMany).toHaveBeenCalledWith({
+        data: [
+          expectedRow.data,
+          { userId: 9, type: 'session_created', payload: second.payload },
+        ],
+      });
+    });
 
-  // safety: an extra key in the payload must never reach the database.
-  it('saves only the four known payload keys', async () => {
-    const withExtra = {
-      ...input,
-      payload: { ...input.payload, secret: 'should not be saved' },
-    } as NewNotification;
+    // with a transaction, the rows are saved inside it.
+    it('saves the rows inside the given transaction, never through the normal connection', async () => {
+      const txCreateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const tx = { notification: { createMany: txCreateMany } } as unknown as Prisma.TransactionClient;
 
-    await service.create(withExtra);
+      await expect(service.createMany([input], tx)).resolves.toBe(1);
 
-    expect(prismaCreate).toHaveBeenCalledWith(expectedRow);
+      expect(txCreateMany).toHaveBeenCalledWith({ data: [expectedRow.data] });
+      expect(prismaCreateMany).not.toHaveBeenCalled();
+    });
+
+    // an empty list needs no database call at all.
+    it('makes no database call for an empty list', async () => {
+      await expect(service.createMany([])).resolves.toBe(0);
+
+      expect(prismaCreateMany).not.toHaveBeenCalled();
+    });
+
+    // safety: an extra key in any payload must never reach the database.
+    it('saves only the four known payload keys on every row', async () => {
+      const withExtra = { ...second, payload: { ...second.payload, secret: 'x' } } as NewNotification;
+
+      await service.createMany([withExtra]);
+
+      expect(prismaCreateMany).toHaveBeenCalledWith({
+        data: [{ userId: 9, type: 'session_created', payload: second.payload }],
+      });
+    });
   });
 });
