@@ -20,6 +20,8 @@ import { UsersModule } from './users/users.module';
 import { LookupsModule } from './lookups/lookups.module';
 // imports the join requests module, which lets students ask to join a group and leaders answer.
 import { JoinRequestsModule } from './join-requests/join-requests.module';
+// imports the posts module, which holds the posts inside a group (there is no global feed).
+import { PostsModule } from './posts/posts.module';
 
 // @Module() is the decorator that tells nestjs this is a module.
 @Module({
@@ -47,6 +49,8 @@ import { JoinRequestsModule } from './join-requests/join-requests.module';
     LookupsModule,
     // join requests: send, cancel, list, approve, and reject. it brings in the notifications module itself.
     JoinRequestsModule,
+    // group posts: write, read, edit, delete, pin, and unpin. it brings in the notifications module itself.
+    PostsModule,
   ],
   // controllers handle incoming http requests.
   controllers: [AppController],
