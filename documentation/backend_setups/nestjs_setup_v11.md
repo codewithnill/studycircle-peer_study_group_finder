@@ -4,7 +4,7 @@
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -52,7 +52,9 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | ADDED | Part 18: the 11 bell decisions, `listMine()`, `countUnread()`, `markRead()`, and `markAllRead()` in the notification service, the safe payload reader, `NotificationsController` with four routes, the tests, and the known limits | Part 18, Steps 83 to 85 |
 | ADDED | Folder trees, troubleshooting rows, cheat sheet rows, and rules for the sessions, the "my groups" list, the posts, and the bell | Final Folder Structure (After Sessions and My Groups, After Group Posts, After the Notification Bell), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 | CHANGED | The rule about raw queries now allows two: the row lock and the page query of the session lists | Rules to Never Forget |
-| UPDATED | The unit test count is now 425 in 41 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, and 414 in 39 after Step 82). The e2e count is now 149 in 12 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, and 143 in 11 after Step 82) | Parts 10 to 18 |
+| ADDED | Part 19: every database connection runs on UTC through one shared helper, `createPostgresAdapter()`, used by the app, the seed, and the e2e tests, the one-time repair of the development database, and the new time zone tests | Part 19, Step 86 |
+| CHANGED | The known-limit row about the 6-hour time shift is closed, and its troubleshooting row now explains the fix | Known Limits of the Sessions, Troubleshooting |
+| UPDATED | The unit test count is now 427 in 42 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 152 in 13 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 19 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 
@@ -66,7 +68,7 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 | `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
 | `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 23 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, and 2 from Part 14: the retry helper `run-serializable.ts` and its spec) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
-| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, and 6 support files in `support/` |
+| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, 1 time zone test file, and 6 support files in `support/` |
 | `frontend/` | Planned Next.js frontend with React 19, TypeScript, and Tailwind CSS | Empty placeholder folder |
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
@@ -2749,7 +2751,6 @@ The DTO spec imports `reflect-metadata` at the top, because `@Type()` needs it a
 | The rate limits count per address | A shared campus address shares one count. The same is true for every route. |
 | `PUT /sessions/:id/attendance` sets the people in the list only | People who are not in the list keep their old mark. Send the full list to change everyone. |
 | After a mark, `i_am_attending` is `true` even for "did not come" | A mark creates a row when the person had none, and any row counts as a reply. After "Mark as completed", the frontend shows the `attended` marks, not the "I will attend" button. |
-| Times are stored 6 hours early in the development database (found in Postman round 7) | The database connection runs on `Asia/Dhaka` time, and Prisma sends and reads times without their zone. The two mistakes cancel out inside the app, so every reply and every test is right, but DBeaver shows the stored values 6 hours early, and a time written by hand with `now()` is read 6 hours late. The fix (pending) is to set the connection's time zone to UTC and run the seed again. |
 
 ---
 
@@ -2933,6 +2934,52 @@ The DTO spec imports `reflect-metadata` at the top, because `@Type()` needs it a
 | Notifications are never deleted | A clean-up job (for example after 90 days) can come later. |
 | A notification about a group the person left still shows | Opening the group gives the normal `404`. The frontend shows a plain message. |
 | A notification cannot be marked as unread again | Not needed in the MVP. |
+
+---
+
+# Part 19 — Every Database Connection Runs on UTC (ADDED)
+
+**What problem this solves:** a time saved by the app must mean the same moment for every tool that reads it. Postman round 7 showed that it did not: the development database runs on `Asia/Dhaka` time, and Prisma sends every date and time as text with no zone (for example `2026-12-17 08:46:39`). PostgreSQL read that text in the zone of the connection, so 08:46 UTC was stored as 08:46 in Dhaka, which is 6 hours too early. Reading it back made the same mistake the other way, so every API reply and every test looked right. But DBeaver showed the stored times 6 hours early, the old note in test 39 of the Postman file called it a "display quirk", and a start time written in DBeaver with `now()` was read 6 hours late, so "Mark as completed" refused a session that had already started. A server in another country, a report written in SQL, or the admin tools of week 10 would all have seen wrong times.
+
+> **Status (17 December 2026):** the work in this part is written and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 148 files). `npm test` passes 427 tests in 42 suites. `npm run test:e2e` passes 152 tests in 13 suites. The development database was repaired once, and the API gave the same times before and after the repair.
+
+**Part 19 did not change the schema, any migration, `package.json`, or any feature code.** It changed only the three places that open a database connection.
+
+## Step 86 — Put Every Connection on UTC and Repair the Old Rows
+
+| File | What it does |
+|---|---|
+| `src/prisma/postgres-adapter.ts` (NEW, + spec) | `createPostgresAdapter(connectionString)` builds the Prisma adapter with `options: '-c timezone=UTC'`. This connection setting is the same as running `SET TIME ZONE 'UTC'` at the start of every connection, so the text Prisma sends and the stored moment always mean the same thing. `DATABASE_SESSION_OPTIONS` holds the setting. |
+| `src/prisma/prisma.service.ts` (CHANGED) | The app connection uses the helper. The comments now follow the project's comment style. |
+| `prisma/seed/client.ts` (CHANGED) | The seed connection uses the helper, so seeded times are stored the same way as app times. |
+| `test/support/clean-database.ts` (CHANGED) | The e2e test client uses the helper, so a time written by a test means the same moment as in the app. |
+| `test/time-zone.e2e-spec.ts` (NEW) | 3 tests: the app connection and the test connection both report `UTC`, a time saved by the app is within 60 seconds of PostgreSQL's own `now()` and a fixed moment compares equal to the same moment in SQL, and a time written with `now()` in SQL is read by the app as the true moment. Before the fix, the drift was 21600 seconds (6 hours). |
+
+The setting is per connection, not per database, so it works on every computer of the team and on any server, whatever its own time zone. DBeaver still shows times in its own zone (`+0600`), but now with the right moment. Docs: https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-TIMEZONE
+
+**The one-time repair of the development database.** The fix stores new times correctly, but the rows already saved were 6 hours early. With the backend stopped, this block was run once in DBeaver on `studycircle`. It moves every date-and-time column of every table 6 hours forward and skips Prisma's migration history. Columns that hold only a date (like `exam_date`) have no time, so they are not touched:
+
+```sql
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT table_name, column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND data_type = 'timestamp with time zone'
+      AND table_name <> '_prisma_migrations'
+  LOOP
+    EXECUTE format('UPDATE %I SET %I = %I + interval ''6 hours'' WHERE %I IS NOT NULL',
+      r.table_name, r.column_name, r.column_name, r.column_name);
+  END LOOP;
+END $$;
+```
+
+**Run it only once, and only on a database that was filled before this fix.** A second run moves everything another 6 hours. A fresh `npm run seed` after the fix needs no repair. The test database needs none either, because it is wiped before every test. Check before and after with `SELECT id, created_at FROM study_sessions WHERE id = 56;`: on 17 December 2026 it showed `08:46:39 +0600` before and `14:46:39 +0600` after, the real moment in Dhaka. The API reply of `GET /sessions/56` was the same before and after (`created_at` `2026-12-17T08:46:39.987Z`).
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint` (0 warnings and 0 errors), `npm test` (427 in 42 suites), and `npm run test:e2e` (152 in 13 suites, or only `npm run test:e2e -- time-zone`). `git --no-pager diff package.json` shows no change.
 
 ---
 
@@ -3451,6 +3498,26 @@ backend/
     └── notifications.e2e-spec.ts            (NEW: 6 tests for the four routes)
 ```
 
+## Final Folder Structure (After the UTC Connection) (ADDED)
+
+This shows only what is **new or changed** after Part 19. `package.json` did not change.
+
+```text
+backend/
+├── prisma/
+│   └── seed/
+│       └── client.ts                     (CHANGED: uses createPostgresAdapter)
+├── src/
+│   └── prisma/
+│       ├── postgres-adapter.ts           (NEW: the adapter with the UTC setting)
+│       ├── postgres-adapter.spec.ts      (NEW)
+│       └── prisma.service.ts             (CHANGED: uses createPostgresAdapter)
+└── test/
+    ├── time-zone.e2e-spec.ts             (NEW: 3 tests)
+    └── support/
+        └── clean-database.ts             (CHANGED: uses createPostgresAdapter)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -3589,7 +3656,7 @@ backend/
 | A post's `updated_at` changed, but nobody edited it | The post was pinned or unpinned. Prisma updates `updated_at` on every change. | Show `created_at` as the time a post was written. |
 | `POST /notifications/:id/read` gives `404` for a notification in the database | It belongs to someone else. | Log in as its owner. This is on purpose, so nobody can find other people's notification ids. |
 | The bell list has no notification for the person's own action | The person who acts is never told (for example, the leader who created a session). | This is on purpose. Log in as another member to see it. |
-| "Mark as completed" gives `409` right after a start time was moved into the past in DBeaver with `now()` | The database connection runs on Dhaka time, so the app reads a time written with `now()` 6 hours late. | Write it the way the app does: `UPDATE study_sessions SET scheduled_at = (now() AT TIME ZONE 'UTC') - interval '3 hours' WHERE id = 56;` Compare times in the API replies, not in DBeaver. |
+| A time written in DBeaver is read 6 hours late or early by the app | The app connection is not on UTC. Before Part 19, it used the time zone of the database server (`Asia/Dhaka`), and Prisma sends times without their zone. | Check that `prisma.service.ts`, `prisma/seed/client.ts`, and `test/support/clean-database.ts` all build the adapter with `createPostgresAdapter()`. Run `npm run test:e2e -- time-zone`. In DBeaver, write times with plain `now()`, never with `now() AT TIME ZONE 'UTC'`. |
 | A list route gives `400` with `property ... should not exist` | The address has a key that the route does not list. | Session list: `when`, `page`, `limit`. Bell list: `unread`, `page`, `limit`. Post list, "my groups", and the dashboard: `page` and `limit` only. |
 
 ## Quick Cheat Sheet
@@ -3683,6 +3750,7 @@ backend/
 | Run only the notification e2e tests | `npm run test:e2e -- notifications` |
 | See my bell list (Postman) | `GET http://localhost:3000/api/v1/users/me/notifications` or `...?unread=true` |
 | See my unread count (Postman) | `GET http://localhost:3000/api/v1/users/me/notifications/unread-count` |
+| Run only the time zone e2e tests | `npm run test:e2e -- time-zone` |
 | Mark one or all as read (Postman) | `POST http://localhost:3000/api/v1/notifications/31/read` or `POST http://localhost:3000/api/v1/users/me/notifications/read-all` |
 
 ## Rules to Never Forget
@@ -3814,3 +3882,5 @@ backend/
 - Member posts, edits, pins, and deletes send no notification. Only a leader post sends `leader_post_created`.
 - An archived group refuses every change to its sessions and posts with `409`. A closed group still allows them.
 - A test that builds a DTO with `plainToInstance()` and uses `@Type()` imports `reflect-metadata` at the top.
+- Every database connection (the app, the seed, and the e2e tests) is built with `createPostgresAdapter()`, so it runs on UTC. Never build a `PrismaPg` adapter by hand.
+- In DBeaver, write a time with plain `now()` or with a full time and its zone (like `2026-12-20 18:00+06`). Never write a time with no zone.

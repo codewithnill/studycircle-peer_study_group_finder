@@ -205,7 +205,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 4 | 22 November 2026 | 40 to 48 | Group search (no filters, page 2, subject filter, nearest exam sort, no match, bad exam range, bad subject id, unknown key, no login). All passed. Nothing was changed in the database. Test 48 ends with a logout. |
 | 5 | 22 November 2026 | 49 to 60 | Join requests (send, a second pending request refused by the real index, the leader's list, a member refused, the student's own list, approve with the DBeaver rows, the full-group rollback with the DBeaver rows, reject with and without a reason, cancel, a stranger refused, the rate limit). All passed. The tests were run in a different order than their numbers (see Section 7). Rafi Sarker stays a member of group 26, and its `max_size` is back to 8. |
 | 6 | 16 December 2026 | 61 to 70 | Leaving, removing, handing over, and the auto-promote (member list for a stranger and a member, handover to oneself, removing oneself, handover with the DBeaver rows, the one-leader index broken with a real request and the DBeaver rollback, handover by a member, removal with the DBeaver row, the removed member checked with their own login, the leader leaves with the DBeaver rows). All passed. The tests run in number order. Group 26 ends with Anika as the leader and the only active member. The leave and remove rate limits and the race between a handover and a "leader leaves" are covered by the e2e tests only. |
-| 7 | 17 December 2026 | 71 to 98 | Study sessions, the dashboard and "my groups" lists, group posts, and the notification bell (a stranger refused, a session with a Bangladesh time, no time zone refused, the place rule, the notifications in DBeaver, completing too early, edit, cancel, a leader post and its pin, "I will attend", the dashboard, a member refused on cancel and on posting, the bell list, the badge, mark one and mark all, my groups, the "members can post" switch, a member post, editing another person's post, another person's notification, the soft delete with the DBeaver rows, a removal, completing after the start, the attendance marks, and the removed member checked with their own login). All passed. Test 71 ran last, after test 98. Test 96 first gave `409`, because a start time written in DBeaver with `now()` is read 6 hours late by the app (see the note on time zones in Section 7). The rate limits, the 3-pin limit, and an archived group are covered by the e2e tests only. |
+| 7 | 17 December 2026 | 71 to 98 | Study sessions, the dashboard and "my groups" lists, group posts, and the notification bell (a stranger refused, a session with a Bangladesh time, no time zone refused, the place rule, the notifications in DBeaver, completing too early, edit, cancel, a leader post and its pin, "I will attend", the dashboard, a member refused on cancel and on posting, the bell list, the badge, mark one and mark all, my groups, the "members can post" switch, a member post, editing another person's post, another person's notification, the soft delete with the DBeaver rows, a removal, completing after the start, the attendance marks, and the removed member checked with their own login). All passed. Test 71 ran last, after test 98. Test 96 first gave `409`, because a start time written in DBeaver with `now()` was read 6 hours late by the app. This found the time zone problem, which was fixed the same day (see the note on time zones in Section 7). The rate limits, the 3-pin limit, and an archived group are covered by the e2e tests only. |
 
 ## 7. Test Details
 
@@ -255,9 +255,7 @@ Request **D** is the one `postman01` sends in step 1. Replace `D` in the address
 
 Replace `E`, `F`, `S1`, `S2`, `P1`, `P2`, and the notification id in the addresses with the real ids. The access cookie lives 15 minutes: a sudden `401` means "log in again", not a bug.
 
-**Time zones in DBeaver (found on 17 December 2026).** The development database runs on `Asia/Dhaka` time. The app sends and reads times without their zone, so every time the app saves is stored 6 hours early, and the app reads it back 6 hours late. The two mistakes cancel out, so every API reply is right. But DBeaver shows the stored value, which is 6 hours early, and a time written by hand with `now()` is read 6 hours late by the app. Until the database connection is set to UTC:
-1. Compare times in the API replies, not in DBeaver.
-2. When a test needs a time written by hand, write it the way the app does: `now() AT TIME ZONE 'UTC'` (the "Move S1 into the past" SQL below).
+**Time zones in DBeaver (found and fixed on 17 December 2026).** The development database runs on `Asia/Dhaka` time, and Prisma sends times without their zone. Until 17 December 2026 the app connection used the database's zone, so every stored time was 6 hours early and was read back 6 hours late. Every API reply was right, but DBeaver showed the stored times 6 hours early, and a time written with `now()` was read 6 hours late (this made test 96 give `409` at first). Since the fix, every app connection runs on UTC, and the old rows of the development database were moved 6 hours forward once. DBeaver and the API now agree. Write times in DBeaver with plain `now()`, or with a full time and its zone. The images of rounds 1 to 7 that show DBeaver times were taken before the fix, so those times are 6 hours early.
 
 **Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids. After round 5, group 26 had 2 active members. After round 6 it has 1 again (Anika), so it shows `member_count` 1 and `seats_left` 7 in the search and on its page. In test 34, Rafi left in test 70, so his `my_role` is `null` again.
 
@@ -333,11 +331,13 @@ SELECT g.id, g.title, g.leader_id, g.max_size, g.status, (SELECT COUNT(*) FROM g
 SELECT g.id, g.title, g.leader_id, g.max_size, g.status, g.members_can_post, (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id AND gm.status = 'active') AS active_members FROM groups g WHERE g.id = 26;
 ```
 
-**Move S1 into the past** (before test 96). It writes the time the way the app does, so the app reads it as 3 hours ago. Replace `56` with the id of S1:
+**Move S1 into the past** (before test 96). Replace `56` with the id of S1:
 
 ```sql
-UPDATE study_sessions SET scheduled_at = (now() AT TIME ZONE 'UTC') - interval '3 hours', updated_at = (now() AT TIME ZONE 'UTC') WHERE id = 56;
+UPDATE study_sessions SET scheduled_at = now() - interval '3 hours', updated_at = now() WHERE id = 56;
 ```
+
+(In round 7 this ran before the time zone fix, so it used `now() AT TIME ZONE 'UTC'` instead. Since the fix, plain `now()` is right, and the old form would be 6 hours early.)
 
 **Undo the made-up bug of test 66** (always run this right after the image of test 66):
 
@@ -1451,7 +1451,7 @@ WHERE g.id = 26;
 
 **Manual step:** widen the columns before saving the image, so the full title and the column names show.
 
-**Note:** DBeaver may show `joined_at` as `19:56:21 +06`. This is not only a display quirk: the stored value is 6 hours early, because the database connection runs on Dhaka time (see the note on time zones at the start of Section 7). The app reads it back as 19:56 UTC, the same moment as `created_at` in test 30, so the API replies are right.
+**Note:** DBeaver may show `joined_at` as `19:56:21 +06`. This was not a display quirk: before the fix of 17 December 2026, the stored value was 6 hours early, because the app connection ran on Dhaka time (see the note on time zones at the start of Section 7). Since the fix and the one-time repair, DBeaver shows `01:56:21 +06`, the same moment as `created_at` in test 30 (19:56 UTC).
 
 **Cleanup:** none. Group 26 stays as demo data. `npm run seed` removes it, because the seed wipes the development database.
 
@@ -3070,7 +3070,7 @@ Use the `user_id` of `postman01` (34 on 17 December 2026). Body: none.
 
 **What it is for:** shows that the leader can mark a session as completed once it has started.
 
-**Before:** logged in as `student01`. S1 must have started. Move its start into the past with the "Move S1 into the past" SQL in "Cleanup SQL" above. Use that exact SQL: a time written with `now()` directly is read 6 hours late by the app (see the note on time zones there).
+**Before:** logged in as `student01`. S1 must have started. Move its start into the past with the "Move S1 into the past" SQL in "Cleanup SQL" above.
 
 ```text
 POST http://localhost:3000/api/v1/sessions/56/complete
