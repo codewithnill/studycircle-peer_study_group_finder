@@ -1,7 +1,8 @@
-// imports the prisma adapter for postgres. prisma 7 needs an adapter to talk to the database.
-import { PrismaPg } from '@prisma/adapter-pg';
 // imports the generated prisma client from the project folder. it is never imported from @prisma/client in this project.
 import { PrismaClient } from '../../src/generated/prisma/client';
+// imports the shared helper that builds the postgres adapter with the utc setting, the same one the app uses.
+// so the test client and the app always save and read times the same way.
+import { createPostgresAdapter } from '../../src/prisma/postgres-adapter';
 // imports the guard from change 4. it refuses any link that is not a local test database.
 import { assertSafeTestDatabaseUrl, getDatabaseName } from './guard';
 
@@ -18,7 +19,8 @@ export function createTestPrisma(): PrismaClient {
   assertSafeTestDatabaseUrl(databaseUrl);
 
   // builds the adapter and the client. the link is passed straight in and never printed.
-  const adapter = new PrismaPg({ connectionString: databaseUrl as string });
+  // the shared helper puts the connection on utc time, so a time written by a test means the same moment as in the app.
+  const adapter = createPostgresAdapter(databaseUrl as string);
   return new PrismaClient({ adapter });
 }
 

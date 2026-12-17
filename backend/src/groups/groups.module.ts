@@ -12,10 +12,15 @@ import { GroupMembersController } from './group-members.controller';
 import { GroupMembersService } from './group-members.service';
 // import: the shared leadership rules (row lock, leader change, auto-promote).
 import { LeadershipService } from './leadership.service';
+// import: the controller with the home page list of the person's own groups (GET /users/me/groups).
+import { MyGroupsController } from './my-groups.controller';
+// import: the service that builds that list.
+import { MyGroupsService } from './my-groups.service';
 
 // the groups module. this is the heart of the project: finding and managing study groups.
 // it holds creating, viewing, editing, and searching groups (weeks 3 and 4),
-// and the member list, leaving, removing, handing over, and the auto-promote (week 5, part 2).
+// the member list, leaving, removing, handing over, and the auto-promote (week 5, part 2),
+// and the "my groups" list for the home page (week 6).
 // join requests live in their own module.
 // the prisma module is global, so it does not need to be imported here.
 
@@ -24,9 +29,9 @@ import { LeadershipService } from './leadership.service';
   // "imports" brings in other modules whose exported services this module needs.
   imports: [NotificationsModule],
   // controllers hold routes. nestjs reads their decorators and connects the addresses.
-  controllers: [GroupsController, GroupMembersController],
+  controllers: [GroupsController, GroupMembersController, MyGroupsController],
   // providers are the classes that nestjs creates inside this module.
-  providers: [GroupsService, GroupMembersService, LeadershipService],
+  providers: [GroupsService, GroupMembersService, LeadershipService, MyGroupsService],
   // "exports" lets other modules that import this module use the leadership service too.
   // the admin module will import it in week 10, to run the auto-promote when a leader is suspended or deleted.
   exports: [LeadershipService],

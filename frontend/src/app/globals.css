@@ -1,26 +1,77 @@
+/* loads tailwind css. this one line switches on every tailwind class in the project. */
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* the theme: every color and glow of the app lives here, in one place.
+   tailwind turns each name into classes, for example --color-surface becomes bg-surface, text-surface, border-surface.
+   to match the logo later, only these color codes need to change, and the whole site updates. */
+@theme {
+  /* the page background: deep navy. */
+  --color-background: #0b1020;
+  /* cards, panels, and menus: a lighter navy, so they stand out from the page. */
+  --color-surface: #141a2e;
+  /* a card on top of a card (used later, for example a box inside a panel). */
+  --color-surface-raised: #1b2340;
+  /* thin borders and divider lines. */
+  --color-line: #2a3352;
+  /* the main text color: soft white, easier on the eyes than pure white on a dark page. */
+  --color-foreground: #e6e9f5;
+  /* the second text color, for small notes and footer text. still easy to read on the navy background. */
+  --color-muted: #9aa3c0;
+  /* the main brand color: violet. used for borders, glows, and highlights. */
+  --color-primary: #8b5cf6;
+  /* a deeper violet. white text on it is easy to read, so buttons use it. */
+  --color-primary-strong: #7c3aed;
+  /* electric blue: the second end of the button gradient. white text on it is also easy to read. */
+  --color-electric: #2563eb;
+  /* the neon accent: cyan. used for glows, the focus outline, and the logo, never behind text. */
+  --color-accent: #22d3ee;
+  /* the error color, for the error state (F6). readable on the dark background. */
+  --color-danger: #f87171;
+
+  /* a soft violet glow around buttons and cards. it becomes the class shadow-glow. */
+  --shadow-glow: 0 0 24px -6px rgb(139 92 246 / 0.6);
+  /* a cyan glow, used on hover. it becomes the class shadow-glow-accent. */
+  --shadow-glow-accent: 0 0 28px -6px rgb(34 211 238 / 0.55);
 }
 
+/* the fonts. "inline" is needed because these values point to css variables
+   that next.js creates at runtime (in layout.tsx), not to fixed values.
+   font-sans (inter) is the normal text font. tailwind uses it for the whole page by default.
+   font-display (sora) is the heading and button font. it becomes the class font-display. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-sora);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* base styles: rules for plain html elements, applied before any class. */
+@layer base {
+  /* tells the browser that this site is dark, so scrollbars and form controls also turn dark. */
+  html {
+    color-scheme: dark;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* the page background: the navy color with two soft colored lights near the top
+     (violet on the left, cyan on the right). this gives the "neon" feel without hurting readability.
+     no-repeat stops the lights from tiling down the page. */
+  body {
+    background-color: var(--color-background);
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, rgb(139 92 246 / 0.16), transparent 70%),
+      radial-gradient(50rem 25rem at 100% 0%, rgb(34 211 238 / 0.1), transparent 70%);
+    background-repeat: no-repeat;
+    color: var(--color-foreground);
+  }
+
+  /* a clear cyan outline on anything reached with the keyboard (Tab).
+     :focus-visible shows it only for keyboard use, not for mouse clicks. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* the color of text that is selected with the mouse. */
+  ::selection {
+    background-color: rgb(139 92 246 / 0.4);
+    color: #ffffff;
+  }
 }

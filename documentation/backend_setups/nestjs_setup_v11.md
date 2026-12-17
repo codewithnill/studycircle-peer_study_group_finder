@@ -1,10 +1,10 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 22 November 2026
+**Last updated:** 17 December 2026
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -38,11 +38,23 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | ADDED | Part 14: `JoinRequestsController` with six routes, `JoinRequestsModule`, and the wiring in `app.module.ts` | Part 14, Step 67 |
 | ADDED | Part 14: the new unit and e2e tests, the checks, and Postman round 5 | Part 14, Step 68 |
 | ADDED | Known limits of the join requests | Part 14, end |
+| ADDED | Part 15: the member route decisions, `LeadershipService`, `GroupMembersService`, `HandoverLeadershipDto`, `GroupMembersController`, the tests, Postman round 6, and the known limits | Part 15, Steps 69 to 73 |
+| CHANGED | The open item about breaking the two partial indexes is closed | Step 21 |
+| CHANGED | The comment in `run-serializable.ts` no longer says the Serializable level replaces a row lock | Part 14, Step 63 |
+| CHANGED | The known-limit rows about leaving, archiving, and members | Known Limits of the Group Routes and of the Join Requests |
+| ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for the member routes | Final Folder Structure (After Member Routes), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 | CHANGED | The known-limit row "Members are added only by tests for now" and the search decision row about full groups, because join requests now add members | Known Limits of the Group Routes, Part 13 decisions |
 | CHANGED | The open item about breaking the two partial indexes: the pending-request index is done, the one-leader index is still open | Step 21 |
 | ADDED | Folder tree after the join requests | Final Folder Structure (After Join Requests) |
 | ADDED | Troubleshooting rows, cheat sheet rows, and rules for the join requests | Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
-| UPDATED | The unit test count is now 267 in 27 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, and 214 in 22 after Step 61). The e2e count is now 85 in 7 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, and 67 in 6 after Step 61) | Parts 10 to 14 |
+| ADDED | Part 16: the 20 session decisions, the session constants and five input shapes, `SessionsService` with the raw SQL page query for the two lists, `SessionsController` with ten routes, `createMany()` in the notification service, the "my groups" list (`MyGroupsService` and `MyGroupsController`), the tests, and the known limits | Part 16, Steps 74 to 78 |
+| ADDED | Part 17: the 14 post decisions, the post constants and two input shapes, `PostsService` with the shared visibility filter and the 3-pin limit, `PostsController` with seven routes, `PostsModule` and the wiring in `app.module.ts`, the tests, and the known limits | Part 17, Steps 79 to 82 |
+| ADDED | Part 18: the 11 bell decisions, `listMine()`, `countUnread()`, `markRead()`, and `markAllRead()` in the notification service, the safe payload reader, `NotificationsController` with four routes, the tests, and the known limits | Part 18, Steps 83 to 85 |
+| ADDED | Folder trees, troubleshooting rows, cheat sheet rows, and rules for the sessions, the "my groups" list, the posts, and the bell | Final Folder Structure (After Sessions and My Groups, After Group Posts, After the Notification Bell), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
+| CHANGED | The rule about raw queries now allows two: the row lock and the page query of the session lists | Rules to Never Forget |
+| ADDED | Part 19: every database connection runs on UTC through one shared helper, `createPostgresAdapter()`, used by the app, the seed, and the e2e tests, the one-time repair of the development database, and the new time zone tests | Part 19, Step 86 |
+| CHANGED | The known-limit row about the 6-hour time shift is closed, and its troubleshooting row now explains the fix | Known Limits of the Sessions, Troubleshooting |
+| UPDATED | The unit test count is now 427 in 42 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 152 in 13 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 19 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 
@@ -52,11 +64,11 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 
 | Location | Purpose | Final state |
 |---|---|---|
-| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, six feature modules and the `lookups`, `notifications`, and `join-requests` modules, a seed script, and a test database setup for e2e tests |
+| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, the member routes (member list, leave, remove, handover, and the auto-promote), the study session routes with attendance and the dashboard list, the "my groups" list, the group post routes, the notification bell, six feature modules and the `lookups`, `notifications`, `join-requests`, and `posts` modules, a seed script, and a test database setup for e2e tests |
 | `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
 | `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 23 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, and 2 from Part 14: the retry helper `run-serializable.ts` and its spec) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
-| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, and 6 support files in `support/` |
+| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, 1 time zone test file, and 6 support files in `support/` |
 | `frontend/` | Planned Next.js frontend with React 19, TypeScript, and Tailwind CSS | Empty placeholder folder |
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
@@ -701,7 +713,7 @@ Run these checks:
 Checks that need a real route:
 - Send a body with a snake_case key. It must reach the code as camelCase and be validated. **Done:** the auth e2e test sends `academic_year` on register (Step 47).
 - Send a body with a field that the DTO does not list. It must give a 400 with an `errors` item. **Done:** the auth e2e test sends `role` on register (Step 47).
-- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Half done:** the pending-request index was broken with a real request in Part 14 (`P2002`, answered as `409`, with nothing extra saved). The one-leader index is still open, because it needs the leadership routes (week 5).
+- Break each of the two partial indexes (a second pending join request, a second active leader) with a real request. Check which database code comes back. The map above expects `P2002` and a 409 reply. **Done:** the pending-request index was broken with a real request in Part 14 (`P2002`, answered as `409`, with nothing extra saved). The one-leader index was broken with a real handover request in Part 15 (`P2002`, answered as `409` with `This group already has a leader. Please try again`, and the whole transaction rolled back).
 
 ---
 
@@ -2144,12 +2156,12 @@ Commit: `src/auth/guards/jwt-auth.guard.spec.ts` and `src/auth/guards/roles.guar
 
 | Limit | Plain-English explanation |
 |---|---|
-| No close, reopen, or archive yet | The status never changes through these routes. It comes with leaving, archiving, and the admin work. |
+| No close or reopen yet | The status never changes through these routes. Since Part 15, the system archives a group when the last person leaves. A leader button to close or archive a group is still open. |
 | A closed or archived group can still be edited by its leader | Harmless for now. Decide later whether a closed group should be read-only. |
 | "Today" means the server's UTC date | Late at night in Bangladesh (UTC+6), UTC can still be yesterday, so the check is a little kind and never unfair. |
 | The leader's name is shown to every logged-in user | Only the name and id, the same as a public profile. The email is never sent. |
 | The admin cannot open a removed group yet | Admin views come in week 9. |
-| Members come in only through approved join requests | Part 14 added approve. Leaving, removing, handing over, and auto-promote come next in week 5. Some e2e tests still add members straight in the test database. |
+| Members come in only through approved join requests | Part 14 added approve, and Part 15 added leaving, removing, handing over, and the auto-promote. Some e2e tests still add members straight in the test database. |
 
 ---
 
@@ -2315,7 +2327,7 @@ Docs: https://www.postgresql.org/docs/current/transaction-iso.html and https://w
 
 **Why the whole work runs again:** every count and check inside it reads fresh data on each try. A second try never reuses a number from the first try, so the group can never go over its size.
 
-**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part B will use the helper for the handover and the leave.
+**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part 15 uses the helper for leave, remove, and handover, and adds a row lock (`SELECT ... FOR UPDATE`) in one small raw query, because the schema asks for it (Section 3, safety rule 2). The lock and the Serializable level work together there (Step 70).
 
 ## Step 64 — The Notification Service
 
@@ -2470,7 +2482,504 @@ The service tests use small hand-written fakes. The fake `$transaction` simply r
 | The bell list does not exist yet | The notification rows are saved, but the routes to read them and mark them as read come in week 8. |
 | The reject reason is also inside the notification message | The message holds the whole reason (up to 500 characters). Shorten it in the bell list if the frontend needs to. |
 | The retry gives up after 3 tries | A very busy moment gives `409`, `The server was busy. Please try again`. The person can click again. |
-| Leaving, removing, handing over, and auto-promote are not built | They come next in week 5. They will reuse `runSerializable`. |
+| A seat freed by a leave is not announced | The pending requests are not told. The leader decides when to approve again. |
+
+---
+
+# Part 15 — Leaving, Removing, Handing Over, and the Auto-Promote (ADDED)
+
+**What problem this solves:** a study group lives longer than one leader's free time. Without these routes, a leader who gets busy leaves the group without an owner, nobody can approve new students, and the group dies. A member who causes trouble could not be removed. Now any member can leave, the leader can remove a member and hand over the group at any time, and when a leader leaves, the longest-standing member takes over at once. A group never has zero or two leaders, and a removed member is cut off at once.
+
+> **Status (16 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 112 files). `npm test` passes 305 tests in 31 suites (it was 267 in 27). `npm run test:e2e` passes 104 tests in 8 suites (it was 85 in 7), and the output names `studycircle_test`. Postman round 6 (tests 61 to 70) passed, with the DBeaver rows for the handover, the one-leader index break, the removal, and the auto-promote.
+
+**Part 15 did not change `tsconfig.json`, `prisma.config.ts`, the schema, any migration, `app.module.ts`, `app.setup.ts`, the notification constants, `package.json`, or `package-lock.json`.** No new packages were installed. The `became_leader` notification type already existed in `src/common/constants/notification-types.ts`. Only the comment in `run-serializable.ts` changed.
+
+## Step 69 — The Member Route Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | `GET /groups/:id/members`, `POST /groups/:id/leave`, `DELETE /groups/:id/members/:userId`, `POST /groups/:id/handover` with `{ "new_leader_id": 7 }` | Things inside a group sit under the group (API shape, Section 5). The member is named by the user id, because the frontend knows user ids. |
+| 2 | A member list route | Added now | The leader needs to see who to remove or promote. A group holds at most 30 people, so the list has no pages. |
+| 3 | 404 or 403 | A non-member gets `404` on all four routes, including a person who left or was removed. A member who is not the leader gets `403` on remove and handover. | The same rule as the join request routes. Private group data is never confirmed to strangers. |
+| 4 | The leader and themselves | The leader may leave (the auto-promote runs). Removing oneself and handing over to oneself give `400`. | Leaving is the right way out. The other two make no sense. |
+| 5 | Who can lead | Only an active member of the same group, with an active, not deleted account. The auto-promote skips suspended and deleted people. A handover to them gives the same `404` as a stranger. | A suspended or deleted person can never log in to lead. |
+| 6 | Group status | Leave works in `active`, `closed`, and `archived` groups. Remove and handover work in `active` and `closed` groups. An archived group gives `409`. A removed or deleted group gives `404`. | Anyone can always walk out. An archived group is history. |
+| 7 | Pending requests when a group is archived | Rejected by the system, with the reason `This group was archived`, `reviewed_by` empty, and a `join_request_rejected` notification for each student | Nobody waits for a group that no one runs. |
+| 8 | Notify a removed member? | No. The 7 fixed notification types stay. | A new type needs a team decision first (fixed values file, Part D). |
+| 9 | Rate limits | Leave 10, remove 20, handover 10 per minute. The member list uses the default of 100. | Remove is higher, because a leader may clean up several members at once. |
+| 10 | The leaver's data | Messages, posts, files, notifications, and old requests stay as history. Only access ends. | Every access check reads `group_members.status = active`. |
+| 11 | `became_leader` | Sent to the new leader on a handover and on an auto-promote. The old leader gets nothing. | Fixed values file, B1. |
+| 12 | Two changes at the same moment | `runSerializable` plus a row lock on the group (`SELECT ... FOR UPDATE`) | The schema asks for the lock (Section 3, safety rule 2). |
+| 13 | The shared auto-promote | One `LeadershipService` in the groups module, exported | The admin code reuses it in week 10, when a leader is suspended or deleted. |
+| 14 | Breaking the one-leader index with a real request | A "data drift" test: `groups.leader_id` is pointed at a member by hand, then that member hands over | Correct code never makes a second leader, so a made-up bug is the only honest way to reach the index through the API. |
+
+## Step 70 — The Leadership Service
+
+`src/groups/leadership.service.ts` (NEW) is the one place for the rule "a group always has exactly one active leader". Every method takes `tx`, the caller's transaction, and never starts its own, so the whole change succeeds or fails as one piece.
+
+| Method | What it does |
+|---|---|
+| `lockGroup(tx, groupId)` | Locks the group row with `SELECT id FROM groups WHERE id = ${groupId} FOR UPDATE`, then reads the live group (`id`, `title`, `leaderId`, `status`). A missing, removed, or deleted group gives `null`. |
+| `makeLeader(tx, group, newLeaderId, message)` | Gives the new leader's member row the `leader` role, changes `groups.leader_id`, and saves the `became_leader` notification (with the group id as `related_id`). |
+| `promoteNextLeader(tx, group, outgoingUserId, message?)` | Picks the active member with an active account, oldest `joined_at` first, then the lowest member id, never the outgoing person. Then it calls `makeLeader`. When nobody is found, it archives the group and rejects its pending requests. It gives back `{ newLeaderId, archived }`. |
+
+**Why raw SQL here.** Prisma has no "lock this row" option. The query uses `$queryRaw` with backticks (a tagged template), so the group id is sent as a separate value and can never run as code. Never use `$queryRawUnsafe` with a value from a request.
+
+**How the lock and the Serializable level work together.** A handover and a "leader leaves" at the same moment both want to change the leader. The lock makes the second one wait until the first one has finished. After the wait, PostgreSQL sees that the row changed under a Serializable transaction and cancels the second one (`P2034`). `runSerializable` then runs it again from the start, with fresh data, so the second change always sees the result of the first. Docs: https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS
+
+**The order of the updates matters.** The one-leader index checks after every single command. So the old leader always steps down first (role `member`), and only then does the new leader get the role. The reverse order would break the index for a moment and fail with `P2002`.
+
+**Archiving.** When nobody is left, the group status becomes `archived`, and `groups.leader_id` keeps the last leader, because the column can never be empty. The rule "exactly one active leader" then applies to groups that still have people inside.
+
+## Step 71 — The Group Members Service, the DTO, and the Messages
+
+| File | What it does |
+|---|---|
+| `src/groups/group-members.service.ts` (NEW) | `listMembers`, `leaveGroup`, `removeMember`, and `handOver`, the safe member select, and the reply shapes. |
+| `src/groups/dto/handover-leadership.dto.ts` (NEW, + spec) | The handover body: only `newLeaderId` (the client sends `new_leader_id`), a whole number from 1 to `MAX_INT_ID`. Text like `"7"` is refused. |
+| `src/groups/groups.constants.ts` (CHANGED) | Six new constants (below). |
+
+| Method | What it does |
+|---|---|
+| `listMembers(groupId, viewerId)` | The group must exist, and the viewer must be an active member, else `404`. The active members with active accounts are read outside a transaction, sorted by role (the leader first, because PostgreSQL sorts an enum in the order it was written), then `joined_at`, then id. |
+| `leaveGroup(groupId, userId)` | Locks the group, finds the caller's active row (`404` if none), and sets it to `left`, role `member`, with `left_at`. If the caller was the leader, `promoteNextLeader` runs in the same transaction. |
+| `removeMember(groupId, userId, targetUserId)` | Locks the group, checks the leader (`403` or `404`), refuses an archived group (`409`) and the leader's own id (`400`), finds the target's active row (`404`), and sets it to `removed`, role `member`, with `left_at` and `removed_by`. |
+| `handOver(groupId, userId, dto)` | Locks the group, checks the leader, refuses an archived group and the leader's own id, checks that the new leader is an active member with an active account (`404`), steps the old leader down, then calls `makeLeader`. |
+
+Every change runs through one private helper, `runMembershipChange`. It calls `runSerializable` and turns a `P2002` (the one-leader index) into `409` with `LEADER_CONFLICT_MESSAGE`.
+
+| Constant | Text | Status |
+|---|---|---|
+| `MEMBER_NOT_FOUND_MESSAGE` | `This person is not an active member of this group` | `404` |
+| `CANNOT_REMOVE_SELF_MESSAGE` | `The leader cannot remove themselves. Use leave instead` | `400` |
+| `ALREADY_LEADER_MESSAGE` | `You are already the leader of this group` | `400` |
+| `GROUP_ARCHIVED_MESSAGE` | `Members cannot be changed in an archived group` | `409` |
+| `LEADER_CONFLICT_MESSAGE` | `This group already has a leader. Please try again` | `409` |
+| `GROUP_ARCHIVED_REVIEW_NOTE` | `This group was archived` | the reason on rejected requests |
+
+## Step 72 — The Controller and the Wiring
+
+| File | What it does |
+|---|---|
+| `src/groups/group-members.controller.ts` (NEW, + spec) | `@Controller('groups')`, the same start as `GroupsController`. Nest matches each full path on its own, so the two never clash. Leave and handover use `@HttpCode(HttpStatus.OK)`. A `DELETE` gives `200` by default. |
+| `src/groups/groups.module.ts` (CHANGED) | Imports `NotificationsModule`, lists both controllers and three providers, and exports `LeadershipService` for the admin module. |
+| `src/common/database/run-serializable.ts` (CHANGED) | Only the comment about the row lock. |
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `GET /groups/:id/members` | `200`, a list of `{ user_id, name, department, academic_year, role, joined_at }`, no `meta` | `401`, `404` |
+| `POST /groups/:id/leave` | `200`, `{ group_id, my_status, new_leader_id, group_archived }` | `401`, `404`, `429` (10 per minute) |
+| `DELETE /groups/:id/members/:userId` | `200`, `{ group_id, user_id, status: "removed" }` | `400`, `401`, `403`, `404`, `409`, `429` (20 per minute) |
+| `POST /groups/:id/handover` | `200`, `{ group_id, leader_id, previous_leader_id }` | `400`, `401`, `403`, `404`, `409`, `429` (10 per minute) |
+
+## Step 73 — Tests and Verify Part 15
+
+**Unit tests** (`npm test`): 305 tests in 31 suites. New files: `leadership.service.spec.ts` (the lock comes first with the id as a separate value, the leader change and its notification inside `tx`, the promote filter and order, archiving with the rejected requests), `group-members.service.spec.ts` (every rule of the four methods, the step-down before `makeLeader`, `P2002` to the leader message, a `P2034` retry), `group-members.controller.spec.ts`, and `dto/handover-leadership.dto.spec.ts`.
+
+**E2E tests** (`npm run test:e2e`): 104 tests in 8 suites. `test/group-members.e2e-spec.ts` (NEW) holds 19 tests on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Login | All four routes give `401` without a cookie. |
+| Member list | The leader first, exactly 6 safe keys, no email, no suspended account. A stranger gets `404`. |
+| Leave | A member leaves and loses access. The leader leaves and the oldest `joined_at` is promoted, with `became_leader`. The lowest member id breaks a tie. A suspended member is skipped. The last person archives the group and its pending request is rejected. The 11th leave in a minute gives `429`. |
+| Remove | The removed member, with their own login, loses every member route at once. `403`, `404`, `400`, `409` in an archived group, and `429` after 20. |
+| Handover | Instant, both records change, the old leader stays, the powers move at once. A suspended member gets the member `404`. |
+| One-leader index | After `groups.leader_id` is pointed at a member by hand, that member's handover gives `409`, and nothing is saved. |
+| Race | A handover and a leave by the same leader at once always end with exactly one active leader that matches `groups.leader_id`, and one `became_leader` notification. |
+
+The race has two safe endings. If the handover wins, the leave runs for a normal member (`200` and `200`). If the leave wins, the oldest member is promoted, and the handover finds a non-member (`200` and `404`).
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (305 in 31 suites), and `npm run test:e2e` (104 in 8 suites, the output names `studycircle_test`). Then run Postman round 6 (tests 61 to 70 in `postman_manual_api_tests.md`). `git --no-pager diff package.json` shows no change.
+
+**Postman round 6 (16 December 2026).** Group 26, with Anika Rahman (id 2) as the leader, Rafi Sarker (id 3), and `postman01` (id 34). Anika handed over to Rafi, a made-up bug was refused by the one-leader index with `409` and put back, Rafi removed `postman01`, who then got `404` with their own login, and Rafi left, so Anika was promoted again.
+
+## Known Limits of the Member Routes
+
+| Limit | Plain-English explanation |
+|---|---|
+| The leader cannot close or archive a group by hand | The system archives a group only when the last person leaves. |
+| A removed member is not told | No notification type exists for it. Adding one needs a team decision. |
+| `leader_id` of an archived group points to the last leader | The column can never be empty. Nobody can change an archived group. |
+| Suspending or deleting a leader does not run the auto-promote yet | The admin routes come in week 10. They will call `LeadershipService.promoteNextLeader`. |
+
+---
+
+# Part 16 — Study Sessions, Attendance, and the "My Groups" List (ADDED)
+
+**What problem this solves:** a study group that cannot agree on a time and place never meets. Before this part, the leader had to plan meetings in a chat thread, where the time got lost and nobody knew who was coming. Now the leader plans a session with a time, a length, and a place or a link, members press "I will attend", the leader marks the session as completed and records who came, and every member sees their next sessions on the home page. The home page also gets the list of the person's own groups, so a student who joined a group can find it again without searching.
+
+> **Status (17 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 129 files). `npm test` passes 378 tests in 36 suites (it was 305 in 31). `npm run test:e2e` passes 130 tests in 10 suites (it was 104 in 8), and the output names `studycircle_test`. Postman round 7 (tests 71 onward) comes next.
+
+**Part 16 did not change `tsconfig.json`, `prisma.config.ts`, the schema, any migration, `app.module.ts`, `app.setup.ts`, the notification constants, `package.json`, or `package-lock.json`.** No new packages were installed. `app.module.ts` already imported the empty `SessionsModule` from Step 19, and the `session_created` and `session_cancelled` types already existed in `src/common/constants/notification-types.ts`.
+
+**Three facts from the schema shaped the decisions.** `study_sessions` has no end-time column, only `scheduled_at` and an optional `duration_minutes`, so "the end comes after the start" became a rule on the length. One table, `session_attendance`, holds both features: a row means "I will attend", and its `attended` column (empty, true, or false) is where the leader marks who came. So the attendance record needed no schema change. There is no "completed at" column, so "Mark as completed" only changes `status`.
+
+## Step 74 — The Session Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | Create and list sit under the group: `POST /groups/:id/sessions`, `GET /groups/:id/sessions`. Actions on one session use the session id: `GET`, `PATCH /sessions/:id`, `POST /sessions/:id/cancel`, `POST /sessions/:id/complete`, `POST` and `DELETE /sessions/:id/attend`, `PUT /sessions/:id/attendance`. The dashboard list is `GET /users/me/sessions/upcoming`. | The same pattern as the join requests (API shape, Section 5). The group id is checked once, from the session row. |
+| 2 | The start time | Must be in the future on create, and when an edit changes the time. At most 1 year ahead. | A meeting in the past makes no sense. The 1-year cap catches typing mistakes like the year 2062. |
+| 3 | The length | `duration_minutes` is required, from 15 to 480 (8 hours). | The dashboard needs it to know when a session has ended. |
+| 4 | The time zone | `scheduled_at` must carry a zone, like `2026-12-20T18:00:00+06:00` or `...Z`. A time with no zone gives `400`. The database stores UTC. | The server clock is UTC and Bangladesh is UTC+6. A time with no zone would be read in the server's zone and move the session by six hours. |
+| 5 | Place or link | `online` needs an `https://` `meeting_link` and no `location`. `in_person` needs a `location` and no link. The session's mode may differ from the group's mode. | Only `https` links pass, so a harmful `javascript:` link can never reach a member's click. |
+| 6 | Text limits | `title` 3 to 150, `topic` up to 255, `description` up to 2000, `cancel_reason` optional, up to 255. | They match the column sizes. The description column has no size, so the code sets the same limit as a group description. |
+| 7 | Editing a completed or cancelled session | Only a `scheduled` session can be edited. A completed or cancelled one gives `409`. A scheduled session can still be edited after its start, but a new time must be in the future. The "I will attend" rows stay. An edit sends no notification. | Both final states are final (fixed values file, A8). The 7 notification types have no "session updated". |
+| 8 | Cancel and complete | Cancel works any time while the session is `scheduled`. "Mark as completed" works only after the start time. | A meeting that has not started cannot be completed. |
+| 9 | When "I will attend" closes | Pressing it and taking it back close at the start time, and work only on a `scheduled` session. Taking it back deletes the row. Pressing it twice, or taking it back twice, gives `200` with the same result. The leader can press it too. | Before the start, a reply is only an intention, not history. A double click must not show an error. |
+| 10 | A member who leaves or is removed | Their rows stay. Every count and list includes only people who are active members right now (with an active account). The member code from Part 15 did not change. | The rows are history. A person who left disappears from "who is attending" at once. |
+| 11 | Who manages sessions after a handover | The current leader manages every session of the group, whoever created it. `created_by` is history only. | A session belongs to the group, not to one person. |
+| 12 | The attendance record (a Should item) | Built now: `PUT /sessions/:id/attendance` with `{ "records": [{ "user_id": 5, "attended": true }] }`, only on a `completed` session, for current active members and anyone who already has a row. The leader can fix the marks later. | It needed no schema change. Reviews in week 10 can then require `attended = true`. |
+| 13 | The group's session list | `?when=upcoming` (the default) shows sessions that have not ended, the soonest first, cancelled ones included and marked as cancelled. `?when=past` shows ended sessions, the newest first. Pages, plus `attending_count` and `i_am_attending` on each item. | Members must see that a meeting was called off. |
+| 14 | The dashboard list | `scheduled` sessions in groups where the person is an active member, until each session's end time, the soonest first, with pages, `group_id`, and `group_title`. Archived groups are left out. | It replaces timed reminders in the MVP (a Must in the plan). A running session stays visible. |
+| 15 | A "my groups" route | `GET /users/me/groups`, built in this part | The home page needs it, and no route listed a person's own groups. |
+| 16 | Who gets the notifications | `session_created` and `session_cancelled` go to every active member except the leader who acted. Suspended and deleted accounts are skipped. They are saved in the same transaction as the session. The message holds no time. `related_id` is the session id. | The person who acted already knows. A time in the text would be in UTC, so the frontend shows the time from the session instead. |
+| 17 | Saving many notifications | A new `createMany()` in `NotificationsService`, inside the caller's transaction | One command for up to 29 members, and Part 17 reuses it. |
+| 18 | A non-member and the group status | A non-member gets `404` "This session does not exist" for any session id, and the group's `404` on the group routes. A closed group can still have sessions. An archived group gives `409` on every change. | The same rule as the member routes. The reply never shows that a session or a private group exists. |
+| 19 | What counts as "delete" for the course | Cancel is the delete. A session row is never removed. | Reviews and attendance point to it. |
+| 20 | Rate limits | Create 10, edit 20, cancel 10, complete 10, attend and take back 30 each, mark attendance 10 per minute. Reads keep the default of 100. | Like every route, the limits count requests from one address, not per person. |
+
+## Step 75 — The Constants and the Input Shapes
+
+| File | What it does |
+|---|---|
+| `src/sessions/sessions.constants.ts` (NEW) | The text limits, the length range, the 1-year cap, the zone pattern, the two `when` words, and every session message. |
+| `src/sessions/dto/create-session.dto.ts` (NEW) | The create body. `scheduled_at` stays text here and is checked twice: `@Matches()` with the zone pattern, then `@IsISO8601({ strict: true })` for a real date. `meeting_link` uses `@IsUrl({ protocols: ['https'], require_protocol: true })`. |
+| `src/sessions/dto/update-session.dto.ts` (NEW) | The edit body, separate from create. `title`, `scheduled_at`, `duration_minutes`, and `mode` use `@ValidateIf(wasSent)`, so they may be missing but never `null`. `topic`, `description`, `location`, and `meeting_link` use `@IsOptional()`, so `null` clears them. |
+| `src/sessions/dto/cancel-session.dto.ts` (NEW) | The optional `cancel_reason`. The whole body may be empty. |
+| `src/sessions/dto/mark-attendance.dto.ts` (NEW) | `records` is a list of 1 to 30 lines. Each line is checked with `@ValidateNested({ each: true })` and `@Type(() => AttendanceRecordDto)`: `user_id` is a whole number from 1 to `MAX_INT_ID`, and `attended` is `true` or `false`. |
+| `src/sessions/dto/list-group-sessions.dto.ts` (NEW) | Extends `PaginationQueryDto` and adds `when` (`upcoming` or `past`). An empty value means "no filter". |
+
+The shared snake-to-camel pipe also changes the keys inside the `records` list (`user_id` becomes `userId`), so the nested lines are checked with the same rules as a top-level field. The e2e tests proved this on the real app.
+
+| Constant | Text | Status |
+|---|---|---|
+| `SESSION_NOT_FOUND_MESSAGE` | `This session does not exist` | `404` |
+| `SESSION_START_IN_PAST_MESSAGE` | `The session must start in the future` | `400` |
+| `SESSION_START_TOO_FAR_MESSAGE` | `The session must start within one year` | `400` |
+| `SESSION_LOCATION_REQUIRED_MESSAGE` | `An in-person session needs a location` | `400` |
+| `SESSION_LOCATION_NOT_ALLOWED_MESSAGE` | `An online session cannot have a location` | `400` |
+| `SESSION_LINK_REQUIRED_MESSAGE` | `An online session needs a meeting link` | `400` |
+| `SESSION_LINK_NOT_ALLOWED_MESSAGE` | `An in-person session cannot have a meeting link` | `400` |
+| `SESSION_NOT_SCHEDULED_MESSAGE` | `This session is no longer scheduled` | `409` |
+| `SESSION_NOT_STARTED_MESSAGE` | `A session can be marked as completed only after it starts` | `409` |
+| `SESSION_ATTEND_CLOSED_MESSAGE` | `Replies close when the session starts` | `409` |
+| `SESSION_NOT_COMPLETED_MESSAGE` | `Attendance can be marked only after the session is completed` | `409` |
+| `SESSION_GROUP_ARCHIVED_MESSAGE` | `Sessions cannot be changed in an archived group` | `409` |
+| `ATTENDANCE_DUPLICATE_MESSAGE` | `Each person can appear only once in the list` | `400` |
+| `ATTENDANCE_PERSON_NOT_ALLOWED_MESSAGE` | `Attendance can be marked only for members of this group` | `400` |
+
+## Step 76 — The Sessions Service
+
+`src/sessions/sessions.service.ts` (NEW) holds every session rule. The controller stays thin.
+
+| Method | What it does |
+|---|---|
+| `createSession(groupId, userId, dto)` | Checks the place and link rule and the start time before any database work. Then, in `runSerializable`: the group must be live, the caller must be an active member (`404`) and the leader (`403`), the group must not be archived (`409`). It saves the session with `created_by` from the login, and saves `session_created` for the other active members in the same transaction. |
+| `getSession(sessionId, viewerId)` | Reads the session and its group, checks the active membership, and gives the session page with the "who is attending" list (`user_id`, `name`, `attended`). |
+| `listGroupSessions(groupId, viewerId, dto)` | The group's list, `upcoming` or `past`, with pages. |
+| `listMyUpcomingSessions(userId, dto)` | The dashboard list. |
+| `updateSession(sessionId, userId, dto)` | Copies the fields one by one. An empty body gives `400`. In `runSerializable`: the leader check, the archived check, the `scheduled` check, the place rule on the new or old values, and the start check only when the time really changes. |
+| `cancelSession(sessionId, userId, dto)` | Sets `cancelled` and the optional reason, and saves `session_cancelled` for the other active members in the same transaction. |
+| `completeSession(sessionId, userId)` | Refuses a session that has not started (`409`), then sets `completed`. |
+| `attend(sessionId, userId)` and `unattend(sessionId, userId)` | Check the membership, the archived group, the `scheduled` status, and the start time. `attend` uses `upsert` and treats a `P2002` from a double click as success. `unattend` uses `deleteMany`. Both give `{ session_id, i_am_attending, attending_count }`. |
+| `markAttendance(sessionId, userId, dto)` | Refuses the same person twice (`400`) before any database work. In `runSerializable`: the leader check, the `completed` check, then only current active members and people who already have a row may be marked (`400` otherwise). One `upsert` per line. |
+
+**The access helpers.** `loadForMember()` reads the session with no linked fields, then the live group, then the caller's active membership. Every hidden case (an unknown id, a removed or deleted group, a stranger, a removed member) gives the same `404`. `loadForLeader()` adds the leader check (`403`) and the archived check (`409`). The leader check reads `groups.leader_id` and also needs an active membership, so the last leader of an archived group, who has left, is a stranger here.
+
+**Why the two lists use a raw SQL query.** "Not ended yet" means `scheduled_at + duration_minutes > now`. Prisma can compare a column with a value, but it cannot add two columns together inside a filter. So `pageSessionIds()` finds the total and the ids of one page with `$queryRaw` and `Prisma.sql` pieces, and `loadViews()` then reads the full rows with Prisma in the same order. Every value is sent separately from the SQL text, so no value can run as code. The end time is the piece `make_interval(mins => COALESCE(s.duration_minutes, 0)::int)`. In the dashboard query, each fixed word is cast to its enum type (for example `${GroupMemberStatus.active}::"GroupMemberStatus"`), because a plain value is sent as text. Docs: https://www.prisma.io/docs/orm/prisma-client/using-raw-sql/raw-queries
+
+**The counting rule.** `attending_count` and the "who is attending" list count only rows of current active members with an active account. For a single session this is one Prisma filter (`memberships: { some: ... }` on the user). For a list, `loadViews()` reads the replies of the page and the active members of their groups in two queries, and counts in code.
+
+**The "my groups" list.** `src/groups/my-groups.service.ts` (NEW) and `src/groups/my-groups.controller.ts` (NEW) give `GET /users/me/groups`. The list holds the person's active memberships in `active` and `closed` groups, the newest join first, with pages. Each card has `id`, `title`, `subject`, `level`, `mode`, `exam_date`, `status`, `max_size`, `member_count`, `seats_left`, `my_role`, `joined_at`, and `next_session_at` (the soonest scheduled session that has not started, found with one `findMany` and `distinct: ['groupId']`). It has its own small service, so `groups.service.ts` did not change.
+
+## Step 77 — The Controller, the Notifications, and the Wiring
+
+| File | What it does |
+|---|---|
+| `src/sessions/sessions.controller.ts` (NEW, + spec) | `@Controller()` with no name, so each route writes its full path. Cancel, complete, and attend use `@HttpCode(HttpStatus.OK)`. The `DELETE` and the `PUT` give `200` by default. |
+| `src/sessions/sessions.module.ts` (CHANGED) | Imports `NotificationsModule`, lists the controller and the service. |
+| `src/notifications/notifications.service.ts` (CHANGED) | Adds `createMany(inputs, client)`: one `createMany` command inside the caller's transaction, no database call for an empty list, and the same key-by-key payload copy as `create()` (now one shared function, `toJsonPayload()`). |
+| `src/groups/groups.module.ts` (CHANGED) | Adds `MyGroupsController` and `MyGroupsService`. |
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `POST /groups/:id/sessions` | `201`, the session page | `400`, `401`, `403`, `404`, `409`, `429` (10 per minute) |
+| `GET /groups/:id/sessions` | `200`, one page of sessions with `meta` | `400`, `401`, `404` |
+| `GET /users/me/sessions/upcoming` | `200`, one page of sessions with `meta` | `400`, `401` |
+| `GET /sessions/:id` | `200`, the session page with `attendees` | `401`, `404` |
+| `PATCH /sessions/:id` | `200`, the session page | `400`, `401`, `403`, `404`, `409`, `429` (20) |
+| `POST /sessions/:id/cancel` | `200`, the session page | `400`, `401`, `403`, `404`, `409`, `429` (10) |
+| `POST /sessions/:id/complete` | `200`, the session page | `401`, `403`, `404`, `409`, `429` (10) |
+| `POST /sessions/:id/attend` | `200`, `{ session_id, i_am_attending, attending_count }` | `401`, `404`, `409`, `429` (30) |
+| `DELETE /sessions/:id/attend` | `200`, the same small result | `401`, `404`, `409`, `429` (30) |
+| `PUT /sessions/:id/attendance` | `200`, the session page | `400`, `401`, `403`, `404`, `409`, `429` (10) |
+| `GET /users/me/groups` | `200`, one page of group cards with `meta` | `400`, `401` |
+
+A session in a reply has `id`, `group_id`, `group_title`, `title`, `topic`, `description`, `scheduled_at`, `duration_minutes`, `ends_at` (worked out, never stored), `mode`, `location`, `meeting_link`, `status`, `cancel_reason`, `attending_count`, `i_am_attending`, `created_at`, and `updated_at`. The session page adds `attendees`. There is no `created_by` and no email.
+
+## Step 78 — Tests and Verify Part 16
+
+**Unit tests** (`npm test`): 378 tests in 36 suites. New files: `sessions-dto.spec.ts` (the zone pattern, the https rule, the length range, `null` on fields that may never be empty, the nested attendance lines), `sessions.service.spec.ts` (every rule of every method, the notification payload and the transaction client, the place rule against old and new values, the start check only on a real change, the double-click `P2002`, the order of a list page and the counting rule), `sessions.controller.spec.ts`, `my-groups.service.spec.ts`, and `my-groups.controller.spec.ts`. `notifications.service.spec.ts` got 4 tests for `createMany()`.
+
+The DTO spec imports `reflect-metadata` at the top, because `@Type()` needs it and the test builds the DTOs without Nest.
+
+**E2E tests** (`npm run test:e2e`): 130 tests in 10 suites. `test/sessions.e2e-spec.ts` (NEW) holds 23 tests and `test/my-groups.e2e-spec.ts` (NEW) holds 3 tests, on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Login | All ten session routes and the "my groups" route give `401` without a cookie. |
+| Create | The leader creates a session, the reply has the safe keys and the worked-out `ends_at`, `created_by` comes from the login, and only the active members (not the leader, not a suspended member) get `session_created`. A `+06:00` time is stored and sent back in UTC. A time with no zone, a past start, a start too far ahead, a wrong place or link, an `http` link, a `javascript:` link, a bad length, and a `status` field are refused. A member gets `403`, a stranger `404`, an archived group `409`, and the 11th create in a minute `429`. |
+| Removed member | After the leader removes a member through the real member route, that member, with their own login, gets `404` on the session, the list, and both attend routes, and an empty dashboard. The leader no longer counts them, but their row stays. |
+| Edit, cancel, complete | The place rule against the new mode, an empty body, `403`, `404`, a cancelled session (`409`), an archived group (`409`). Cancel tells the members once. Complete works only after the start, and only once. |
+| "I will attend" | Twice and back twice give the same result, the count follows, and replies close at the start, on a cancelled session, and in an archived group. |
+| Attendance | The marks are saved on a completed session and can be fixed later. A scheduled session, a stranger in the list, a person twice, a member, and an empty list are refused. |
+| Lists | Upcoming (a running session first, cancelled ones included), past (newest first), pages, an unknown `when` word, and an unknown key. The dashboard shows only scheduled, not ended sessions of the person's live groups. |
+| My groups | Only active memberships in active and closed groups, the newest join first, `my_role`, `member_count`, `seats_left`, `next_session_at` (a cancelled session never counts), pages, and an unknown key. |
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (378 in 36 suites), and `npm run test:e2e` (130 in 10 suites, the output names `studycircle_test`). `git --no-pager diff package.json` shows no change.
+
+## Known Limits of the Sessions
+
+| Limit | Plain-English explanation |
+|---|---|
+| Editing a session tells nobody | The 7 notification types have no "session updated". Adding one needs a team decision. |
+| No timed reminders | The dashboard list replaces them in the MVP. A reminder needs a timed job, which the plan leaves out. |
+| A person who rejoins sees an old "I will attend" again | Their row on a future session stays when they leave (decision 10). The count hides it only while they are outside. |
+| A session from the old seed with no length ends at its start | The length is required for new sessions. Only old seed rows can have none. |
+| The rate limits count per address | A shared campus address shares one count. The same is true for every route. |
+| `PUT /sessions/:id/attendance` sets the people in the list only | People who are not in the list keep their old mark. Send the full list to change everyone. |
+| After a mark, `i_am_attending` is `true` even for "did not come" | A mark creates a row when the person had none, and any row counts as a reply. After "Mark as completed", the frontend shows the `attended` marks, not the "I will attend" button. |
+
+---
+
+# Part 17 — Group Posts and the "Members Can Post" Setting (ADDED)
+
+**What problem this solves:** important notices (exam tips, a changed room, the reading for next week) get lost in a fast chat. Group posts stay in one place inside the group, and the leader can pin up to three of them on top. The leader decides whether members may post too. There is no global feed: a post belongs to exactly one group, and only its active members can see it.
+
+> **Status (17 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 139 files). `npm test` passes 414 tests in 39 suites. `npm run test:e2e` passes 143 tests in 11 suites, and the output names `studycircle_test`.
+
+**Part 17 changed only one existing file: `app.module.ts`, which imports the new `PostsModule`.** It did not change the schema, any migration, `package.json`, or the groups code. The `leader_post_created` type already existed. The leader already switches `members_can_post` with `PATCH /groups/:id`, because `UpdateGroupDto` and `updateGroup()` already list that field (Part 12).
+
+## Step 79 — The Post Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | `POST` and `GET /groups/:id/posts`, `GET`, `PATCH`, and `DELETE /posts/:id`, `POST` and `DELETE /posts/:id/pin` | The same pattern as the sessions. A pin has its own route, so one route never needs two kinds of permission. |
+| 2 | Editing | Only the author edits their own title and body, at any time. The leader cannot change someone else's words. | It gives posts the "update" part of the course CRUD. |
+| 3 | Fields and limits | `body` is required, 1 to 2000 characters, plain text, trimmed. `title` is optional, up to 150. | The title column exists. Long material belongs in the files section. |
+| 4 | Who deletes | The leader deletes any post. A member deletes their own. | The leader keeps the group clean. |
+| 5 | How deleting works | A soft delete: `deleted_at` is set and the pin is taken off. The post never shows again. | Reports in week 10 can still point to it. |
+| 6 | Pins | Only the leader pins, anyone's post. At most 3 per group, and a 4th gives `409`. Pinning a pinned post, or unpinning an unpinned one, changes nothing and is not an error. | A few pins keep the important notices on top. The count and the change run in one Serializable transaction, so two pins at once can never make 4. |
+| 7 | List order | Pinned first, then the newest, with the id as a tie-break. One list with pages. | The pinned posts show at the top of page 1. |
+| 8 | The reply shape | `id`, `group_id`, `title`, `body`, `is_pinned`, `author` (`id`, `name`), `author_role`, `can_edit`, `can_delete`, `created_at`, `updated_at`. No email. | The two `can` flags tell the frontend which buttons to show. The server still checks every action itself. |
+| 9 | When `members_can_post` is off | New member posts give `403`. Older member posts stay, and their authors can still edit or delete them. The leader can always post. | Turning the setting off should not erase what members already wrote. |
+| 10 | Who switches the setting | The leader, through the existing `PATCH /groups/:id` with `{ "members_can_post": true }` | It was already leader-only and tested. No new route was needed. |
+| 11 | Posts of people who left or were suspended | Posts of a person who left or was removed stay, with their name, as group history, and their edit and delete rights end. Posts of suspended or deleted accounts are hidden everywhere. | A suspended or deleted account is hidden from every view (API shape, Section 7). |
+| 12 | The notification | `leader_post_created` goes to every other active member, skips suspended and deleted accounts, and is saved in the same transaction as the post. The message is "New post from the leader in {group}: {title}", or the first 60 characters of the body when there is no title. Member posts, edits, pins, and deletes send nothing. | Fixed values file, B1: member posts send nothing, to avoid noise. |
+| 13 | Archived and closed groups | An archived group gives `409` on every change. A closed group still allows posts. | The same rule as the sessions. |
+| 14 | Rate limits | Create 10, edit 20, delete 20, pin and unpin 20 each per minute. Reads keep the default of 100. | Counted per address, like every route. |
+
+## Step 80 — The Constants and the Input Shapes
+
+| File | What it does |
+|---|---|
+| `src/posts/posts.constants.ts` (NEW) | The limits (body 1 to 2000, title 150, 3 pins, a 60-character preview) and the messages. |
+| `src/posts/dto/create-post.dto.ts` (NEW) | `title` (optional, `null` when empty) and `body` (required, trimmed). `is_pinned` and `author_id` are refused as unknown keys. |
+| `src/posts/dto/update-post.dto.ts` (NEW) | The edit body, separate from create. `title` may be cleared with `null`. `body` uses `@ValidateIf(wasSent)`, so it may be missing but never `null` or empty. |
+
+| Constant | Text | Status |
+|---|---|---|
+| `POST_NOT_FOUND_MESSAGE` | `This post does not exist` | `404` |
+| `MEMBERS_CANNOT_POST_MESSAGE` | `Only the group leader can post in this group` | `403` |
+| `POST_AUTHOR_ONLY_MESSAGE` | `Only the author can edit this post` | `403` |
+| `POST_DELETE_NOT_ALLOWED_MESSAGE` | `Only the author or the group leader can delete this post` | `403` |
+| `PIN_LIMIT_MESSAGE` | `A group can have at most 3 pinned posts. Unpin one first` | `409` |
+| `POST_GROUP_ARCHIVED_MESSAGE` | `Posts cannot be changed in an archived group` | `409` |
+
+## Step 81 — The Posts Service, the Controller, and the Wiring
+
+`src/posts/posts.service.ts` (NEW) holds every post rule.
+
+| Method | What it does |
+|---|---|
+| `createPost(groupId, userId, dto)` | In `runSerializable`: the group must be live and the caller an active member (`404`). A member needs `members_can_post` (`403`). An archived group gives `409`. The post is saved with the author from the login and never pinned. A leader post saves `leader_post_created` for the other active members in the same transaction. |
+| `listPosts(groupId, viewerId, dto)` | The group's list, pinned first, then the newest, with pages, outside a transaction (it reads the author's name). |
+| `getPost(postId, viewerId)` | One post for an active member. |
+| `updatePost(postId, userId, dto)` | Copies the two fields one by one. An empty body gives `400`. In `runSerializable`: only the author (`403`), never in an archived group (`409`). |
+| `deletePost(postId, userId)` | In `runSerializable`: the author or the leader (`403` otherwise), never in an archived group. Sets `deleted_at` and `is_pinned = false`. Gives `{ id, deleted: true }`. |
+| `pinPost(postId, userId)` and `unpinPost(postId, userId)` | In `runSerializable`: only the leader (`403`), never in an archived group. `pinPost` counts the visible pinned posts of the group and refuses a 4th (`409`). |
+
+**One visibility rule.** Every read of a post uses the same filter object, `VISIBLE_AUTHOR` (`status = active` and `deleted_at` empty on the author), together with `deleted_at` empty on the post. So the list, the single post, the access check, and the pin count can never disagree about which posts exist.
+
+**The access helpers.** `loadForMember()` reads a visible post with no linked fields, then the live group, then the caller's active membership. Every hidden case gives the same `404`. `loadForLeader()` adds the leader check (`403`) and the archived check (`409`).
+
+| File | What it does |
+|---|---|
+| `src/posts/posts.controller.ts` (NEW, + spec) | `@Controller()` with no name, seven routes. The pin route uses `@HttpCode(HttpStatus.OK)`. |
+| `src/posts/posts.module.ts` (NEW) | Imports `NotificationsModule`, lists the controller and the service. |
+| `src/app.module.ts` (CHANGED) | Imports `PostsModule`. |
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `POST /groups/:id/posts` | `201`, the post | `400`, `401`, `403`, `404`, `409`, `429` (10 per minute) |
+| `GET /groups/:id/posts` | `200`, one page of posts with `meta` | `400`, `401`, `404` |
+| `GET /posts/:id` | `200`, the post | `401`, `404` |
+| `PATCH /posts/:id` | `200`, the post | `400`, `401`, `403`, `404`, `409`, `429` (20) |
+| `DELETE /posts/:id` | `200`, `{ id, deleted: true }` | `401`, `403`, `404`, `409`, `429` (20) |
+| `POST /posts/:id/pin` | `200`, the post | `401`, `403`, `404`, `409`, `429` (20) |
+| `DELETE /posts/:id/pin` | `200`, the post | `401`, `403`, `404`, `409`, `429` (20) |
+
+## Step 82 — Tests and Verify Part 17
+
+**Unit tests** (`npm test`): 414 tests in 39 suites. New files: `posts-dto.spec.ts`, `posts.service.spec.ts` (every rule, the notification payload and the 60-character preview, the `can` flags for the author, another member, and the leader, the soft delete that frees the pin, the 3-pin limit), and `posts.controller.spec.ts`.
+
+**E2E tests** (`npm run test:e2e`): 143 tests in 11 suites. `test/posts.e2e-spec.ts` (NEW) holds 13 tests on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Login | All seven routes give `401` without a cookie. |
+| Create | A leader post, its safe keys, the trimmed body, and `leader_post_created` for the active member only. The `members_can_post` switch on and off through `PATCH /groups/:id` (a member gets `403` there), a member post with no notification, and an old member post that stays editable after the switch goes off. The form rules, a stranger `404`, an archived group `409`, and the 11th create `429`. |
+| Reading | Pinned first, then the newest, with pages and the right `can` flags. A deleted post never shows. A stranger gets `404`. Posts of a suspended account disappear. |
+| Removed member | After the leader removes a member, that member, with their own login, gets `404` on the list, create, read, edit, and delete, even on their own post. The post stays for the group, with the author's name. |
+| Edit and delete | Only the author edits (another member and the leader get `403`). The author and the leader delete. The rows stay with `deleted_at` set. An archived group refuses edit, delete, and pin, and shows no rights. |
+| Pins | A member gets `403`. Three pins work, a 4th gives `409`, and a place is freed by unpinning or by deleting a pinned post. |
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint` (0 warnings and 0 errors), `npm test` (414 in 39 suites), and `npm run test:e2e` (143 in 11 suites). `git --no-pager diff package.json` shows no change.
+
+## Known Limits of the Posts
+
+| Limit | Plain-English explanation |
+|---|---|
+| Pinning or unpinning changes `updated_at` | Prisma updates that column on every change. The frontend shows `created_at` as the time a post was written. |
+| No "edited" mark | The reply has `updated_at`, but a pin changes it too, so it cannot tell an edit apart. |
+| Plain text only | No pictures and no files inside a post. Files have their own section (week 7). |
+| Posts cannot be reported yet | Reports come in week 10. A soft-deleted post keeps its row for that. |
+| A removed member's post keeps their name | It is group history. Only their rights end. |
+
+---
+
+# Part 18 — The Notification Bell (ADDED)
+
+**What problem this solves:** a student in three groups cannot check every group by hand to see whether the leader answered, planned a session, or posted. The bell collects every notification in one list, the badge shows how many are new, and the student marks them as read. With Parts 16 and 17, all 7 notification types are now saved, so the bell covers the whole core journey.
+
+> **Status (17 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 145 files). `npm test` passes 425 tests in 41 suites. `npm run test:e2e` passes 149 tests in 12 suites, and the output names `studycircle_test`.
+
+**Part 18 did not change the schema, any migration, `app.module.ts`, or `package.json`.** The `notifications` table and its `(user_id, read_at)` index already existed. `create()` and `createMany()` did not change.
+
+## Step 83 — The Bell Decisions
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Route paths | `GET /users/me/notifications`, `GET /users/me/notifications/unread-count`, `POST /notifications/:id/read`, `POST /users/me/notifications/read-all` | "My whole bell list" uses `me`. One notification uses its id, like every other action. |
+| 2 | Mark all as read | Included. The reply is `{ "updated_count": 5 }`. | One click clears the badge. |
+| 3 | A filter | An optional `?unread=true`. `false`, an empty value, or no value shows everything. | For a "show unread only" switch. |
+| 4 | The reply shape | `id`, `type`, `group_id`, `group_title`, `message`, `related_id`, `is_read`, `read_at`, `created_at`. The four payload keys are copied out one by one. | The frontend reads every field in one place, and nothing extra stored in the JSON can reach the reply. |
+| 5 | Marking one as read | Twice gives `200` and keeps the first `read_at`. Another person's notification gives the same `404` as an unknown id. | Nobody can find out which notification ids exist. |
+| 6 | The unread count | `{ "unread_count": 12 }`, with no upper limit | The frontend shows "9+" above 9. |
+| 7 | How the bell stays up to date | The frontend asks for the count every 60 seconds and after each page change | Live push can come later with the chat gateway. |
+| 8 | Notifications about a group the person left | They stay. Opening the group gives the normal `404`. | They are the person's own history. |
+| 9 | Old notifications | Kept, with no delete route | Paging keeps the list fast. A clean-up job can come later. |
+| 10 | Where the code goes | A controller in the existing `notifications` module, and three read methods in the current `NotificationsService` | One service saves and reads notifications. |
+| 11 | Rate limits | The list and the count keep the default of 100. Mark one 60, mark all 10 per minute. | 100 is plenty for one check every 60 seconds. A person may click through many notifications. |
+
+## Step 84 — The Read Methods and the Controller
+
+| File | What it does |
+|---|---|
+| `src/notifications/notifications.constants.ts` (NEW) | The two `unread` words and `NOTIFICATION_NOT_FOUND_MESSAGE` (`This notification does not exist`, `404`). |
+| `src/notifications/dto/list-notifications.dto.ts` (NEW) | Extends `PaginationQueryDto` and adds `unread` (`true` or `false`, kept as text, because a value in the address is always text). |
+| `src/notifications/notifications.service.ts` (CHANGED) | Adds `listMine()`, `countUnread()`, `markRead()`, and `markAllRead()`. |
+| `src/notifications/notifications.controller.ts` (NEW, + spec) | `@Controller()` with no name, four routes. Both mark routes use `@HttpCode(HttpStatus.OK)`. |
+| `src/notifications/notifications.module.ts` (CHANGED) | Lists the controller. Several modules import this module, and Nest creates a module only once, so the bell routes are added only once. |
+
+| Method | What it does |
+|---|---|
+| `listMine(userId, dto)` | The person's own rows, the newest first (the id breaks ties), with pages. `?unread=true` adds `read_at IS NULL`. |
+| `countUnread(userId)` | One count of the person's rows with an empty `read_at`. |
+| `markRead(notificationId, userId)` | Finds the row by its id and the user id together (`404` otherwise). An unread row is changed with `updateMany` and `read_at: null` in the filter, so two clicks at once can never overwrite the first read time. |
+| `markAllRead(userId)` | One `updateMany` over the person's unread rows. Rows that are already read keep their first time. |
+
+**Reading the payload safely.** The payload column is JSON, so the database cannot promise its shape. `toNotificationView()` reads it only when it is a plain object, and `payloadNumber()` and `payloadText()` check the type of each of the four keys. A broken payload gives `null` fields and an empty message instead of breaking the whole list.
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `GET /users/me/notifications` | `200`, one page of notifications with `meta` | `400`, `401` |
+| `GET /users/me/notifications/unread-count` | `200`, `{ unread_count }` | `401` |
+| `POST /notifications/:id/read` | `200`, the notification | `401`, `404`, `429` (60 per minute) |
+| `POST /users/me/notifications/read-all` | `200`, `{ updated_count }` | `401`, `429` (10) |
+
+## Step 85 — Tests and Verify Part 18
+
+**Unit tests** (`npm test`): 425 tests in 41 suites. New files: `notifications.controller.spec.ts` and `dto/notifications-dto.spec.ts`. `notifications.service.spec.ts` got 8 new tests (the list, the filter, the safe payload copy and a broken payload, the count, mark one, an already read row, the `404`, and mark all).
+
+**E2E tests** (`npm run test:e2e`): 149 tests in 12 suites. `test/notifications.e2e-spec.ts` (NEW) holds 6 tests on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Login | All four routes give `401` without a cookie. |
+| A real action | The leader creates a session through the real route. The member's badge shows 1, and the bell list shows `session_created` with the right message and `related_id`. The leader's badge stays at 0. |
+| The list | Only the person's own rows, the newest first, pages, the unread filter, an extra payload key never sent, a bad filter word, and an unknown key. |
+| Mark one | `is_read` and `read_at`, the same `read_at` on a second click, and the same `404` for another person's row, an unknown id, and a word as the id. The other person's row stays unread. |
+| Mark all | Only the person's own unread rows change, the count comes back, and a second call changes 0. The 11th call in a minute gives `429`. |
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint` (0 warnings and 0 errors), `npm test` (425 in 41 suites), and `npm run test:e2e` (149 in 12 suites). `git --no-pager diff package.json` shows no change.
+
+## Known Limits of the Bell
+
+| Limit | Plain-English explanation |
+|---|---|
+| The bell is not live | The frontend asks every 60 seconds. Live push comes with the chat gateway. |
+| Notifications are never deleted | A clean-up job (for example after 90 days) can come later. |
+| A notification about a group the person left still shows | Opening the group gives the normal `404`. The frontend shows a plain message. |
+| A notification cannot be marked as unread again | Not needed in the MVP. |
+
+---
+
+# Part 19 — Every Database Connection Runs on UTC (ADDED)
+
+**What problem this solves:** a time saved by the app must mean the same moment for every tool that reads it. Postman round 7 showed that it did not: the development database runs on `Asia/Dhaka` time, and Prisma sends every date and time as text with no zone (for example `2026-12-17 08:46:39`). PostgreSQL read that text in the zone of the connection, so 08:46 UTC was stored as 08:46 in Dhaka, which is 6 hours too early. Reading it back made the same mistake the other way, so every API reply and every test looked right. But DBeaver showed the stored times 6 hours early, the old note in test 39 of the Postman file called it a "display quirk", and a start time written in DBeaver with `now()` was read 6 hours late, so "Mark as completed" refused a session that had already started. A server in another country, a report written in SQL, or the admin tools of week 10 would all have seen wrong times.
+
+> **Status (17 December 2026):** the work in this part is written and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 148 files). `npm test` passes 427 tests in 42 suites. `npm run test:e2e` passes 152 tests in 13 suites. The development database was repaired once, and the API gave the same times before and after the repair.
+
+**Part 19 did not change the schema, any migration, `package.json`, or any feature code.** It changed only the three places that open a database connection.
+
+## Step 86 — Put Every Connection on UTC and Repair the Old Rows
+
+| File | What it does |
+|---|---|
+| `src/prisma/postgres-adapter.ts` (NEW, + spec) | `createPostgresAdapter(connectionString)` builds the Prisma adapter with `options: '-c timezone=UTC'`. This connection setting is the same as running `SET TIME ZONE 'UTC'` at the start of every connection, so the text Prisma sends and the stored moment always mean the same thing. `DATABASE_SESSION_OPTIONS` holds the setting. |
+| `src/prisma/prisma.service.ts` (CHANGED) | The app connection uses the helper. The comments now follow the project's comment style. |
+| `prisma/seed/client.ts` (CHANGED) | The seed connection uses the helper, so seeded times are stored the same way as app times. |
+| `test/support/clean-database.ts` (CHANGED) | The e2e test client uses the helper, so a time written by a test means the same moment as in the app. |
+| `test/time-zone.e2e-spec.ts` (NEW) | 3 tests: the app connection and the test connection both report `UTC`, a time saved by the app is within 60 seconds of PostgreSQL's own `now()` and a fixed moment compares equal to the same moment in SQL, and a time written with `now()` in SQL is read by the app as the true moment. Before the fix, the drift was 21600 seconds (6 hours). |
+
+The setting is per connection, not per database, so it works on every computer of the team and on any server, whatever its own time zone. DBeaver still shows times in its own zone (`+0600`), but now with the right moment. Docs: https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-TIMEZONE
+
+**The one-time repair of the development database.** The fix stores new times correctly, but the rows already saved were 6 hours early. With the backend stopped, this block was run once in DBeaver on `studycircle`. It moves every date-and-time column of every table 6 hours forward and skips Prisma's migration history. Columns that hold only a date (like `exam_date`) have no time, so they are not touched:
+
+```sql
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT table_name, column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND data_type = 'timestamp with time zone'
+      AND table_name <> '_prisma_migrations'
+  LOOP
+    EXECUTE format('UPDATE %I SET %I = %I + interval ''6 hours'' WHERE %I IS NOT NULL',
+      r.table_name, r.column_name, r.column_name, r.column_name);
+  END LOOP;
+END $$;
+```
+
+**Run it only once, and only on a database that was filled before this fix.** A second run moves everything another 6 hours. A fresh `npm run seed` after the fix needs no repair. The test database needs none either, because it is wiped before every test. Check before and after with `SELECT id, created_at FROM study_sessions WHERE id = 56;`: on 17 December 2026 it showed `08:46:39 +0600` before and `14:46:39 +0600` after, the real moment in Dhaka. The API reply of `GET /sessions/56` was the same before and after (`created_at` `2026-12-17T08:46:39.987Z`).
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint` (0 warnings and 0 errors), `npm test` (427 in 42 suites), and `npm run test:e2e` (152 in 13 suites, or only `npm run test:e2e -- time-zone`). `git --no-pager diff package.json` shows no change.
 
 ---
 
@@ -2881,6 +3390,134 @@ studycircle-peer_study_group_finder/
         └── join-requests.e2e-spec.ts         (NEW: 18 tests for the six routes)
 ```
 
+## Final Folder Structure (After Member Routes) (ADDED)
+
+This shows only what is **new or changed** after Part 15. Everything else stays as in the trees above. `package.json` did not change.
+
+```text
+studycircle-peer_study_group_finder/
+├── screenshots/
+│   └── postman_manual_api_testing/       (CHANGED: new screenshots, tests 61 to 70)
+└── backend/
+    ├── src/
+    │   ├── common/
+    │   │   └── database/
+    │   │       └── run-serializable.ts       (CHANGED: only the comment about the row lock)
+    │   └── groups/
+    │       ├── groups.constants.ts           (CHANGED: six new constants)
+    │       ├── groups.module.ts              (CHANGED: NotificationsModule, two controllers, three providers, exports LeadershipService)
+    │       ├── leadership.service.ts         (NEW: row lock, makeLeader, promoteNextLeader, archive)
+    │       ├── leadership.service.spec.ts    (NEW)
+    │       ├── group-members.service.ts      (NEW: member list, leave, remove, handover)
+    │       ├── group-members.service.spec.ts (NEW)
+    │       ├── group-members.controller.ts   (NEW: four routes)
+    │       ├── group-members.controller.spec.ts (NEW)
+    │       └── dto/
+    │           ├── handover-leadership.dto.ts      (NEW)
+    │           └── handover-leadership.dto.spec.ts (NEW)
+    └── test/
+        └── group-members.e2e-spec.ts         (NEW: 19 tests for the four routes)
+```
+
+## Final Folder Structure (After Sessions and My Groups) (ADDED)
+
+This shows only what is **new or changed** after Part 16. Everything else stays as in the trees above. `package.json` did not change.
+
+```text
+backend/
+├── src/
+│   ├── notifications/
+│   │   ├── notifications.service.ts      (CHANGED: createMany and the shared toJsonPayload)
+│   │   └── notifications.service.spec.ts (CHANGED: 4 new tests)
+│   ├── groups/
+│   │   ├── groups.module.ts              (CHANGED: MyGroupsController and MyGroupsService)
+│   │   ├── my-groups.service.ts          (NEW: the "my groups" list with next_session_at)
+│   │   ├── my-groups.service.spec.ts     (NEW)
+│   │   ├── my-groups.controller.ts       (NEW: GET /users/me/groups)
+│   │   └── my-groups.controller.spec.ts  (NEW)
+│   └── sessions/
+│       ├── sessions.constants.ts         (NEW: limits, the zone pattern, the "when" words, messages)
+│       ├── sessions.module.ts            (CHANGED: NotificationsModule, the controller, the service)
+│       ├── sessions.service.ts           (NEW: every session rule, the raw SQL page query)
+│       ├── sessions.service.spec.ts      (NEW)
+│       ├── sessions.controller.ts        (NEW: ten routes)
+│       ├── sessions.controller.spec.ts   (NEW)
+│       └── dto/
+│           ├── create-session.dto.ts       (NEW)
+│           ├── update-session.dto.ts       (NEW)
+│           ├── cancel-session.dto.ts       (NEW)
+│           ├── mark-attendance.dto.ts      (NEW)
+│           ├── list-group-sessions.dto.ts  (NEW)
+│           └── sessions-dto.spec.ts        (NEW)
+└── test/
+    ├── sessions.e2e-spec.ts              (NEW: 23 tests for the ten routes)
+    └── my-groups.e2e-spec.ts             (NEW: 3 tests)
+```
+
+## Final Folder Structure (After Group Posts) (ADDED)
+
+This shows only what is **new or changed** after Part 17. `package.json` did not change.
+
+```text
+backend/
+├── src/
+│   ├── app.module.ts                     (CHANGED: imports PostsModule)
+│   └── posts/
+│       ├── posts.constants.ts            (NEW: limits, the 3-pin cap, messages)
+│       ├── posts.module.ts               (NEW)
+│       ├── posts.service.ts              (NEW: every post rule)
+│       ├── posts.service.spec.ts         (NEW)
+│       ├── posts.controller.ts           (NEW: seven routes)
+│       ├── posts.controller.spec.ts      (NEW)
+│       └── dto/
+│           ├── create-post.dto.ts        (NEW)
+│           ├── update-post.dto.ts        (NEW)
+│           └── posts-dto.spec.ts         (NEW)
+└── test/
+    └── posts.e2e-spec.ts                 (NEW: 13 tests for the seven routes)
+```
+
+## Final Folder Structure (After the Notification Bell) (ADDED)
+
+This shows only what is **new or changed** after Part 18. `package.json` did not change.
+
+```text
+backend/
+├── src/
+│   └── notifications/
+│       ├── notifications.constants.ts       (NEW: the "unread" words and the 404 message)
+│       ├── notifications.module.ts          (CHANGED: the controller)
+│       ├── notifications.service.ts         (CHANGED: listMine, countUnread, markRead, markAllRead)
+│       ├── notifications.service.spec.ts    (CHANGED: 8 new tests)
+│       ├── notifications.controller.ts      (NEW: four routes)
+│       ├── notifications.controller.spec.ts (NEW)
+│       └── dto/
+│           ├── list-notifications.dto.ts    (NEW)
+│           └── notifications-dto.spec.ts    (NEW)
+└── test/
+    └── notifications.e2e-spec.ts            (NEW: 6 tests for the four routes)
+```
+
+## Final Folder Structure (After the UTC Connection) (ADDED)
+
+This shows only what is **new or changed** after Part 19. `package.json` did not change.
+
+```text
+backend/
+├── prisma/
+│   └── seed/
+│       └── client.ts                     (CHANGED: uses createPostgresAdapter)
+├── src/
+│   └── prisma/
+│       ├── postgres-adapter.ts           (NEW: the adapter with the UTC setting)
+│       ├── postgres-adapter.spec.ts      (NEW)
+│       └── prisma.service.ts             (CHANGED: uses createPostgresAdapter)
+└── test/
+    ├── time-zone.e2e-spec.ts             (NEW: 3 tests)
+    └── support/
+        └── clean-database.ts             (CHANGED: uses createPostgresAdapter)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -2991,6 +3628,36 @@ studycircle-peer_study_group_finder/
 | The leader's list is empty, but a student asked | Only pending requests of active, not deleted students show. The request may be answered, or the student suspended. | Check `status` in `join_requests` and `users` in DBeaver. |
 | A student does not see the reason on a request | The reason is shown only when the status is `rejected`. | Check that the request is rejected. This is on purpose. |
 | Lint warns `typescript(require-array-sort-compare)` in a test | `.sort()` was used with no compare function. It compares numbers as text. | Use `.sort((a, b) => a - b)` for numbers, like `sortedStatuses` in the join requests e2e file. |
+| A member route gives `404` for a group that exists | The person is not an active member. A person who left or was removed counts as a stranger. | Log in as an active member. This is on purpose. |
+| Remove or handover gives `403`, `Only the group leader can do this` | The person is a member, but not the leader (`groups.leader_id`). After a handover, the old leader is a normal member. | Log in as the leader. |
+| Remove or handover gives `404`, `This person is not an active member of this group` | The target never joined, left, was removed, or has a suspended or deleted account. | Pick a `user_id` from `GET /groups/:id/members`. |
+| Remove gives `400`, `The leader cannot remove themselves. Use leave instead` | The leader sent their own id. | Use `POST /groups/:id/leave`. The auto-promote picks the next leader. |
+| Remove or handover gives `409`, `Members cannot be changed in an archived group` | The group is `archived`. | This is on purpose. An archived group is history. |
+| Handover gives `409`, `This group already has a leader. Please try again` | The one-leader index refused a second active leader (`P2002`). In real use, the two leader records were out of step. | Check `groups.leader_id` and the `leader` rows in `group_members` in DBeaver. They must match. Never drop the index. |
+| The leader left, but nobody became the leader | Nobody else was an active member with an active account, so the group was archived. | Check `group_archived` in the reply. This is on purpose. |
+| A leadership change seems to hang | Another transaction holds the same group row lock and has not finished, for example a paused debugger. | Finish or stop the other transaction. The lock ends with it. |
+| Creating or editing a session gives `400` with `scheduled_at must be a date and time with a time zone` | The time has no zone at the end, for example `2026-12-20T18:00:00`. | Add the zone: `2026-12-20T18:00:00+06:00` for Bangladesh time, or a time in UTC ending with `Z`. |
+| Creating a session gives `400`, `The session must start in the future` | The start is now or earlier. On an edit, the time was changed to a past time. | Pick a later time. Sending the old time again with an edit is fine. |
+| Creating a session gives `400`, `An online session needs a meeting link`, or `An in-person session needs a location` | The place and link do not match the mode. | Online: send `meeting_link` (an `https://` address) and no `location`. In person: send `location` and no link. |
+| Moving a session from online to a room gives `400`, `An in-person session cannot have a meeting link` | The old link is still saved. | Send `"meeting_link": null` in the same edit, together with `mode` and `location`. |
+| A session route gives `409`, `This session is no longer scheduled` | The session is completed or cancelled. Both are final. | This is on purpose. Create a new session instead. |
+| "Mark as completed" gives `409`, `A session can be marked as completed only after it starts` | The start time has not come yet. | Wait until the start time. To test by hand, move `scheduled_at` into the past in DBeaver first. |
+| "I will attend" gives `409`, `Replies close when the session starts` | The start time has passed. | This is on purpose. The leader records who came after "Mark as completed". |
+| Marking attendance gives `409`, `Attendance can be marked only after the session is completed` | The session is still `scheduled`. | Press "Mark as completed" first. |
+| Marking attendance gives `400`, `Attendance can be marked only for members of this group` | The list names someone who is not an active member and never pressed "I will attend". | Pick the `user_id` values from `GET /groups/:id/members` or from `attendees` on the session page. |
+| A session route gives `404`, `This session does not exist`, for a session in the database | The person is not an active member of its group (a stranger, or someone who left or was removed), or the group is removed or deleted. | Log in as an active member. This is on purpose. |
+| A person is missing from `attendees` or `attending_count` although their row exists | They left or were removed, or their account is suspended or deleted. Only current active members are counted. | This is on purpose. The row stays as history. |
+| The session list shows a running session under "upcoming" | "Upcoming" means "not ended yet" (start plus length). | This is on purpose. Use `?when=past` for ended sessions. |
+| The dashboard (`GET /users/me/sessions/upcoming`) is empty, but a group has sessions | The sessions are cancelled or completed, have ended, belong to an archived group, or the person is not an active member there. | Check `status`, `scheduled_at`, `duration_minutes`, and `group_members` in DBeaver. |
+| A post route gives `403`, `Only the group leader can post in this group` | The person is a member, and the group's `members_can_post` is off. | The leader turns it on with `PATCH /groups/:id` and `{ "members_can_post": true }`. |
+| Editing a post gives `403`, `Only the author can edit this post` | Only the author edits, not even the leader. | The leader can delete the post instead. |
+| Pinning gives `409`, `A group can have at most 3 pinned posts. Unpin one first` | Three visible posts of the group are already pinned. | Unpin one with `DELETE /posts/:id/pin`, or delete a pinned post. |
+| A post is in the database but not in the list | `deleted_at` is filled (a soft delete), or the author's account is suspended or deleted. | Check `deleted_at` in `group_posts` and `status` in `users` in DBeaver. This is on purpose. |
+| A post's `updated_at` changed, but nobody edited it | The post was pinned or unpinned. Prisma updates `updated_at` on every change. | Show `created_at` as the time a post was written. |
+| `POST /notifications/:id/read` gives `404` for a notification in the database | It belongs to someone else. | Log in as its owner. This is on purpose, so nobody can find other people's notification ids. |
+| The bell list has no notification for the person's own action | The person who acts is never told (for example, the leader who created a session). | This is on purpose. Log in as another member to see it. |
+| A time written in DBeaver is read 6 hours late or early by the app | The app connection is not on UTC. Before Part 19, it used the time zone of the database server (`Asia/Dhaka`), and Prisma sends times without their zone. | Check that `prisma.service.ts`, `prisma/seed/client.ts`, and `test/support/clean-database.ts` all build the adapter with `createPostgresAdapter()`. Run `npm run test:e2e -- time-zone`. In DBeaver, write times with plain `now()`, never with `now() AT TIME ZONE 'UTC'`. |
+| A list route gives `400` with `property ... should not exist` | The address has a key that the route does not list. | Session list: `when`, `page`, `limit`. Bell list: `unread`, `page`, `limit`. Post list, "my groups", and the dashboard: `page` and `limit` only. |
 
 ## Quick Cheat Sheet
 
@@ -3058,6 +3725,33 @@ studycircle-peer_study_group_finder/
 | See a group's pending requests as its leader (Postman) | `GET http://localhost:3000/api/v1/groups/26/join-requests` |
 | See my own join requests (Postman) | `GET http://localhost:3000/api/v1/users/me/join-requests` |
 | Approve, reject, or cancel a request (Postman) | `POST http://localhost:3000/api/v1/join-requests/40/approve`, `.../reject` with a `reason`, or `.../cancel` |
+| Run only the member e2e tests | `npm run test:e2e -- group-members` |
+| See a group's members (Postman, as a member) | `GET http://localhost:3000/api/v1/groups/26/members` |
+| Leave a group (Postman) | `POST http://localhost:3000/api/v1/groups/26/leave` |
+| Remove a member as the leader (Postman) | `DELETE http://localhost:3000/api/v1/groups/26/members/7` |
+| Hand over leadership (Postman) | `POST http://localhost:3000/api/v1/groups/26/handover` with `{ "new_leader_id": 7 }` |
+| Run only the session unit tests | `npm run test -- sessions` |
+| Run only the session e2e tests | `npm run test:e2e -- sessions` |
+| Plan a session as the leader (Postman) | `POST http://localhost:3000/api/v1/groups/26/sessions` with `title`, `scheduled_at` (with a zone), `duration_minutes`, `mode`, and a `meeting_link` or `location` |
+| See a group's upcoming or past sessions (Postman, as a member) | `GET http://localhost:3000/api/v1/groups/26/sessions` or `...?when=past` |
+| See one session with who is attending (Postman) | `GET http://localhost:3000/api/v1/sessions/40` |
+| Edit, cancel, or complete a session as the leader (Postman) | `PATCH http://localhost:3000/api/v1/sessions/40`, `POST .../cancel` with an optional `cancel_reason`, or `POST .../complete` |
+| Press or take back "I will attend" (Postman) | `POST` or `DELETE http://localhost:3000/api/v1/sessions/40/attend` |
+| Mark who came as the leader (Postman) | `PUT http://localhost:3000/api/v1/sessions/40/attendance` with `{ "records": [{ "user_id": 3, "attended": true }] }` |
+| See my upcoming sessions (Postman) | `GET http://localhost:3000/api/v1/users/me/sessions/upcoming` |
+| See my own groups (Postman) | `GET http://localhost:3000/api/v1/users/me/groups` |
+| Run only the my groups e2e tests | `npm run test:e2e -- my-groups` |
+| Run only the post unit tests | `npm run test -- posts` |
+| Run only the post e2e tests | `npm run test:e2e -- posts` |
+| Write a post (Postman, as a member) | `POST http://localhost:3000/api/v1/groups/26/posts` with `body` and an optional `title` |
+| See a group's posts (Postman, as a member) | `GET http://localhost:3000/api/v1/groups/26/posts` |
+| Edit, delete, pin, or unpin a post (Postman) | `PATCH` or `DELETE http://localhost:3000/api/v1/posts/7`, `POST` or `DELETE .../pin` |
+| Let members post, as the leader (Postman) | `PATCH http://localhost:3000/api/v1/groups/26` with `{ "members_can_post": true }` |
+| Run only the notification e2e tests | `npm run test:e2e -- notifications` |
+| See my bell list (Postman) | `GET http://localhost:3000/api/v1/users/me/notifications` or `...?unread=true` |
+| See my unread count (Postman) | `GET http://localhost:3000/api/v1/users/me/notifications/unread-count` |
+| Run only the time zone e2e tests | `npm run test:e2e -- time-zone` |
+| Mark one or all as read (Postman) | `POST http://localhost:3000/api/v1/notifications/31/read` or `POST http://localhost:3000/api/v1/users/me/notifications/read-all` |
 
 ## Rules to Never Forget
 
@@ -3166,3 +3860,27 @@ studycircle-peer_study_group_finder/
 - Read a finished request after its transaction ends, not inside it, so the `pg` driver never warns about parallel queries on one connection.
 - In tests, sort numbers with a compare function.
 - Part 14 routes: sending gives `201`, the action routes (approve, reject, cancel) give `200`, and sending is limited to 10 per minute.
+- Every leadership change goes through `LeadershipService` and `runSerializable`, and locks the group row first. Never change `groups.leader_id` or a `leader` role anywhere else.
+- Two raw queries are allowed in a feature, because Prisma has no option for them: the row lock in `leadership.service.ts`, and the page query of the session lists in `sessions.service.ts`, which needs the end time (start plus length). Use `$queryRaw` with backticks and `Prisma.sql` pieces, never `$queryRawUnsafe` with a value from a request, and cast a fixed word to its enum type (`::"GroupMemberStatus"`).
+- The old leader always steps down to `member` before the new leader gets the `leader` role, in the same transaction as the `groups.leader_id` change.
+- The auto-promote picks the oldest `joined_at`, then the lowest member id, and skips suspended and deleted accounts.
+- Catch `P2002` from the one-leader index and give `LEADER_CONFLICT_MESSAGE`. Never drop or weaken the index.
+- A member who leaves or is removed keeps their row as history. Never delete a `group_members` row.
+- Every member-only check reads `status = active` on each request, so a removed member loses access at once. Never cache membership.
+- Every session and post route checks the active membership on each request, so a removed member loses access to sessions and posts at once. A non-member always gets the same `404` as an unknown id.
+- A time with a clock (like `scheduled_at`) must carry a time zone. Never accept a time with no zone, because the server clock is UTC.
+- A meeting link must be an `https://` address. Never accept another protocol.
+- Only a `scheduled` session can change. Completed and cancelled are final. Cancel is the "delete" of a session: never remove a session row.
+- Counts and lists of people on a session include only current active members with an active account. Never delete a member's attendance rows when they leave.
+- The current leader manages every session and post of the group. `created_by` and `author_id` decide nothing about rights, except that only the author edits a post.
+- A notification for a whole group goes through `NotificationsService.createMany()` inside the action's transaction. The person who acted is never told.
+- The bell routes take the user id only from `@CurrentUser()`. Another person's notification gives the same `404` as an unknown id.
+- Mark a notification as read only with `read_at: null` in the filter, so the first read time is never overwritten.
+- Every read of a post uses the shared `VISIBLE_AUTHOR` filter and `deleted_at` empty. Never write a second visibility rule.
+- Deleting a post is a soft delete that also takes the pin off. Never hard delete a post.
+- A pin count and the pin change run in one Serializable transaction. Never count pins outside the transaction that changes them.
+- Member posts, edits, pins, and deletes send no notification. Only a leader post sends `leader_post_created`.
+- An archived group refuses every change to its sessions and posts with `409`. A closed group still allows them.
+- A test that builds a DTO with `plainToInstance()` and uses `@Type()` imports `reflect-metadata` at the top.
+- Every database connection (the app, the seed, and the e2e tests) is built with `createPostgresAdapter()`, so it runs on UTC. Never build a `PrismaPg` adapter by hand.
+- In DBeaver, write a time with plain `now()` or with a full time and its zone (like `2026-12-20 18:00+06`). Never write a time with no zone.
