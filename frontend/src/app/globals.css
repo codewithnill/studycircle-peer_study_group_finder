@@ -25,7 +25,7 @@
   --color-electric: #2563eb;
   /* the neon accent: cyan. used for glows, the focus outline, and the logo, never behind text. */
   --color-accent: #22d3ee;
-  /* the error color, for the error state (F6). readable on the dark background. */
+  /* the error color, for the error state. readable on the dark background. */
   --color-danger: #f87171;
 
   /* a soft violet glow around buttons and cards. it becomes the class shadow-glow. */
@@ -51,8 +51,7 @@
   }
 
   /* the page background: the navy color with two soft colored lights near the top
-     (violet on the left, cyan on the right). this gives the "neon" feel without hurting readability.
-     no-repeat stops the lights from tiling down the page. */
+     (violet on the left, cyan on the right). no-repeat stops the lights from tiling down the page. */
   body {
     background-color: var(--color-background);
     background-image:
