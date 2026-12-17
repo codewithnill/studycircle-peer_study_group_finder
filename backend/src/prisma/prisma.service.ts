@@ -1,48 +1,44 @@
-// We import Injectable to let NestJS manage this class.
-// OnModuleInit and OnModuleDestroy let us run code when the app starts and stops.
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-// We import ConfigService to safely read environment variables.
+// imports: "Injectable" lets nestjs create this class and hand it to other classes.
+// "OnModuleInit" and "OnModuleDestroy" are hooks: they let the class run code when the app starts and stops.
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+// import: "ConfigService" reads the values from the .env file safely.
 import { ConfigService } from '@nestjs/config';
-// We import the PostgreSQL adapter that Prisma 7 requires.
-import { PrismaPg } from '@prisma/adapter-pg';
-// We import the generated PrismaClient.
+// import: the generated prisma client. it must come from src/generated/prisma, never from @prisma/client.
 import { PrismaClient } from '../generated/prisma/client';
+// import: the shared helper that builds the postgresql adapter with the utc setting.
+import { createPostgresAdapter } from './postgres-adapter';
 
-// @Injectable() is a decorator that marks this class as a service that can be injected into other parts of the app.
+// @Injectable() tells nestjs that this class can be created by nestjs and given to other classes (dependency injection).
 @Injectable()
-// This class extends PrismaClient so it has all the database methods.
+// the one shared database connection of the app. every service asks nestjs for this class instead of building its own.
+// it extends PrismaClient, so it has every database method (findMany, create, $transaction, and so on).
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  
-  // The constructor is called when the service is created by NestJS.
-  // We use it to set up the database connection.
+  // the constructor runs once, when nestjs creates the service. it sets up the connection.
   constructor(configService: ConfigService) {
-    // We get the DATABASE_URL from the .env file using ConfigService.
+    // read the database link from the .env file.
     const databaseUrl = configService.get<string>('DATABASE_URL');
 
-    // SAFETY: Never print or log the databaseUrl. It contains the database password.
-    // If the URL is missing, the app should stop immediately with a clear error.
+    // safety: never print or log the link. it contains the database password.
+    // a missing link means the .env file is wrong, so the app stops at once with a clear message.
     if (!databaseUrl) {
       throw new Error('DATABASE_URL is missing. Please check your .env file.');
     }
 
-    // We create the Prisma adapter using the safe URL.
-    const adapter = new PrismaPg({ 
-      connectionString: databaseUrl 
-    });
-    
-    // We call super() to pass the adapter to the parent class (PrismaClient).
+    // build the adapter with the shared helper, so this connection always runs on utc time.
+    // without it, every stored time would move by the time zone of the database server (see postgres-adapter.ts).
+    const adapter = createPostgresAdapter(databaseUrl);
+
+    // hand the adapter to the parent class (PrismaClient). "super" must be called before "this" is used.
     super({ adapter });
   }
 
-  // This method runs once when the application starts.
+  // runs once when the app starts: opens the database connection.
   async onModuleInit() {
-    // We connect to the database.
     await this.$connect();
   }
 
-  // This method runs when the application shuts down.
+  // runs once when the app stops: closes the database connection, so the process can end cleanly.
   async onModuleDestroy() {
-    // We safely close the database connection.
     await this.$disconnect();
   }
 }
