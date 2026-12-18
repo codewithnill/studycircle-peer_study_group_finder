@@ -15,20 +15,31 @@ type ButtonStyleOptions = {
 
 // classes that every button shares:
 // inline-flex and the center classes keep text and icons centered,
-// rounded-xl gives the clearly rounded corners, font-display uses the sora font,
-// transition makes hover changes smooth, and the disabled classes fade a button that cannot be pressed.
+// rounded-xl gives the clearly rounded corners, and font-display uses the sora font.
+// transition with duration-150 makes the hover and click changes quick and smooth.
+// hover:-translate-y-0.5 lifts the button 2px when the mouse is over it, so the hover is easy to notice.
+// active:translate-y-0 and active:scale-[0.98] push it back down and shrink it a tiny bit while it is pressed,
+// so a click feels like pressing a real button.
+// the motion-reduce: classes turn off the lift and the shrink for people who turned off animations on their computer.
+// they still see the color changes below.
+// the disabled classes fade a button that cannot be pressed and stop it from reacting.
 const BASE_CLASSES =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-display font-semibold transition duration-200 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-display font-semibold transition duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] motion-reduce:transform-none disabled:pointer-events-none disabled:opacity-50";
 
 // the classes for each look.
 // note: every class is written in full on purpose. tailwind finds classes by reading the files,
 // so a class name built from pieces (like "bg-" + color) would be missing from the final css.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  // the gradient with its soft violet glow stays the same on hover: no extra glow.
+  // hover:brightness-110 makes the gradient 10% brighter, and active:brightness-95 makes it 5% darker while pressed.
   primary:
-    "bg-linear-to-r from-primary-strong to-electric text-white shadow-glow hover:shadow-glow-accent hover:brightness-110",
+    "bg-linear-to-r from-primary-strong to-electric text-white shadow-glow hover:brightness-110 active:brightness-95",
+  // the border turns violet on hover, and the background gets a little darker while pressed.
   outline:
-    "border border-line bg-surface/60 text-foreground hover:border-primary hover:bg-surface",
-  ghost: "text-muted hover:bg-surface hover:text-foreground",
+    "border border-line bg-surface/60 text-foreground hover:border-primary hover:bg-surface active:bg-surface-raised",
+  // a soft background shows on hover, and a slightly stronger one while pressed.
+  ghost:
+    "text-muted hover:bg-surface hover:text-foreground active:bg-surface-raised",
 };
 
 // the classes for each size: the height, the side padding, and the text size.
@@ -38,7 +49,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 /**
- * returns the tailwind classes for a button, so every button in the app looks the same.
+ * returns the tailwind classes for a button, so every button in the app looks and feels the same.
  * example: className={buttonStyles({ variant: "outline", size: "sm" })}
  */
 export function buttonStyles({
