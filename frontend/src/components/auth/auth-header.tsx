@@ -1,0 +1,43 @@
+// borrows the Link component for moving to the home page without a full reload.
+import Link from "next/link";
+// borrows the next.js image component for the logo.
+import Image from "next/image";
+// borrows the shared button classes, so the back link looks like the other quiet buttons.
+import { buttonStyles } from "@/components/ui/button-styles";
+
+/**
+ * the slim header of the login and sign up screen: the logo on the left and one way back on the right.
+ * it has no site links and no "Log in" or "Sign up" buttons on purpose,
+ * because the screen has one job, and the form already offers both choices.
+ * it is a server component: it has no state and needs no javascript in the browser.
+ */
+export function AuthHeader() {
+  return (
+    <header className="border-b border-line/60">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:h-18 sm:px-6">
+        {/* the logo also goes home. aria-label names the link, because the picture has its own alt text. */}
+        <Link href="/" aria-label="StudyCircle home" className="flex items-center">
+          {/* width and height are the size shown on screen (56px tall from 640px), not the file size (design system, part 9).
+              eager and high priority, because the logo is the first thing on the screen. */}
+          <Image
+            src="/logos/studycircle-logo-dark.png"
+            alt="StudyCircle"
+            width={224}
+            height={56}
+            loading="eager"
+            fetchPriority="high"
+            className="h-10 w-auto sm:h-14"
+          />
+        </Link>
+
+        <Link href="/" className={buttonStyles({ variant: "ghost", size: "sm" })}>
+          {/* the arrow is only a picture, so screen readers skip it. */}
+          <span aria-hidden="true">←</span>
+          {/* the full words from 640px wide, a short word on phones, so the bar never crowds. */}
+          <span className="hidden sm:inline">Back to home</span>
+          <span className="sm:hidden">Home</span>
+        </Link>
+      </div>
+    </header>
+  );
+}

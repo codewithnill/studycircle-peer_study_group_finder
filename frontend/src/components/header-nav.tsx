@@ -12,6 +12,8 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the logout button, used on wide screens and in the phone menu.
+import { LogoutButton } from "@/components/logout-button";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // both pages are planned but not built yet, so these links show the 404 page for now.
@@ -20,8 +22,7 @@ const NAV_LINKS = [
   { href: "/dashboard", label: "My groups" },
 ];
 
-
-/// the main links for a logged-out visitor, shown in the header from 768px wide.
+// the main links for a logged-out visitor, shown in the header from 768px wide.
 // each one means "the home page, at the section with that id", so the links work from every page.
 const GUEST_LINKS = [
   { href: "/#features", label: "Features" },
@@ -33,7 +34,7 @@ const GUEST_LINKS = [
  * the right side of the header. it shows one of three things:
  * 1. an empty spot while the login state is still loading,
  * 2. "Log in" and "Sign up" for a logged-out visitor (also when the server did not answer),
- * 3. the links, the name chip, the logout spot, and the phone menu for a logged-in person.
+ * 3. the links, the name chip, the logout button, and the phone menu for a logged-in person.
  */
 export function HeaderNav() {
   // reads the shared login state. "user" is the person from GET /auth/me, or null.
@@ -50,13 +51,12 @@ export function HeaderNav() {
     return <div aria-hidden="true" className="h-9 w-40" />;
   }
 
-    // state 2: logged out, or the server did not answer ("error").
+  // state 2: logged out, or the server did not answer ("error").
   // showing "Log in" and "Sign up" keeps the site usable when the server is down.
-  // the /login and /register pages come in chat 2, so these links show the 404 page for now.
   if (status !== "logged-in" || user === null) {
     return (
       <div className="flex items-center gap-2">
-                {/* the main links for visitors, only from 768px wide (hidden md:flex).
+        {/* the main links for visitors, only from 768px wide (hidden md:flex).
             on phones they are left out, because three more links would crowd the header. */}
         <nav aria-label="Main" className="mr-2 hidden items-center gap-1 md:flex">
           {GUEST_LINKS.map((link) => (
@@ -124,8 +124,8 @@ export function HeaderNav() {
           <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
         </div>
 
-        {/* TODO(F8): the real logout button goes here, with the login page in chat 2. */}
-        <div data-part="logout-spot" />
+        {/* the logout button, a quiet ghost button after the name chip. */}
+        <LogoutButton className="ml-1" />
       </nav>
 
       {/* the phone version. "md:hidden" shows it only on screens narrower than 768px. */}
@@ -182,8 +182,11 @@ export function HeaderNav() {
                 ))}
               </ul>
 
-              {/* TODO(F8): the real logout button goes here too, for phones. */}
-              <div data-part="logout-spot-mobile" />
+              {/* the logout button for phones, full width under a thin line.
+                  after a good logout the menu closes, so it is not open again after the next login. */}
+              <div className="mt-2 border-t border-line pt-2">
+                <LogoutButton className="w-full" onLoggedOut={() => setIsMenuOpen(false)} />
+              </div>
             </div>
           </nav>
         )}
