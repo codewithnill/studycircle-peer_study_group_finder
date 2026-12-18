@@ -15,8 +15,10 @@ export function SiteHeader() {
     // sticky top-0 keeps the header at the top while the page scrolls.
     // the see-through background with backdrop-blur gives a "frosted glass" look.
     <header className="sticky top-0 z-40 border-b border-line/70 bg-background/75 backdrop-blur-md">
-      {/* the inner row: 64px tall on phones and 72px from 640px wide, centered, and limited in width. */}
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-18 sm:px-6">
+            {/* the inner row: the full width of the screen, so the logo sits near the left edge and the right side near the right edge.
+          only small padding stays at the edges: 16px on phones (px-4), 24px from 640px (sm:px-6), and 32px from 1024px (lg:px-8).
+          64px tall on phones (h-16) and 72px from 640px wide (sm:h-18). */}
+      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:h-18 sm:px-6 lg:px-8">
         {/* the logo links to the home page. aria-label names the link for screen readers. */}
         <Link
           href="/"
