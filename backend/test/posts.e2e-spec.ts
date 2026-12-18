@@ -37,10 +37,10 @@ const GROUP_ARCHIVED_MESSAGE = 'Posts cannot be changed in an archived group';
 
 // the test accounts. each test uses at most four, because register and login allow five per minute.
 // safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'correct-horse-9' };
-const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'correct-horse-9' };
-const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'Correct-horse-9' };
+const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'Correct-horse-9' };
+const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of one post, sorted a to z.
 // safety: no author_id on its own, no email, no deleted_at.

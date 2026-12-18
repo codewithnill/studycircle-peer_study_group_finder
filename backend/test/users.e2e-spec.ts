@@ -27,8 +27,8 @@ const SUBJECT_LIMIT_MESSAGE = 'You can add up to 10 subjects';
 
 // two test accounts, so a test can check that one person cannot touch the other's data.
 // safety: these are made-up passwords for the empty test database only.
-const ANA: TestAccount = { name: 'Ana Student', email: 'ana@example.com', password: 'correct-horse-9' };
-const RAFI: TestAccount = { name: 'Rafi Student', email: 'rafi@example.com', password: 'correct-horse-9' };
+const ANA: TestAccount = { name: 'Ana Student', email: 'ana@example.com', password: 'Correct-horse-9' };
+const RAFI: TestAccount = { name: 'Rafi Student', email: 'rafi@example.com', password: 'Correct-horse-9' };
 
 // these tests check the five profile routes from the outside, the same way the frontend will call them.
 // every test starts with empty tables and a fresh app, so the rate limit counts also start at 0.

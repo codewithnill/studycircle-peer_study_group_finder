@@ -22,15 +22,21 @@ const INVALID_SESSION_MESSAGE = 'The session is not valid. Please log in again';
 const EMAIL_TAKEN_MESSAGE = 'This email is already registered';
 // the plain sentence for a rate limit error (tracker item 53). it replaced "ThrottlerException: Too Many Requests".
 const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later';
+// the two password field messages. field messages start with the field name, so they start with a lowercase "password".
+const PASSWORD_STRENGTH_MESSAGE =
+  'password must contain an uppercase letter, a lowercase letter, a number, and a special character';
+const PASSWORD_ALLOWED_CHARACTERS_MESSAGE =
+  'password can only use English letters, numbers, spaces, and keyboard symbols';
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
 
-// the test account. the password meets the minimum length of 8.
+// the test account. the password meets every register rule: 8 to 72 characters,
+// an uppercase letter, a lowercase letter, a number, and a keyboard symbol.
 // safety: this is a made-up password for the empty test database only.
 const STUDENT = {
   name: 'Test Student',
   email: 'student@example.com',
-  password: 'correct-horse-9',
+  password: 'Correct-horse-9',
 };
 
 // the smallest part of a supertest reply that the cookie helpers need.
@@ -41,7 +47,10 @@ interface ReplyWithHeaders {
 
 // finds the "set-cookie" line for one cookie name in a reply. gives undefined when the reply did not set that cookie.
 // safety: this helper never prints anything, because the line holds a real token.
-function findCookieLine(res: ReplyWithHeaders, name: string): string | undefined {
+function findCookieLine(
+  res: ReplyWithHeaders,
+  name: string,
+): string | undefined {
   // the header can be missing, one text, or a list of texts. all three cases become a list.
   const header = res.headers['set-cookie'];
   const lines = Array.isArray(header)
@@ -114,6 +123,11 @@ describe('auth routes (e2e)', () => {
   // counts the refresh tokens of one person that are not cancelled yet.
   async function countActiveRefreshTokens(userId: number): Promise<number> {
     return prisma.refreshToken.count({ where: { userId, revokedAt: null } });
+  }
+
+  // gives only the "password" items from an errors list, so a test can check how many there are.
+  function passwordErrors(errors: { field: string; message: string }[]) {
+    return errors.filter((item) => item.field === 'password');
   }
 
   // runs once before all tests. builds the test database client. the guard runs inside the helper.
@@ -208,21 +222,74 @@ describe('auth routes (e2e)', () => {
 
       expect(res.body.status_code).toBe(400);
       expect(res.body.errors).toEqual(
-        expect.arrayContaining([expect.objectContaining({ field: 'password' })]),
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'password' }),
+        ]),
       );
+    });
+
+    // safety: the strength rule is checked by the server too, so nobody can skip it by calling the api directly.
+    // "correct-horse-9" is long enough and has a lowercase letter, a number, and a symbol, but no uppercase letter.
+    it('gives 400 for a weak but long password and creates no account', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({ ...STUDENT, password: 'correct-horse-9' })
+        .expect(400);
+
+      expect(res.body.status_code).toBe(400);
+      // the length is fine, so the only password item is the strength message.
+      expect(passwordErrors(res.body.errors)).toEqual([
+        { field: 'password', message: PASSWORD_STRENGTH_MESSAGE },
+      ]);
+      // the refused request must not have created an account.
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    // a bangla letter is not an allowed character, even when every "must contain" rule is met.
+    it('gives 400 for a password with a character that is not allowed', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({ ...STUDENT, password: 'Shapla ফুল 2026!' })
+        .expect(400);
+
+      expect(res.body.status_code).toBe(400);
+      // the "must contain" rules all pass, so the only password item is the allowed characters message.
+      expect(passwordErrors(res.body.errors)).toEqual([
+        { field: 'password', message: PASSWORD_ALLOWED_CHARACTERS_MESSAGE },
+      ]);
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    // a strong password with spaces still gives 201. a space is allowed, and "!" is the symbol.
+    // the login afterwards proves the password was saved untrimmed, spaces included.
+    it('gives 201 for a strong password with spaces, and the same password logs in', async () => {
+      const password = 'Shapla Flower 26!';
+      await registerStudent({ password });
+
+      expect(await prisma.user.count()).toBe(1);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: STUDENT.email, password })
+        .expect(200);
     });
 
     // proves both directions of the key change: academic_year goes in, reaches the code as academicYear, and comes back as academic_year.
     // without the snake-to-camel pipe, the validation pipe would refuse academic_year as an unknown field and give 400.
     it('turns snake_case input into camelCase for the code', async () => {
-      const data = await registerStudent({ academic_year: 3, department: 'CSE' });
+      const data = await registerStudent({
+        academic_year: 3,
+        department: 'CSE',
+      });
 
       // the reply shows the value with the snake_case key.
       expect(data.academic_year).toBe(3);
       expect(data.department).toBe('CSE');
 
       // the database row shows that the code received academicYear (the camelCase name).
-      const row = await prisma.user.findUniqueOrThrow({ where: { id: data.id } });
+      const row = await prisma.user.findUniqueOrThrow({
+        where: { id: data.id },
+      });
       expect(row.academicYear).toBe(3);
     });
   });
@@ -231,7 +298,8 @@ describe('auth routes (e2e)', () => {
     // a correct login gives 200, two httponly cookies, and no token in the json body.
     it('gives 200 and sets two httponly cookies, with no token in the body', async () => {
       await registerStudent();
-      const { res, accessLine, refreshLine, accessValue, refreshValue } = await loginStudent();
+      const { res, accessLine, refreshLine, accessValue, refreshValue } =
+        await loginStudent();
 
       // both cookies must be httponly, so page javascript cannot read them.
       expect(hasCookieSetting(accessLine, 'HttpOnly')).toBe(true);
@@ -269,7 +337,11 @@ describe('auth routes (e2e)', () => {
         .send({ email: 'nobody@example.com', password: STUDENT.password })
         .expect(401);
 
-      const expected = { status_code: 401, message: INVALID_CREDENTIALS_MESSAGE, errors: [] };
+      const expected = {
+        status_code: 401,
+        message: INVALID_CREDENTIALS_MESSAGE,
+        errors: [],
+      };
       expect(wrongPassword.body).toEqual(expected);
       expect(unknownEmail.body).toEqual(expected);
       // a failed login must set no cookies.
@@ -322,9 +394,15 @@ describe('auth routes (e2e)', () => {
 
     // without a cookie, the global login guard refuses the request.
     it('gives 401 without a cookie', async () => {
-      const res = await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .expect(401);
 
-      expect(res.body).toEqual({ status_code: 401, message: UNAUTHENTICATED_MESSAGE, errors: [] });
+      expect(res.body).toEqual({
+        status_code: 401,
+        message: UNAUTHENTICATED_MESSAGE,
+        errors: [],
+      });
     });
   });
 
@@ -345,7 +423,10 @@ describe('auth routes (e2e)', () => {
       expect(newRefreshLine).toBeDefined();
 
       // the new refresh token must not be the old one. a true/false check never prints either token.
-      const newRefreshValue = cookieValue(newRefreshLine as string, REFRESH_COOKIE);
+      const newRefreshValue = cookieValue(
+        newRefreshLine as string,
+        REFRESH_COOKIE,
+      );
       expect(newRefreshValue.length > 0).toBe(true);
       expect(newRefreshValue === refreshValue).toBe(false);
     });
@@ -370,7 +451,11 @@ describe('auth routes (e2e)', () => {
         .post('/api/v1/auth/refresh')
         .set('Cookie', `${REFRESH_COOKIE}=${firstToken}`)
         .expect(401);
-      expect(reused.body).toEqual({ status_code: 401, message: INVALID_SESSION_MESSAGE, errors: [] });
+      expect(reused.body).toEqual({
+        status_code: 401,
+        message: INVALID_SESSION_MESSAGE,
+        errors: [],
+      });
 
       // the reuse cancelled every token of this person, so even the newer second token is now refused.
       await request(app.getHttpServer())
@@ -393,7 +478,10 @@ describe('auth routes (e2e)', () => {
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/logout')
-        .set('Cookie', `${ACCESS_COOKIE}=${accessValue}; ${REFRESH_COOKIE}=${refreshValue}`)
+        .set(
+          'Cookie',
+          `${ACCESS_COOKIE}=${accessValue}; ${REFRESH_COOKIE}=${refreshValue}`,
+        )
         .expect(200);
 
       // a cleared cookie comes back with an empty value and an end date in the past (1 January 1970).
@@ -401,7 +489,9 @@ describe('auth routes (e2e)', () => {
         const line = findCookieLine(res, name);
         expect(line).toBeDefined();
         expect(cookieValue(line as string, name)).toBe('');
-        expect((line as string).includes('Expires=Thu, 01 Jan 1970')).toBe(true);
+        expect((line as string).includes('Expires=Thu, 01 Jan 1970')).toBe(
+          true,
+        );
       }
 
       // the refresh token is cancelled in the database.
@@ -425,27 +515,41 @@ describe('auth routes (e2e)', () => {
       const { accessValue } = await loginStudent();
 
       // the test sets the status straight in the test database, the same way an admin action would later.
-      await prisma.user.update({ where: { id: user.id }, data: { status: UserStatus.suspended } });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { status: UserStatus.suspended },
+      });
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/auth/me')
         .set('Cookie', `${ACCESS_COOKIE}=${accessValue}`)
         .expect(401);
 
-      expect(res.body).toEqual({ status_code: 401, message: UNAUTHENTICATED_MESSAGE, errors: [] });
+      expect(res.body).toEqual({
+        status_code: 401,
+        message: UNAUTHENTICATED_MESSAGE,
+        errors: [],
+      });
     });
 
     // safety: a suspended person gets the same general login message, so the reply does not reveal the suspension.
     it('gives the general 401 on login for a suspended account', async () => {
       const user = await registerStudent();
-      await prisma.user.update({ where: { id: user.id }, data: { status: UserStatus.suspended } });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { status: UserStatus.suspended },
+      });
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({ email: STUDENT.email, password: STUDENT.password })
         .expect(401);
 
-      expect(res.body).toEqual({ status_code: 401, message: INVALID_CREDENTIALS_MESSAGE, errors: [] });
+      expect(res.body).toEqual({
+        status_code: 401,
+        message: INVALID_CREDENTIALS_MESSAGE,
+        errors: [],
+      });
       expect(findCookieLine(res, ACCESS_COOKIE)).toBeUndefined();
     });
   });

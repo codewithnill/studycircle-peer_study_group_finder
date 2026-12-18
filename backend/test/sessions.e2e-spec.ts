@@ -45,10 +45,10 @@ const ATTENDANCE_NOT_ALLOWED_MESSAGE = 'Attendance can be marked only for member
 
 // the test accounts. each test uses at most four, because register and login allow five per minute.
 // safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'correct-horse-9' };
-const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'correct-horse-9' };
-const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'Correct-horse-9' };
+const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'Correct-horse-9' };
+const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of one session in a list, sorted a to z.
 // safety: no created_by, no email, and no other private field.

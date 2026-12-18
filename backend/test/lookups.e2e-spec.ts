@@ -19,7 +19,7 @@ const UNAUTHENTICATED_MESSAGE = 'Please log in to continue';
 
 // the test account.
 // safety: this is a made-up password for the empty test database only.
-const STUDENT = { name: 'Lookup Student', email: 'lookup@example.com', password: 'correct-horse-9' };
+const STUDENT = { name: 'Lookup Student', email: 'lookup@example.com', password: 'Correct-horse-9' };
 
 // these tests check the two list routes from the outside, the same way the frontend will call them.
 // describe, it, expect, beforeAll, afterAll, beforeEach and afterEach are jest tools. they are available without an import.

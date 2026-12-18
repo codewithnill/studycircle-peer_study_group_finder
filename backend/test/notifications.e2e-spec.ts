@@ -20,8 +20,8 @@ const NOTIFICATION_NOT_FOUND_MESSAGE = 'This notification does not exist';
 const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later';
 
 // the test accounts. safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of one notification, sorted a to z.
 // safety: no user_id and no raw payload object, so nothing extra stored in the json can be sent.
