@@ -51,6 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${sora.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
+        {/* safety: without javascript, the scroll reveal can never run, so its sections would stay invisible.
+        <noscript> is used only when javascript is off. its rule shows every reveal section at once, in its real place. */}
+        <noscript>
+          <style>{"[data-reveal]{opacity:1 !important;translate:none !important}"}</style>
+        </noscript>
         {/* the skip link: hidden until a keyboard user reaches it with Tab. */}
         <a
           href="#main-content"

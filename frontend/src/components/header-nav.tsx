@@ -20,6 +20,15 @@ const NAV_LINKS = [
   { href: "/dashboard", label: "My groups" },
 ];
 
+
+/// the main links for a logged-out visitor, shown in the header from 768px wide.
+// each one means "the home page, at the section with that id", so the links work from every page.
+const GUEST_LINKS = [
+  { href: "/#features", label: "Features" },
+  { href: "/#about", label: "About" },
+  { href: "/#faq", label: "FAQ" },
+];
+
 /**
  * the right side of the header. it shows one of three things:
  * 1. an empty spot while the login state is still loading,
@@ -41,12 +50,26 @@ export function HeaderNav() {
     return <div aria-hidden="true" className="h-9 w-40" />;
   }
 
-  // state 2: logged out, or the server did not answer ("error").
+    // state 2: logged out, or the server did not answer ("error").
   // showing "Log in" and "Sign up" keeps the site usable when the server is down.
   // the /login and /register pages come in chat 2, so these links show the 404 page for now.
   if (status !== "logged-in" || user === null) {
     return (
       <div className="flex items-center gap-2">
+                {/* the main links for visitors, only from 768px wide (hidden md:flex).
+            on phones they are left out, because three more links would crowd the header. */}
+        <nav aria-label="Main" className="mr-2 hidden items-center gap-1 md:flex">
+          {GUEST_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface hover:text-foreground"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
         <Link href="/login" className={buttonStyles({ variant: "outline", size: "sm" })}>
           Log in
         </Link>
