@@ -1,7 +1,32 @@
+// borrows the Link component from next.js, for moving between pages without a full reload.
+import Link from "next/link";
+// borrows the Image component from next.js, for the logo.
+import Image from "next/image";
+
+// the footer link columns. each link points somewhere real:
+// a landing page section (it works now, from every page), or a page that comes in chat 2.
+// a "Contact" column comes later, when the team has a real contact email.
+const FOOTER_COLUMNS = [
+  {
+    title: "Explore",
+    links: [
+      { href: "/#how-it-works", label: "How it works" },
+      { href: "/#leaders", label: "For group leaders" },
+      { href: "/#faq", label: "FAQ" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { href: "/login", label: "Log in" },
+      { href: "/register", label: "Sign up" },
+    ],
+  },
+];
+
 /**
- * the site footer: the copyright line and a short tagline.
+ * the site footer: the logo with a short line, the link columns, and the copyright line.
  * a server component (no "use client"), so it sends no javascript to the browser.
- * footer links (about, privacy, contact) come later, when those pages exist.
  */
 export function SiteFooter() {
   // reads the current year, so the copyright line never needs a manual change.
@@ -9,19 +34,61 @@ export function SiteFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    // a thin line on top separates the footer from the page content.
-    <footer className="border-t border-line/70">
-      {/* one centered row on wide screens. flex-wrap lets the texts stack on a narrow phone. */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-8 text-center text-sm text-muted sm:px-6">
-        <p>© {currentYear} StudyCircle</p>
-        {/* the dot is only decoration, so aria-hidden tells screen readers to skip it. */}
-        <span aria-hidden="true" className="text-line">
-          ·
-        </span>
-        <p>Find your study group.</p>
+    // a thin line on top separates the footer from the page.
+    // the slightly darker see-through background sets the footer apart from the content above.
+    <footer className="border-t border-line/70 bg-background/60">
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6">
+        {/* the top part: one column on phones, two from 640px, and four from 768px.
+            the brand column takes two of the four columns on wide screens (md:col-span-2), because it holds the logo and a line. */}
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-4">
+          {/* the brand column: the logo and the short line about the app. */}
+          <div className="flex flex-col gap-4 md:col-span-2">
+            <Link href="/" aria-label="StudyCircle home" className="w-fit rounded-xl">
+              {/* the same dark logo as the header, a little smaller (40px tall, 160px wide).
+                  it loads lazily, because the footer is at the bottom of the page. */}
+              <Image
+                src="/logos/studycircle-logo-dark.png"
+                alt="StudyCircle"
+                width={160}
+                height={40}
+                className="h-10 w-auto"
+              />
+            </Link>
+            <p className="max-w-xs text-sm leading-relaxed text-muted">
+              Find and manage study groups at your university.
+            </p>
+          </div>
 
-        {/* footer links spot: about, privacy, and contact links go here later. */}
-        <div data-part="footer-links-spot" />
+          {/* the link columns. each one is a small labelled group of links. */}
+          {FOOTER_COLUMNS.map((column) => (
+            // <nav> with aria-label tells screen readers what this group of links is for.
+            <nav key={column.title} aria-label={column.title} className="flex flex-col gap-4">
+              {/* the column title in small capitals, like the section labels on the landing page. */}
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                {column.title}
+              </h2>
+              <ul className="flex flex-col gap-2.5">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-muted transition hover:text-foreground"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+
+        {/* the bottom line: a thin divider, then the copyright on the left and the tagline on the right.
+            on phones the two texts stack and center. */}
+        <div className="flex flex-col items-center justify-between gap-2 border-t border-line/70 pt-6 text-center text-xs text-muted sm:flex-row sm:text-left">
+          <p>© {currentYear} StudyCircle</p>
+          <p>Find your study group.</p>
+        </div>
       </div>
     </footer>
   );

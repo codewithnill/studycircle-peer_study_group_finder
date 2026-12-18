@@ -77,7 +77,8 @@ const LEADER_TOOLS = [
 const FAQS = [
   {
     question: "Is StudyCircle free?",
-    answer: "Yes. Creating an account, joining groups, and starting your own group are all free.",
+    answer:
+      "Yes. Creating an account, joining groups, and starting your own group are all free.",
   },
   {
     question: "Who can join a group?",
@@ -91,7 +92,8 @@ const FAQS = [
   },
   {
     question: "Can I leave a group?",
-    answer: "Yes, at any time. You can also send a new join request later if you want to come back.",
+    answer:
+      "Yes, at any time. You can also send a new join request later if you want to come back.",
   },
   {
     question: "What happens if the group leader leaves?",
@@ -142,7 +144,10 @@ export default function HomePage() {
         <div className="flex flex-col items-start gap-6">
           {/* the badge: who the site is for, with a small cyan dot as a neon touch. */}
           <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs font-semibold text-foreground">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-accent"
+            />
             For university students
           </p>
 
@@ -162,7 +167,8 @@ export default function HomePage() {
 
           {/* max-w-xl keeps the line short enough to read easily. */}
           <p className="max-w-xl text-lg text-muted">
-            Search groups by subject, level, exam date, and mode, then join with one request.
+            Search groups by subject, level, exam date, and mode, then join with
+            one request.
           </p>
 
           <LandingActions placement="hero" />
@@ -209,11 +215,15 @@ export default function HomePage() {
             <div className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-background/60">
               <div className="flex flex-col gap-0.5 px-4 py-3">
                 <span className="text-xs text-muted">Exam</span>
-                <span className="font-display text-sm font-semibold text-foreground">In 12 days</span>
+                <span className="font-display text-sm font-semibold text-foreground">
+                  In 12 days
+                </span>
               </div>
               <div className="flex flex-col gap-0.5 px-4 py-3">
                 <span className="text-xs text-muted">Seats</span>
-                <span className="font-display text-sm font-semibold text-accent">3 left</span>
+                <span className="font-display text-sm font-semibold text-accent">
+                  3 left
+                </span>
               </div>
             </div>
 
@@ -234,7 +244,11 @@ export default function HomePage() {
       </section>
 
       {/* how it works: three cards in a row from 768px wide, stacked on phones. */}
-      <section aria-labelledby="steps-title" className="flex flex-col gap-10">
+      <section
+        id="how-it-works"
+        aria-labelledby="steps-title"
+        className="flex scroll-mt-28 flex-col gap-10"
+      >
         <Reveal>
           <div className="flex flex-col items-center gap-3 text-center">
             <h2
@@ -268,8 +282,12 @@ export default function HomePage() {
                     {index + 1}
                   </span>
                   <div className="flex flex-col gap-2">
-                    <h3 className="font-display text-lg font-semibold text-foreground">{step.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted">{step.text}</p>
+                    <h3 className="font-display text-lg font-semibold text-foreground">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted">
+                      {step.text}
+                    </p>
                   </div>
                 </div>
               </Reveal>
@@ -325,8 +343,9 @@ export default function HomePage() {
               Study groups, without the messy group chats
             </h2>
             <p className="max-w-xl text-muted">
-              Social media groups get lost in feeds, fill up with strangers, and forget the exam
-              date. StudyCircle keeps every study group in one clear place.
+              Social media groups get lost in feeds, fill up with strangers, and
+              forget the exam date. StudyCircle keeps every study group in one
+              clear place.
             </p>
 
             {/* the benefits: a list, because they are separate points of the same kind. */}
@@ -356,7 +375,8 @@ export default function HomePage() {
               Study your way
             </h2>
             <p className="max-w-lg text-muted">
-              Every group is online or in person, so you can pick what fits your day.
+              Every group is online or in person, so you can pick what fits your
+              day.
             </p>
           </div>
         </Reveal>
@@ -391,8 +411,12 @@ export default function HomePage() {
                     >
                       {mode.chip}
                     </span>
-                    <h3 className="font-display text-xl font-semibold text-foreground">{mode.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted">{mode.text}</p>
+                    <h3 className="font-display text-xl font-semibold text-foreground">
+                      {mode.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted">
+                      {mode.text}
+                    </p>
                   </div>
                 </div>
               </Reveal>
@@ -405,8 +429,9 @@ export default function HomePage() {
           the opposite of the "Why StudyCircle" section above, so the page keeps its zigzag rhythm.
           one column on phones (the text first), two columns from 768px wide. */}
       <section
+        id="leaders"
         aria-labelledby="leaders-title"
-        className="grid items-center gap-12 md:grid-cols-2"
+        className="grid scroll-mt-28 items-center gap-12 md:grid-cols-2"
       >
         {/* the text column slides in from the left. */}
         <Reveal from="left">
@@ -422,7 +447,8 @@ export default function HomePage() {
               Run your group without the chaos
             </h2>
             <p className="max-w-xl text-muted">
-              Start a group for your course, choose who joins, and keep every session in one place.
+              Start a group for your course, choose who joins, and keep every
+              session in one place.
             </p>
 
             {/* the leader tools: a list, because they are separate points of the same kind.
@@ -457,7 +483,9 @@ export default function HomePage() {
                 <span className="rounded-full bg-surface-raised px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                   Example
                 </span>
-                <span className="text-xs font-medium text-muted">Data Structures exam prep</span>
+                <span className="text-xs font-medium text-muted">
+                  Data Structures exam prep
+                </span>
               </div>
 
               {/* the pending requests. h3, because the section title above is an h2. */}
@@ -477,12 +505,15 @@ export default function HomePage() {
                       N
                     </span>
                     <div className="flex flex-col">
-                      <span className="text-sm font-medium text-foreground">Nusrat J.</span>
+                      <span className="text-sm font-medium text-foreground">
+                        Nusrat J.
+                      </span>
                       <span className="text-xs text-muted">CSE · Year 2</span>
                     </div>
                   </div>
                   <p className="text-sm text-muted">
-                    &ldquo;I need help with trees and graphs before the exam.&rdquo;
+                    &ldquo;I need help with trees and graphs before the
+                    exam.&rdquo;
                   </p>
                   {/* the two "buttons" are only pictures of buttons (<span>, not <button>),
                       because this panel is an example and pressing them should do nothing. */}
@@ -509,7 +540,9 @@ export default function HomePage() {
                     T
                   </span>
                   <div className="flex flex-col">
-                    <span className="text-sm font-medium text-foreground">Tanvir A.</span>
+                    <span className="text-sm font-medium text-foreground">
+                      Tanvir A.
+                    </span>
                     <span className="text-xs text-muted">EEE · Year 1</span>
                   </div>
                 </div>
@@ -519,11 +552,15 @@ export default function HomePage() {
               <div className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-background/60">
                 <div className="flex flex-col gap-0.5 px-4 py-3">
                   <span className="text-xs text-muted">Next session</span>
-                  <span className="font-display text-sm font-semibold text-foreground">Sun, 6:00 PM</span>
+                  <span className="font-display text-sm font-semibold text-foreground">
+                    Sun, 6:00 PM
+                  </span>
                 </div>
                 <div className="flex flex-col gap-0.5 px-4 py-3">
                   <span className="text-xs text-muted">Attending</span>
-                  <span className="font-display text-sm font-semibold text-accent">4 members</span>
+                  <span className="font-display text-sm font-semibold text-accent">
+                    4 members
+                  </span>
                 </div>
               </div>
             </div>
@@ -538,8 +575,9 @@ export default function HomePage() {
       {/* the faq: the questions that stop a new student from signing up, each with a short answer.
           the list is narrower (max-w-3xl) than the page, because long lines are harder to read. */}
       <section
+        id="faq"
         aria-labelledby="faq-title"
-        className="mx-auto flex w-full max-w-3xl flex-col gap-10"
+        className="mx-auto flex w-full max-w-3xl scroll-mt-28 flex-col gap-10"
       >
         <Reveal>
           <div className="flex flex-col items-center gap-3 text-center">
@@ -549,7 +587,9 @@ export default function HomePage() {
             >
               Questions students ask
             </h2>
-            <p className="max-w-lg text-muted">Quick answers before you sign up.</p>
+            <p className="max-w-lg text-muted">
+              Quick answers before you sign up.
+            </p>
           </div>
         </Reveal>
 
@@ -580,7 +620,9 @@ export default function HomePage() {
                   </span>
                 </summary>
                 {/* the answer shows only while the box is open. */}
-                <p className="px-5 pb-5 text-sm leading-relaxed text-muted">{faq.answer}</p>
+                <p className="px-5 pb-5 text-sm leading-relaxed text-muted">
+                  {faq.answer}
+                </p>
               </details>
             ))}
           </div>
@@ -601,7 +643,8 @@ export default function HomePage() {
             Ready to study with others?
           </h2>
           <p className="max-w-md text-muted">
-            Create a free account, find a group for your next exam, or start your own.
+            Create a free account, find a group for your next exam, or start
+            your own.
           </p>
           <LandingActions placement="final" />
         </section>
