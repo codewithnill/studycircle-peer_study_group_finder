@@ -9,10 +9,12 @@ import Image from "next/image";
 const FOOTER_COLUMNS = [
   {
     title: "Explore",
-    links: [
+        links: [
+      { href: "/#features", label: "Features" },
       { href: "/#how-it-works", label: "How it works" },
       { href: "/#leaders", label: "For group leaders" },
       { href: "/#faq", label: "FAQ" },
+      { href: "/#about", label: "About" },
     ],
   },
   {

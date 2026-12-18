@@ -9,6 +9,8 @@ import { LandingActions } from "@/components/landing-actions";
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the scroll reveal wrapper, which fades and slides each section into place when it scrolls into view.
 import { Reveal } from "@/components/ui/reveal";
+// borrows the ReactNode type from react: "anything react can draw". it describes the small icon drawings below.
+import type { ReactNode } from "react";
 
 // the tab title for the home page.
 // "absolute" skips the "%s · StudyCircle" template from the root layout, because the name is already in this title.
@@ -32,6 +34,89 @@ const STEPS = [
     text: "Plan sessions, share posts, and keep each other on track until the exam.",
   },
 ];
+
+// the names of the six feature icons. typescript then refuses an icon name with a typo.
+type FeatureIcon = "search" | "join" | "sessions" | "posts" | "bell" | "chat";
+
+// the six feature cards. each one describes a part of the app from the mvp plan.
+// note: group chat and file sharing are not built yet. before going live, they must work, or this card must change.
+const FEATURES: { icon: FeatureIcon; title: string; text: string }[] = [
+  {
+    icon: "search",
+    title: "Smart search",
+    text: "Filter groups by subject, level, exam date, and mode, and sort by newest or by the soonest exam.",
+  },
+  {
+    icon: "join",
+    title: "Join requests",
+    text: "Send a short message with your request. The leader approves or rejects it, with a reason.",
+  },
+  {
+    icon: "sessions",
+    title: "Study sessions",
+    text: 'Plan online or in-person sessions, and tap "I will attend" so everyone knows who is coming.',
+  },
+  {
+    icon: "posts",
+    title: "Group posts",
+    text: "Share notes and updates inside the group. Leaders can pin important posts and let members post too.",
+  },
+  {
+    icon: "bell",
+    title: "Notifications",
+    text: "A bell tells you about new requests, approvals, new sessions, and leader posts.",
+  },
+  {
+    icon: "chat",
+    title: "Group chat and files",
+    text: "Chat with your group in real time, and share study files with every member.",
+  },
+];
+
+// the small icon drawings, written as svg shapes in the code, so no icon package is needed.
+// each shape is drawn with thin lines on a 24 x 24 grid. the color comes from the text color (currentColor).
+const ICON_SHAPES: Record<FeatureIcon, ReactNode> = {
+  // a magnifying glass: a circle and a short handle.
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M16.5 16.5 21 21" />
+    </>
+  ),
+  // a person with a plus sign: someone asking to join.
+  join: (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21v-1a7 7 0 0 1 14 0v1" />
+      <path d="M19 8v6M16 11h6" />
+    </>
+  ),
+  // a calendar: a box, a line under the top, and two rings.
+  sessions: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  // a page with lines of text.
+  posts: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 8h6M9 12h6M9 16h4" />
+    </>
+  ),
+  // a bell with its small clapper below.
+  bell: (
+    <>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8" />
+      <path d="M10 21a2 2 0 0 0 4 0" />
+    </>
+  ),
+  // a speech bubble with a tail at the bottom left.
+  chat: (
+    <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 1-2z" />
+  ),
+};
 
 // the three benefits in the "Why StudyCircle" section. each one is a real feature from the mvp plan.
 const BENEFITS = [
@@ -105,6 +190,18 @@ const FAQS = [
     answer:
       "Each group picks one mode: online or in person. An in-person group always shows where it meets, so you know before you join.",
   },
+];
+
+// the tools the app is built with, shown as small chips in the about section. they match the setup documents.
+const TECH_STACK = [
+  "Next.js",
+  "React",
+  "TypeScript",
+  "Tailwind CSS",
+  "NestJS",
+  "PostgreSQL",
+  "Prisma",
+  "Jest",
 ];
 
 // the small rounded "chip" look for the facts on the sample card. written once, so every chip matches.
@@ -188,12 +285,9 @@ export default function HomePage() {
           {/* the card itself: clearly rounded corners, a border, the card color, and the violet glow.
               "relative" puts it above the glow light. */}
           <div className="relative flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-glow">
-            {/* the top row: the "Example" label on the left and the mode chip on the right. */}
-            <div className="flex items-center justify-between gap-3">
-              {/* a small label, so nobody thinks this is a real group they can join here. */}
-              <span className="rounded-full bg-surface-raised px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Example
-              </span>
+            {/* the top row: the mode chip on the left. the figcaption below the card already says that this is an example,
+                so the card itself needs no "Example" label and looks like the real group card. */}
+            <div className="flex items-center gap-3">
               {/* the mode chip in cyan, the neon accent. cyan text on the dark card is easy to read. */}
               <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
                 Online
@@ -294,6 +388,71 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* features: what the app can do, as six cards.
+          id="features" is the target of the "Features" link in the header and the footer.
+          scroll-mt-28 keeps the title below the sticky header after a jump. */}
+      <section
+        id="features"
+        aria-labelledby="features-title"
+        className="flex scroll-mt-28 flex-col gap-10"
+      >
+        <Reveal>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+              Features
+            </p>
+            <h2
+              id="features-title"
+              className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+            >
+              Everything a study group needs
+            </h2>
+            <p className="max-w-lg text-muted">
+              From finding a group to the last session before the exam.
+            </p>
+          </div>
+        </Reveal>
+
+        {/* one column on phones, two from 640px (sm:), and three from 1024px (lg:). */}
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature, index) => (
+            <li key={feature.title}>
+              {/* index % 3 gives 0, 1, 2, 0, 1, 2, so each row of three cards appears one after another,
+                  instead of the sixth card waiting a long time. */}
+              <Reveal delay={(index % 3) * STAGGER_MS} className="h-full">
+                {/* the feature card: the same rounded, bordered card as the step cards, with the same quick hover glow. */}
+                <div className="flex h-full flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6 transition duration-200 hover:border-primary/60 hover:shadow-glow">
+                  {/* the icon in a soft violet square. the svg is decoration, so aria-hidden tells screen readers to skip it.
+                      viewBox sets the 24 x 24 drawing grid, and stroke="currentColor" draws the lines in the text color (cyan here). */}
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-5 w-5"
+                    >
+                      {ICON_SHAPES[feature.icon]}
+                    </svg>
+                  </span>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-display text-lg font-semibold text-foreground">
+                      {feature.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted">
+                      {feature.text}
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* why studycircle: the real problem first, then the answer.
@@ -478,13 +637,14 @@ export default function HomePage() {
 
             {/* the panel: the same rounded, bordered, glowing card as the sample group card in the hero. */}
             <div className="relative flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-glow">
-              {/* the top row: the "Example" label and the group name. */}
+              {/* the top row: the group name on the left, and a "Leader view" chip on the right that says what this panel is.
+                  the figcaption below the panel already says that this is an example. */}
               <div className="flex items-center justify-between gap-3">
-                <span className="rounded-full bg-surface-raised px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Example
-                </span>
                 <span className="text-xs font-medium text-muted">
                   Data Structures exam prep
+                </span>
+                <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
+                  Leader view
                 </span>
               </div>
 
@@ -569,6 +729,93 @@ export default function HomePage() {
               An example of what a group leader sees.
             </figcaption>
           </figure>
+        </Reveal>
+      </section>
+
+      {/* about: what StudyCircle is and who builds it.
+          id="about" is the target of the "About" link in the header and the footer.
+          scroll-mt-28 keeps the title below the sticky header after a jump.
+          one column on phones (the text first), two from 768px wide: the story on the left, the team card on the right. */}
+      <section
+        id="about"
+        aria-labelledby="about-title"
+        className="grid scroll-mt-28 items-center gap-12 md:grid-cols-2"
+      >
+        {/* the story: the label, the title, and the one paragraph. */}
+        <Reveal from="left">
+          <div className="flex flex-col gap-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+              About
+            </p>
+            {/* "StudyCircle" gets the violet-to-cyan gradient, like the page title. */}
+            <h2
+              id="about-title"
+              className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl"
+            >
+              About{" "}
+              <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+                StudyCircle
+              </span>
+            </h2>
+            <p className="leading-relaxed text-muted">
+              StudyCircle is a platform that helps university students find
+              study partners, join study groups, and keep their group on track
+              until the exam. It started from a problem many students know well:
+              study groups formed in busy social media chats get lost in the
+              feed, fill up with people who never show up, and forget the exam
+              date. StudyCircle brings every group into one clear place, where
+              each group has a subject, a level, an exam date, and a leader who
+              approves every member, and where sessions, posts, and chats stay
+              inside the group, with no public feed and no email shown to other
+              students. It is built by Team Syntax Slayers with Next.js, NestJS,
+              PostgreSQL, and Prisma, so that first-year students, students in
+              large courses, and group leaders can spend less time searching and
+              more time studying together.
+            </p>
+          </div>
+        </Reveal>
+
+        {/* the team card slides in from the right, a moment after the story. */}
+        <Reveal from="right" delay={STAGGER_MS}>
+          {/* the card: rounded, bordered, and the soft violet glow, like the other sample cards. */}
+          <div className="flex flex-col items-center gap-6 rounded-2xl border border-line bg-surface p-8 text-center shadow-glow">
+            {/* the logo frame: a rounded square with a thin border.
+                the file is 1599 x 1599 (square). width and height give the size shown on screen (112 x 112),
+                and next.js makes small copies of the big file for it. it loads lazily, because it is low on the page. */}
+            <div className="rounded-2xl border border-line bg-surface-raised p-3">
+              <Image
+                src="/logos/syntax-slayers-logo.jpeg"
+                alt="Team Syntax Slayers logo"
+                width={112}
+                height={112}
+                className="h-28 w-28 rounded-xl"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
+                Team Syntax Slayers
+              </h3>
+              <p className="text-sm text-muted">The team behind StudyCircle.</p>
+            </div>
+
+            {/* the tools, as small chips. a list, because they are a group of short items of the same kind. */}
+            <div className="flex flex-col items-center gap-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                Built with
+              </h4>
+              <ul className="flex flex-wrap justify-center gap-2">
+                {TECH_STACK.map((tool) => (
+                  <li
+                    key={tool}
+                    className="rounded-full border border-line bg-surface-raised px-3 py-1 text-xs font-medium text-foreground"
+                  >
+                    {tool}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </Reveal>
       </section>
 

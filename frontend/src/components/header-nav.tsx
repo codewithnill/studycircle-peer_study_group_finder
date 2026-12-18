@@ -21,11 +21,11 @@ const NAV_LINKS = [
 ];
 
 
-// the landing page sections a visitor can jump to from the header.
-// "/#faq" means "the home page, at the section with id faq", so the links work from every page, not only from the home page.
-const SECTION_LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#leaders", label: "For leaders" },
+/// the main links for a logged-out visitor, shown in the header from 768px wide.
+// each one means "the home page, at the section with that id", so the links work from every page.
+const GUEST_LINKS = [
+  { href: "/#features", label: "Features" },
+  { href: "/#about", label: "About" },
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -56,10 +56,10 @@ export function HeaderNav() {
   if (status !== "logged-in" || user === null) {
     return (
       <div className="flex items-center gap-2">
-        {/* the section links, only from 768px wide (hidden md:flex).
+                {/* the main links for visitors, only from 768px wide (hidden md:flex).
             on phones they are left out, because three more links would crowd the header. */}
-        <nav aria-label="Sections" className="mr-2 hidden items-center gap-1 md:flex">
-          {SECTION_LINKS.map((link) => (
+        <nav aria-label="Main" className="mr-2 hidden items-center gap-1 md:flex">
+          {GUEST_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
