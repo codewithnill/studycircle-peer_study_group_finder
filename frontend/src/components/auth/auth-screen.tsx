@@ -28,17 +28,34 @@ const AFTER_AUTH_PATH = "/";
 type AuthMode = "login" | "register";
 
 // the photo and the words of the left panel for each form.
-// note: the alt texts describe the planned scenes. if a generated photo shows something different, change its alt text.
-const PANEL_CONTENT: Record<AuthMode, { src: string; alt: string; title: string; line: string }> = {
+// "sizes" tells the browser how wide each photo really shows, so it downloads a sharp enough copy:
+// the photo covers the whole panel, and the sign up panel is much taller, so its photo is shown wider than the panel itself.
+// "position" chooses which part stays in view when the photo is cropped. the faces sit above the middle.
+// note: the alt texts describe the planned scenes. if a photo shows something different, change its alt text.
+const PANEL_CONTENT: Record<
+  AuthMode,
+  {
+    src: string;
+    alt: string;
+    sizes: string;
+    position: string;
+    title: string;
+    line: string;
+  }
+> = {
   login: {
     src: "/images/auth-login.png",
     alt: "Three university students study together at a table in the evening, and one waves to a friend who is arriving.",
+    sizes: "(min-width: 768px) 520px, 100vw",
+    position: "object-[center_35%]",
     title: "Welcome back",
     line: "Pick up where your group left off.",
   },
   register: {
     src: "/images/auth-register.png",
-    alt: "Two university students welcome a new student to their study table and pull out a chair for them.",
+    alt: "Three university students at a study table smile and wave hello toward the camera.",
+    sizes: "(min-width: 768px) 720px, 100vw",
+    position: "object-[center_30%]",
     title: "Join StudyCircle",
     line: "Find a study group for your course in a few minutes.",
   },
@@ -65,7 +82,8 @@ export function AuthScreen() {
   const mode: AuthMode = pathname === "/register" ? "register" : "login";
   // "registered=1" shows the "Account created. Please log in." note on the login form.
   const searchParams = useSearchParams();
-  const showRegisteredNotice = mode === "login" && searchParams.get("registered") === "1";
+  const showRegisteredNotice =
+    mode === "login" && searchParams.get("registered") === "1";
 
   const router = useRouter();
   // the shared login state.
@@ -98,10 +116,13 @@ export function AuthScreen() {
   // a ResizeObserver is a browser tool that calls a function every time an element changes size.
   useEffect(() => {
     if (!showForms) return;
-    const panel = mode === "login" ? loginPanelRef.current : registerPanelRef.current;
+    const panel =
+      mode === "login" ? loginPanelRef.current : registerPanelRef.current;
     if (!panel) return;
 
-    const observer = new ResizeObserver(() => setPanelHeight(panel.offsetHeight));
+    const observer = new ResizeObserver(() =>
+      setPanelHeight(panel.offsetHeight),
+    );
     // observe() also measures once at the start.
     observer.observe(panel);
     // the cleanup stops the observer when the form changes or the screen closes.
@@ -134,11 +155,14 @@ export function AuthScreen() {
                 aria-hidden={!isShown}
                 // "fill" makes the photo cover its whole panel, so the file size is not needed here.
                 fill
-                // tells the browser how wide the photo is shown, so it downloads a fitting size.
-                sizes="(min-width: 1024px) 470px, 45vw"
-                // object-cover crops the photo to fill the panel without stretching it.
+                // the real display width of this photo (see PANEL_CONTENT above).
+                sizes={PANEL_CONTENT[photoMode].sizes}
+                // 90 instead of the default 75, so the large photo stays sharp. it must be listed in next.config.ts.
+                quality={90}
+                // object-cover crops the photo to fill the panel without stretching it,
+                // and the position class keeps the faces in view.
                 // the two photos sit on top of each other and fade between each other in 0.5 seconds.
-                className={`object-cover transition-opacity duration-500 motion-reduce:transition-none ${
+                className={`object-cover ${PANEL_CONTENT[photoMode].position} transition-opacity duration-500 motion-reduce:transition-none ${
                   isShown ? "opacity-100" : "opacity-0"
                 }`}
               />
@@ -153,11 +177,15 @@ export function AuthScreen() {
 
           {/* the words on the photo. they change with the form. */}
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-8 lg:p-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-accent">StudyCircle</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+              StudyCircle
+            </p>
             <p className="font-display text-3xl font-bold tracking-tight text-foreground">
               {PANEL_CONTENT[mode].title}
             </p>
-            <p className="max-w-xs text-sm leading-relaxed text-muted">{PANEL_CONTENT[mode].line}</p>
+            <p className="max-w-xs text-sm leading-relaxed text-muted">
+              {PANEL_CONTENT[mode].line}
+            </p>
           </div>
         </div>
 
@@ -178,7 +206,9 @@ export function AuthScreen() {
                       href={SWITCH_LABELS[switchMode].href}
                       aria-current={isCurrent ? "page" : undefined}
                       className={`rounded-lg px-3 py-2 text-center text-sm font-semibold transition ${
-                        isCurrent ? "bg-surface-raised text-foreground" : "text-muted hover:text-foreground"
+                        isCurrent
+                          ? "bg-surface-raised text-foreground"
+                          : "text-muted hover:text-foreground"
                       }`}
                     >
                       {SWITCH_LABELS[switchMode].label}
@@ -191,7 +221,9 @@ export function AuthScreen() {
                   its height follows the form on screen and changes smoothly in 0.5 seconds. */}
               <div
                 className="overflow-hidden transition-[height] duration-500 ease-out motion-reduce:transition-none"
-                style={panelHeight === null ? undefined : { height: panelHeight }}
+                style={
+                  panelHeight === null ? undefined : { height: panelHeight }
+                }
               >
                 {/* the track: both forms side by side. from 768px it is twice as wide as the window,
                     and it moves half its width to the left to show the sign up form.
@@ -206,7 +238,11 @@ export function AuthScreen() {
                     return (
                       <div
                         key={formMode}
-                        ref={formMode === "login" ? loginPanelRef : registerPanelRef}
+                        ref={
+                          formMode === "login"
+                            ? loginPanelRef
+                            : registerPanelRef
+                        }
                         // safety for keyboard users: "inert" switches the hidden form off completely.
                         // tab cannot reach it, clicks do nothing, and screen readers skip it.
                         inert={!isActive}
@@ -227,7 +263,11 @@ export function AuthScreen() {
                             showRegisteredNotice={showRegisteredNotice}
                           />
                         ) : (
-                          <RegisterForm isActive={isActive} email={email} onEmailChange={setEmail} />
+                          <RegisterForm
+                            isActive={isActive}
+                            email={email}
+                            onEmailChange={setEmail}
+                          />
                         )}
                       </div>
                     );

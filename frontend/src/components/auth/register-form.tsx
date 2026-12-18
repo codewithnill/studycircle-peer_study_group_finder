@@ -31,6 +31,8 @@ import {
   PASSWORD_ALLOWED_CHARACTERS_MESSAGE,
   PASSWORD_MAX_LENGTH,
 } from "@/lib/auth-rules";
+// borrows the department list and the value of the "Other" choice.
+import { DEPARTMENTS, OTHER_DEPARTMENT } from "@/lib/departments";
 
 // the id of each box, by the field name the server uses in its "errors" list.
 // "academic_year" is the server's name for the year dropdown.
@@ -41,6 +43,9 @@ const FIELD_IDS: Record<string, string> = {
   department: "register-department",
   academic_year: "register-year",
 };
+
+// the id of the text box that appears when "Other" is chosen in the department dropdown.
+const OTHER_DEPARTMENT_ID = "register-department-other";
 
 // the order of the fields on the screen, so the cursor jumps to the first field with a problem.
 const FIELD_ORDER = ["name", "email", "password", "department", "academic_year"];
@@ -62,17 +67,18 @@ type RegisterFormProps = {
 
 /**
  * moves the cursor to the first field that has an error.
+ * "ids" can point a field to another box, for example the department to the "Other" text box.
  */
-function focusFirstError(errors: FieldErrors) {
+function focusFirstError(errors: FieldErrors, ids: Record<string, string> = FIELD_IDS) {
   const firstField = FIELD_ORDER.find((field) => (errors[field]?.length ?? 0) > 0);
   if (firstField) {
-    document.getElementById(FIELD_IDS[firstField])?.focus();
+    document.getElementById(ids[firstField])?.focus();
   }
 }
 
 /**
  * the sign up form: name, email, password (with the strength meter and the rules card),
- * the optional department and year, and the "Create account" button.
+ * the optional department (a dropdown with an "Other" text box) and year, and the "Create account" button.
  * the backend sets no cookies on sign up, so after a good sign up this form logs the person in by itself.
  */
 export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormProps) {
@@ -85,7 +91,10 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [department, setDepartment] = useState("");
+  // the department dropdown: "" (nothing chosen), a department name from the list, or OTHER_DEPARTMENT.
+  const [departmentChoice, setDepartmentChoice] = useState("");
+  // the text typed into the "Other" box.
+  const [otherDepartment, setOtherDepartment] = useState("");
   const [year, setYear] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -116,6 +125,13 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
   const Heading = isActive ? "h1" : "h2";
   // true while either request is running.
   const isBusy = phase !== "idle";
+
+  // true when "Other" is chosen, so the extra text box shows.
+  const isOtherDepartment = departmentChoice === OTHER_DEPARTMENT;
+  // the department that will be sent: the typed text for "Other", the chosen name otherwise, or "" for none.
+  const departmentValue = isOtherDepartment ? otherDepartment.trim() : departmentChoice;
+  // a department error from the server shows under the box the student can fix: the "Other" box when it is open.
+  const fieldIds = { ...FIELD_IDS, department: isOtherDepartment ? OTHER_DEPARTMENT_ID : FIELD_IDS.department };
 
   // checks each password rule on its own, for the error lines below the rules card.
   const checks = checkPassword(password);
@@ -159,7 +175,7 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
     if (status === 409) {
       setFieldErrors({ email: [getErrorMessage(error)] });
       setIsEmailTaken(true);
-      focusFirstError({ email: ["taken"] });
+      focusFirstError({ email: ["taken"] }, fieldIds);
       return;
     }
 
@@ -170,7 +186,7 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         setFieldErrors(serverErrors);
         // a password problem from the server also turns the missing rules red.
         if (serverErrors.password) setShowMissingRules(true);
-        focusFirstError(serverErrors);
+        focusFirstError(serverErrors, fieldIds);
         return;
       }
     }
@@ -204,7 +220,7 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
     // stops here when anything is wrong, and puts the cursor in the first field with a problem.
     // the password counts as a problem too, even though its messages are built above from the live checks.
     if (Object.keys(errors).length > 0 || !isPasswordOk) {
-      focusFirstError(isPasswordOk ? errors : { ...errors, password: ["missing rule"] });
+      focusFirstError(isPasswordOk ? errors : { ...errors, password: ["missing rule"] }, fieldIds);
       return;
     }
 
@@ -216,8 +232,9 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         email,
         password,
         // an empty department or year is left out (undefined is not sent), because both are optional.
+        // an "Other" box left empty counts as no department.
         // the server expects a whole number for the year, so the text "3" becomes the number 3.
-        department: department.trim() === "" ? undefined : department,
+        department: departmentValue === "" ? undefined : departmentValue,
         academic_year: year === "" ? undefined : Number(year),
       });
     } catch (error) {
@@ -246,7 +263,11 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
 
   // the button text for each step, so the student always knows what is happening.
   const buttonText =
-    phase === "creating" ? "Creating account..." : phase === "logging-in" ? "Account created. Logging you in..." : "Create account";
+    phase === "creating"
+      ? "Creating account..."
+      : phase === "logging-in"
+        ? "Account created. Logging you in..."
+        : "Create account";
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-labelledby="register-title" className="flex flex-col gap-5">
@@ -327,21 +348,33 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         <PasswordChecklist id={RULES_ID} password={password} showMissing={showMissingRules} />
       </PasswordField>
 
-      {/* the two optional fields side by side from 640px wide, one above the other on phones. */}
+      {/* the two optional dropdowns side by side from 640px wide, one above the other on phones. */}
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField
+        <SelectField
           id={FIELD_IDS.department}
           label="Department"
           optional
-          placeholder="e.g. CSE"
-          maxLength={DEPARTMENT_MAX_LENGTH}
-          value={department}
+          value={departmentChoice}
           onChange={(event) => {
-            setDepartment(event.target.value);
+            setDepartmentChoice(event.target.value);
             clearFieldError("department");
           }}
-          errors={fieldErrors.department}
-        />
+          // the server's department error shows here only while "Other" is closed. otherwise it shows under the "Other" box.
+          errors={isOtherDepartment ? undefined : fieldErrors.department}
+        >
+          {/* the dark option color keeps the open list readable on windows. */}
+          <option value="" className="bg-surface">
+            Choose
+          </option>
+          {DEPARTMENTS.map((department) => (
+            <option key={department} value={department} className="bg-surface">
+              {department}
+            </option>
+          ))}
+          <option value={OTHER_DEPARTMENT} className="bg-surface">
+            Other
+          </option>
+        </SelectField>
 
         <SelectField
           id={FIELD_IDS.academic_year}
@@ -354,7 +387,6 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
           }}
           errors={fieldErrors.academic_year}
         >
-          {/* the dark option color keeps the open list readable on windows. */}
           <option value="" className="bg-surface">
             Choose
           </option>
@@ -366,6 +398,24 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         </SelectField>
       </div>
 
+      {/* the text box for a department that is not in the list. it shows right under the dropdowns, full width.
+          it does not take the focus by itself, because arrow keys on a closed dropdown pass through "Other"
+          while a keyboard user browses the list, and a jump at that moment would be confusing. */}
+      {isOtherDepartment && (
+        <FormField
+          id={OTHER_DEPARTMENT_ID}
+          label="Your department"
+          placeholder="e.g. Bangla"
+          maxLength={DEPARTMENT_MAX_LENGTH}
+          value={otherDepartment}
+          onChange={(event) => {
+            setOtherDepartment(event.target.value);
+            clearFieldError("department");
+          }}
+          errors={fieldErrors.department}
+        />
+      )}
+
       <button type="submit" disabled={isBusy} className={`${buttonStyles()} w-full`}>
         {buttonText}
       </button>
@@ -376,8 +426,6 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
           Log in
         </Link>
       </p>
-
-      
     </form>
   );
 }
