@@ -12,7 +12,8 @@ export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_DAYS = 7;
 
 // the same lifetime in milliseconds, because javascript dates and cookie settings count in milliseconds.
-export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+export const REFRESH_TOKEN_TTL_MS =
+  REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
 // the refresh cookie is sent only to this address and below it, not to every route.
 // this matches the global prefix "api/v1" from main.ts plus the "auth" controller.
@@ -29,3 +30,38 @@ export const MIN_JWT_SECRET_LENGTH = 32;
 // the maximum is 72 because bcrypt reads only the first 72 bytes of a password.
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72;
+
+// the "must contain" rule for a new password. it is used by the register form now,
+// and a later "change password" route must reuse this same constant, so the rule lives in one place.
+// how it works: each "(?=...)" is a lookahead. a lookahead checks "this appears somewhere"
+// without moving forward, so all four checks look at the whole password from the start.
+//   (?=.*[A-Z])  at least one uppercase english letter.
+//   (?=.*[a-z])  at least one lowercase english letter.
+//   (?=.*[0-9])  at least one number.
+//   (?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E])  at least one english keyboard symbol.
+// the symbol ranges are character codes (hex numbers), written this way so no symbol needs a backslash:
+//   \x21-\x2F  is  ! " # $ % & ' ( ) * + , - . /
+//   \x3A-\x40  is  : ; < = > ? @
+//   \x5B-\x60  is  [ \ ] ^ _ `
+//   \x7B-\x7E  is  { | } ~
+// a space (\x20) is not inside any range, so a space never counts as the symbol.
+// safety: there is no "g" flag on purpose. a regular expression with "g" remembers where it stopped
+// last time, so a shared constant with "g" could give a wrong answer on the next password.
+export const PASSWORD_STRENGTH_REGEX =
+  /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E])/;
+
+// the message for a password that misses one of the four "must contain" rules.
+// it starts with the field name, like every field message (api shape v6, section 3, rule 4).
+export const PASSWORD_STRENGTH_MESSAGE =
+  'password must contain an uppercase letter, a lowercase letter, a number, and a special character';
+
+// the "allowed characters" rule for a new password.
+// \x20-\x7E covers every printable english keyboard character: the space, the numbers,
+// the english letters, and the 32 symbols. "^" and "$" with "+" mean every character must be inside this range.
+// so a bangla letter, an emoji, a tab, or a line break makes the check fail.
+// safety: no "g" flag here either, for the same reason as above.
+export const PASSWORD_ALLOWED_CHARACTERS_REGEX = /^[\x20-\x7E]+$/;
+
+// the message for a password with a character that is not allowed.
+export const PASSWORD_ALLOWED_CHARACTERS_MESSAGE =
+  'password can only use English letters, numbers, spaces, and keyboard symbols';

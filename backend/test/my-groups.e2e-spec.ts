@@ -26,9 +26,9 @@ import { LoggedInAccount, registerAndLogin } from './support/login-helper';
 const UNAUTHENTICATED_MESSAGE = 'Please log in to continue';
 
 // the test accounts. safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'correct-horse-9' };
-const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'Correct-horse-9' };
+const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of one card, sorted a to z.
 // safety: no email, no is_flagged, no description, and no other private field.

@@ -36,11 +36,11 @@ const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later';
 
 // the test accounts.
 // safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const STUDENT = { name: 'Rafi Student', email: 'student@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'correct-horse-9' };
-const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'correct-horse-9' };
-const SECOND = { name: 'Second Student', email: 'second@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const STUDENT = { name: 'Rafi Student', email: 'student@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Group Member', email: 'member@example.com', password: 'Correct-horse-9' };
+const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'Correct-horse-9' };
+const SECOND = { name: 'Second Student', email: 'second@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of the student's view of a request, sorted a to z.
 // safety: no reviewed_by, so the student never gets the leader's id from this reply.

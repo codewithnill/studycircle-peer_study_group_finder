@@ -37,9 +37,9 @@ const EXAM_RANGE_INVALID_MESSAGE = 'The first exam day cannot be after the last 
 
 // the test accounts.
 // safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const OTHER = { name: 'Other Student', email: 'other@example.com', password: 'correct-horse-9' };
-const THIRD = { name: 'Third Student', email: 'third@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const OTHER = { name: 'Other Student', email: 'other@example.com', password: 'Correct-horse-9' };
+const THIRD = { name: 'Third Student', email: 'third@example.com', password: 'Correct-horse-9' };
 
 // the exact keys of a group page, sorted a to z.
 const GROUP_KEYS = [

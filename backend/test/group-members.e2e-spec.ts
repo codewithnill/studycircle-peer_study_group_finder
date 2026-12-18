@@ -37,11 +37,11 @@ const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later';
 
 // the test accounts. each test uses at most five, because register and login allow five per minute.
 // safety: these are made-up passwords for the empty test database only.
-const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'correct-horse-9' };
-const MEMBER = { name: 'Oldest Member', email: 'member@example.com', password: 'correct-horse-9' };
-const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'correct-horse-9' };
-const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'correct-horse-9' };
-const STUDENT = { name: 'Waiting Student', email: 'student@example.com', password: 'correct-horse-9' };
+const LEADER = { name: 'Group Leader', email: 'leader@example.com', password: 'Correct-horse-9' };
+const MEMBER = { name: 'Oldest Member', email: 'member@example.com', password: 'Correct-horse-9' };
+const SECOND = { name: 'Second Member', email: 'second@example.com', password: 'Correct-horse-9' };
+const STRANGER = { name: 'Stranger Student', email: 'stranger@example.com', password: 'Correct-horse-9' };
+const STUDENT = { name: 'Waiting Student', email: 'student@example.com', password: 'Correct-horse-9' };
 
 // two fixed join times. the older one wins the auto-promote.
 const OLDER = new Date('2026-01-01T00:00:00.000Z');
