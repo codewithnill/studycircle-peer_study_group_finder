@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 98, on 17 December 2026.
-**Next test number:** 99.
+**Tests done up to:** test 99, on 18 December 2026.
+**Next test number:** 100.
 
 ## 1. What This File Is
 
@@ -194,6 +194,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 96 | "Mark as completed" after the start | `200`, `completed` | 17 December 2026 |
 | 97 | The leader marks who came | `200`, both marks saved, `attending_count: 2` | 17 December 2026 |
 | 98 | The removed member reads a session with their own login | `404` at once | 17 December 2026 |
+| 99 | Register with a weak but long password | `400`, one `password` error with the strength message, no account | 18 December 2026 |
 
 **Rounds:**
 
@@ -206,6 +207,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 5 | 22 November 2026 | 49 to 60 | Join requests (send, a second pending request refused by the real index, the leader's list, a member refused, the student's own list, approve with the DBeaver rows, the full-group rollback with the DBeaver rows, reject with and without a reason, cancel, a stranger refused, the rate limit). All passed. The tests were run in a different order than their numbers (see Section 7). Rafi Sarker stays a member of group 26, and its `max_size` is back to 8. |
 | 6 | 16 December 2026 | 61 to 70 | Leaving, removing, handing over, and the auto-promote (member list for a stranger and a member, handover to oneself, removing oneself, handover with the DBeaver rows, the one-leader index broken with a real request and the DBeaver rollback, handover by a member, removal with the DBeaver row, the removed member checked with their own login, the leader leaves with the DBeaver rows). All passed. The tests run in number order. Group 26 ends with Anika as the leader and the only active member. The leave and remove rate limits and the race between a handover and a "leader leaves" are covered by the e2e tests only. |
 | 7 | 17 December 2026 | 71 to 98 | Study sessions, the dashboard and "my groups" lists, group posts, and the notification bell (a stranger refused, a session with a Bangladesh time, no time zone refused, the place rule, the notifications in DBeaver, completing too early, edit, cancel, a leader post and its pin, "I will attend", the dashboard, a member refused on cancel and on posting, the bell list, the badge, mark one and mark all, my groups, the "members can post" switch, a member post, editing another person's post, another person's notification, the soft delete with the DBeaver rows, a removal, completing after the start, the attendance marks, and the removed member checked with their own login). All passed. Test 71 ran last, after test 98. Test 96 first gave `409`, because a start time written in DBeaver with `now()` was read 6 hours late by the app. This found the time zone problem, which was fixed the same day (see the note on time zones in Section 7). The rate limits, the 3-pin limit, and an archived group are covered by the e2e tests only. |
+| 8 | 18 December 2026 | 99 | The password strength rule for register (a weak but long password). Passed. The not-allowed character case and the strong password with spaces are covered by the e2e tests only. |
 
 ## 7. Test Details
 
@@ -470,7 +472,7 @@ Body (use a new email):
 }
 ```
 
-No account is created.
+No account is created. `Ab@12` meets every other password rule on purpose (an uppercase letter, a lowercase letter, a number, and a symbol), so the length message is the only one. Since 18 December 2026 register also checks the password strength (test 99).
 
 **Note:** tests 01 to 04 are 4 register calls. The register limit is 5 per minute. Do not send more than 5 in one minute.
 
@@ -3141,6 +3143,53 @@ Body: none.
 **Manual check (no image):** `GET http://localhost:3000/api/v1/groups/26/posts` gives `404` with `This group does not exist`.
 
 **Cleanup:** none. Group 26 ends with Anika as the leader and Rafi as the only other active member, `members_can_post` true, S1 completed with the marks of test 97, S2 cancelled, P1 pinned, and P2 deleted.
+
+### Test 99 — Register with a weak but long password
+
+**What it is for:** shows that the server checks the password strength rule too, so nobody can skip the rules card of the register page by calling the API directly. The password is long enough, so the strength rule is the only problem.
+
+**Before:** the backend is running. No login is needed (register is public). Register allows 5 calls per minute.
+
+```text
+POST http://localhost:3000/api/v1/auth/register
+```
+
+Body (raw, JSON). `correct-horse-9` has 15 characters, a lowercase letter, a number, and a symbol (`-`), but no uppercase letter:
+
+```json
+{
+  "name": "Weak Password Student",
+  "email": "weak.password@example.com",
+  "password": "correct-horse-9"
+}
+```
+
+**Expected:** status `400 Bad Request`.
+
+```json
+{
+  "status_code": 400,
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "password",
+      "message": "password must contain an uppercase letter, a lowercase letter, a number, and a special character"
+    }
+  ]
+}
+```
+
+There is exactly one item in `errors`. No account is created.
+
+**Manual check (DBeaver, `studycircle`, no image needed).** It must give `0`:
+
+```sql
+SELECT count(*) FROM users WHERE email = 'weak.password@example.com';
+```
+
+**Other password errors (no image, for reference):** a password with a character that is not allowed, like `Shapla ফুল 2026!`, gives one `password` item with the message `password can only use English letters, numbers, spaces, and keyboard symbols`. A short and weak password, like `abc`, gives two `password` items: the length message and the strength message.
+
+**Cleanup:** none. No row was saved.
 
 ---
 

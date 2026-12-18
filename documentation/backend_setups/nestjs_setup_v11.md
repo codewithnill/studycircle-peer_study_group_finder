@@ -1,10 +1,10 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 17 December 2026
+**Last updated:** 18 December 2026
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database. Part 20 (Step 87) adds the password strength rule for register: an uppercase letter, a lowercase letter, a number, and an English keyboard symbol, and only English keyboard characters.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -54,7 +54,10 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | CHANGED | The rule about raw queries now allows two: the row lock and the page query of the session lists | Rules to Never Forget |
 | ADDED | Part 19: every database connection runs on UTC through one shared helper, `createPostgresAdapter()`, used by the app, the seed, and the e2e tests, the one-time repair of the development database, and the new time zone tests | Part 19, Step 86 |
 | CHANGED | The known-limit row about the 6-hour time shift is closed, and its troubleshooting row now explains the fix | Known Limits of the Sessions, Troubleshooting |
-| UPDATED | The unit test count is now 427 in 42 suites (it was 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 152 in 13 suites (it was 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 19 |
+| ADDED | Part 20: the password strength rule for register, the two shared rules and messages in `auth.constants.ts`, the two `@Matches()` checks, the decisions, the tests, and Postman test 99 | Part 20, Step 87 |
+| REMOVED | The known-limit row "Password length counts characters, but bcrypt reads only 72 bytes", because register now allows only English keyboard characters, which are one byte each | Known Limits of the Auth Layer |
+| ADDED | Rules for the password rule | Rules to Never Forget |
+| UPDATED | The unit test count is now 477 in 43 suites (it was 427 in 42 after Step 86, 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 155 in 13 suites (it was 152 in 13 after Step 86, 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 20 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 
@@ -1272,8 +1275,8 @@ Both variables are checked at start-up. The app **refuses to start** when `JWT_A
 |---|---|
 | `src/users/users.service.ts` (+ spec) | Finds and creates users through Prisma. Other modules reach users only through this service. |
 | `src/users/users.module.ts` | Provides and exports `UsersService`, so `AuthModule` can import it. |
-| `src/auth/auth.constants.ts` | The shared numbers and names for auth (cookie names, lifetimes). One place, so nothing is typed twice. |
-| `src/auth/dto/register.dto.ts` | The allowed input for register. The password must be at least 8 characters. Unknown fields (like `role`) are refused with `400`. |
+| `src/auth/auth.constants.ts` | The shared numbers and names for auth (cookie names, lifetimes, and since Part 20 the password rules and their messages). One place, so nothing is typed twice. |
+| `src/auth/dto/register.dto.ts` | The allowed input for register. The password must have 8 to 72 characters, and since Part 20 also an uppercase letter, a lowercase letter, a number, and an English keyboard symbol, with only English keyboard characters. Unknown fields (like `role`) are refused with `400`. |
 | `src/auth/dto/login.dto.ts` | The allowed input for login. |
 
 The register DTO does not list `role`, so nobody can choose to become an admin. The `ValidationPipe` from Step 18 refuses the extra field. This was checked in Postman (test 03) and by an e2e test (Step 47).
@@ -1447,7 +1450,6 @@ These are known and accepted for the MVP. Write the important ones in the README
 
 | Limit | Plain-English explanation |
 |---|---|
-| Password length counts characters, but bcrypt reads only 72 bytes | A long password with many non-English characters can pass the DTO and still be cut by bcrypt. |
 | `users.email` is unique across deleted rows too | A deleted person cannot register again with the same email. This needs a later schema change. |
 | Register tells a stranger whether an email has an account | A usable sign-up form needs to say "This email is already registered". The rate limit slows guessing. |
 | Old and expired rows pile up in `refresh_tokens` | A cleanup job is a later item. |
@@ -2983,6 +2985,83 @@ END $$;
 
 ---
 
+# Part 20 — The Password Strength Rule for Register (ADDED)
+
+**What problem this solves:** a study group platform holds names, groups, and chat. A weak password like `password1` makes one stolen account easy, and that account can see every group the person is in. The frontend register page will show a rules card and a strength meter, but those run in the browser, so anyone can skip them by calling the API straight from Postman. Now the server checks the same rules, so a weak password is refused whatever tool sends it.
+
+> **Status (18 December 2026):** the work in this part is written, committed, and checked. `npm run lint` shows 0 warnings and 0 errors (on 149 files). `npm run build` has no errors. `npm test` passes 477 tests in 43 suites (it was 427 in 42). `npm run test:e2e` passes 155 tests in 13 suites (it was 152 in 13), and the output names `studycircle_test`. Postman test 99 comes next.
+
+**Part 20 did not change the schema, any migration, `login.dto.ts`, the validation pipe, the seed, `package.json`, or `package-lock.json`.** No new packages were installed.
+
+## Step 87 — Add the Password Rules to Register
+
+**The rule (register only):**
+1. 8 to 72 characters (this was already built).
+2. At least one uppercase English letter (A to Z).
+3. At least one lowercase English letter (a to z).
+4. At least one number (0 to 9).
+5. At least one English keyboard symbol. There are 32: `` ! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~ ``
+6. Every character must be an English letter, a number, a plain space, or one of the 32 symbols. A space is allowed but never counts as the symbol. A Bangla letter or digit, an emoji, a tab, and a line break are refused.
+
+**The decisions:**
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | One check or four for rules 2 to 5? | One combined `@Matches()` with one message | The validation pipe adds one `errors` item per broken rule, so four checks could give 4 items for one field. The frontend rules card already shows which rule is missing. |
+| 2 | Which characters count as a symbol? | All 32 symbols of an English keyboard | People often use `%`, `_`, and `.`. Refusing them would be confusing. |
+| 3 | What about other characters? | Refused by a second `@Matches()` with its own message | The frontend can say "only these symbols", and the server says the same. It also means 72 characters are always 72 bytes, so bcrypt never cuts a long password. |
+| 4 | Line breaks inside a password | Refused by the allowed-characters rule | Nobody types one on purpose. It is most likely a paste mistake. |
+| 5 | Where the unit tests go | A new file, `src/auth/auth.constants.spec.ts`, that tests the two rules directly | The e2e tests already prove that the DTO uses them. |
+| 6 | The e2e test password `correct-horse-9` | Changed to `Correct-horse-9` in every e2e suite | The old one has no uppercase letter, so every register in the tests would give `400`. |
+| 7 | The seed passwords | No change to `prisma/seed/guards.ts` | The seed writes the bcrypt hash straight to the database and never goes through register. Login stays loose, so every seed account still logs in. `Student@12345` passes the rule anyway. |
+| 8 | Login | `login.dto.ts` stays loose on purpose | Login must not hint at what a good password looks like, and older accounts must still log in. |
+
+**The files:**
+
+| File | What it does |
+|---|---|
+| `src/auth/auth.constants.ts` (CHANGED) | Adds `PASSWORD_STRENGTH_REGEX` and `PASSWORD_STRENGTH_MESSAGE` (rules 2 to 5), and `PASSWORD_ALLOWED_CHARACTERS_REGEX` and `PASSWORD_ALLOWED_CHARACTERS_MESSAGE` (rule 6). |
+| `src/auth/dto/register.dto.ts` (CHANGED) | Adds the two `@Matches()` checks to `password`, next to `@MinLength` and `@MaxLength`. The password is still not trimmed. |
+| `src/auth/auth.constants.spec.ts` (NEW) | Unit tests: strong passwords pass, each missing rule fails on its own, a space alone does not count as the symbol, all 32 symbols count, Bangla letters and digits, an emoji, a tab, and a line break are refused, and neither rule has a `g` flag. |
+| `test/auth.e2e-spec.ts` (CHANGED) | 3 new tests and the stronger test password (see below). |
+| The other 9 e2e suites that register through the API (CHANGED) | `correct-horse-9` became `Correct-horse-9`. Nothing else changed. |
+
+**How the two rules work.** Both are regular expressions (text patterns).
+1. `PASSWORD_STRENGTH_REGEX` is `/^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E])/`. Each `(?=...)` is a lookahead: it checks "this appears somewhere" without moving forward, so all four checks look at the whole password. The four symbol ranges are character codes, written this way so no symbol needs a backslash. A space (`\x20`) is in none of them.
+2. `PASSWORD_ALLOWED_CHARACTERS_REGEX` is `/^[\x20-\x7E]+$/`. This range is every printable English keyboard character, from the space to `~`.
+3. Neither has the `g` flag. A regular expression with `g` remembers where it stopped last time, so a shared constant with `g` could give a wrong answer on the next password. Docs: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/lastIndex
+
+**The two messages** (field messages start with the snake_case field name, API shape v6, Section 3, rule 4):
+
+| Constant | Text |
+|---|---|
+| `PASSWORD_STRENGTH_MESSAGE` | `password must contain an uppercase letter, a lowercase letter, a number, and a special character` |
+| `PASSWORD_ALLOWED_CHARACTERS_MESSAGE` | `password can only use English letters, numbers, spaces, and keyboard symbols` |
+
+Each broken rule adds its own item to `errors`. A short and weak password like `abc` gives two `password` items: the length message and the strength message.
+
+**The new e2e tests in `test/auth.e2e-spec.ts`:**
+
+| Test | Expected |
+|---|---|
+| A weak but long password (`correct-horse-9`) | `400`, exactly one `password` item with the strength message, and no user row |
+| A password with a character that is not allowed (`Shapla ফুল 2026!`) | `400`, exactly one `password` item with the allowed-characters message, and no user row |
+| A strong password with spaces (`Shapla Flower 26!`) | `201`, one user row, and a login with the same password gives `200`, so the password was saved untrimmed |
+
+**Postman test 99** (in `postman_manual_api_tests.md`):
+
+| # | Test | Expected |
+|---|---|---|
+| 99 | Register with a weak but long password | `400`, one `errors` item for `password` with the strength message, and no account |
+
+Postman test 04 (`Ab@12`) still gives only the length message, because that password meets every other rule.
+
+**Verify.** Run from `backend/`: `npm run lint` (0 warnings and 0 errors), `npm run build`, `npm test` (477 in 43 suites), and `npm run test:e2e` (155 in 13 suites, or only `npm run test:e2e -- auth.e2e-spec`). `git --no-pager diff package.json` shows no change.
+
+**For later routes.** Email change, password change, and password reset are not built yet. A new password there must pass the same two rules: import the constants from `src/auth/auth.constants.ts`, never write a second copy.
+
+---
+
 ## Final Folder Structure (Just After NestJS Setup)
 
 This is the exact folder and file structure immediately after running the NestJS setup commands (Steps 1 to 7). A zipped copy of this repository matches this state. The tree represents the project state **just after the NestJS setup is complete**. Dependency contents are collapsed because `node_modules/` contains thousands of generated files. Git internals are also collapsed to keep the verification tree readable.
@@ -3807,6 +3886,8 @@ backend/
 - Every login failure gives the same `401` message. Never say whether the email or the password was wrong.
 - Register never accepts a `role` field. Keep `role` out of every input DTO.
 - Never send `password_hash`, `token_hash`, or another person's `email` in any reply. Use response shapes that list only safe fields.
+- The password rules for a new password live only in `src/auth/auth.constants.ts` (`PASSWORD_STRENGTH_REGEX` and `PASSWORD_ALLOWED_CHARACTERS_REGEX`). A later change-password or reset route must reuse them. Never give either one a `g` flag.
+- Login never checks the password rules. It must not hint at what a good password looks like, and older accounts must still log in.
 - `JWT_ACCESS_SECRET` must be at least 32 characters and lives only in `backend/.env`. `FRONTEND_URL` must be set. The app refuses to start without them.
 - CORS allows only `FRONTEND_URL`, with credentials. Never use `*` with cookies.
 - Set `NODE_ENV=production` in deployment (it turns on the `Secure` cookie flag), and set Express `trust proxy` behind a proxy.
