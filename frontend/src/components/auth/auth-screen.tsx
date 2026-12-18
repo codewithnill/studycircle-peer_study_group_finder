@@ -139,11 +139,14 @@ export function AuthScreen() {
   }, [mode]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
+    // overflow-x-clip: the forms slide inside a track twice as wide as the window, so nothing may stick out sideways.
+    // "clip" is used instead of "hidden", because "hidden" can break sticky elements (design system, part 7).
+    // the space above and below is kept small, so the login card fits on a laptop screen without scrolling.
+    <div className="mx-auto w-full max-w-5xl overflow-x-clip px-4 py-6 sm:px-6 sm:py-8">
       {/* the large card. from 768px it has two columns: the photo (5 parts) and the forms (6 parts). */}
       <div className="grid overflow-hidden rounded-3xl border border-line bg-surface shadow-glow md:grid-cols-[5fr_6fr]">
         {/* the photo panel, only from 768px wide (hidden md:block). */}
-        <div className="relative hidden min-h-[38rem] md:block">
+        <div className="relative hidden min-h-[32rem] md:block">
           {MODES.map((photoMode) => {
             const isShown = photoMode === mode;
             return (
@@ -190,7 +193,7 @@ export function AuthScreen() {
         </div>
 
         {/* the form column. min-w-0 lets it shrink inside the grid, so a long word never pushes it wider. */}
-        <div className="min-w-0 p-6 sm:p-10">
+        <div className="min-w-0 p-6 sm:p-8">
           {showForms ? (
             <>
               {/* the phone switch, only below 768px. both are links, so the address and the Back button stay correct. */}
@@ -219,8 +222,11 @@ export function AuthScreen() {
 
               {/* the window: it shows one form and hides the rest (overflow-hidden).
                   its height follows the form on screen and changes smoothly in 0.5 seconds. */}
+              {/* "relative" is needed together with overflow-hidden: an element with position: absolute
+                  (for example the screen-reader-only texts inside the hidden form) is clipped only by a box
+                  that is itself positioned. without it, those tiny texts escape and stretch the whole page. */}
               <div
-                className="overflow-hidden transition-[height] duration-500 ease-out motion-reduce:transition-none"
+                className="relative overflow-hidden transition-[height] duration-500 ease-out motion-reduce:transition-none"
                 style={
                   panelHeight === null ? undefined : { height: panelHeight }
                 }

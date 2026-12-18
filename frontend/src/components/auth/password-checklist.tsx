@@ -9,36 +9,20 @@ import {
 // note: no "use client" line. this file has no hooks, and only the sign up form imports it.
 
 // how each strength word looks: the label, how many of the 4 bars are filled, and the colors.
+// each grade has its own theme color, going from red through violet and blue to cyan,
+// so the meter visibly "fills up and cools down" as the password gets stronger. no new color is added (design system rule).
 // red is used only for "weak", because a weak password is refused by the server, so it really is a problem.
+// the word of "fair" and "good" stays soft white: violet and electric blue text on the dark card are too hard to read,
+// so those two colors are used only for the bars. "strong" uses cyan text, which is easy to read on dark backgrounds.
 const STRENGTH_DETAILS: Record<
   PasswordStrength,
   { label: string; filled: number; barClass: string; textClass: string }
 > = {
   none: { label: "None yet", filled: 0, barClass: "", textClass: "text-muted" },
-  weak: {
-    label: "Weak",
-    filled: 1,
-    barClass: "bg-danger",
-    textClass: "text-danger",
-  },
-  fair: {
-    label: "Fair",
-    filled: 2,
-    barClass: "bg-primary",
-    textClass: "text-foreground",
-  },
-  good: {
-    label: "Good",
-    filled: 3,
-    barClass: "bg-accent",
-    textClass: "text-accent",
-  },
-  strong: {
-    label: "Strong",
-    filled: 4,
-    barClass: "bg-accent",
-    textClass: "text-accent",
-  },
+  weak: { label: "Weak", filled: 1, barClass: "bg-danger", textClass: "text-danger" },
+  fair: { label: "Fair", filled: 2, barClass: "bg-primary", textClass: "text-foreground" },
+  good: { label: "Good", filled: 3, barClass: "bg-electric", textClass: "text-foreground" },
+  strong: { label: "Strong", filled: 4, barClass: "bg-accent", textClass: "text-accent" },
 };
 
 // the numbers of the four bars of the meter.

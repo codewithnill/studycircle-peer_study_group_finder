@@ -14,9 +14,13 @@ import { buttonStyles } from "@/components/ui/button-styles";
 export function AuthHeader() {
   return (
     <header className="border-b border-line/60">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:h-18 sm:px-6">
+      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:h-18 sm:px-6 lg:px-8">
         {/* the logo also goes home. aria-label names the link, because the picture has its own alt text. */}
-        <Link href="/" aria-label="StudyCircle home" className="flex items-center">
+        <Link
+          href="/"
+          aria-label="StudyCircle home"
+          className="flex items-center"
+        >
           {/* width and height are the size shown on screen (56px tall from 640px), not the file size (design system, part 9).
               eager and high priority, because the logo is the first thing on the screen. */}
           <Image
@@ -30,7 +34,10 @@ export function AuthHeader() {
           />
         </Link>
 
-        <Link href="/" className={buttonStyles({ variant: "ghost", size: "sm" })}>
+        <Link
+          href="/"
+          className={buttonStyles({ variant: "outline", size: "sm" })}
+        >
           {/* the arrow is only a picture, so screen readers skip it. */}
           <span aria-hidden="true">←</span>
           {/* the full words from 640px wide, a short word on phones, so the bar never crowds. */}

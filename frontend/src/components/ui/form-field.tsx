@@ -1,10 +1,10 @@
 // borrows only types from react (nothing runs in the browser from this line):
-// InputHTMLAttributes and SelectHTMLAttributes describe every normal setting of an <input> and a <select>,
-// and ReactNode is the type for "anything react can draw".
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+// InputHTMLAttributes describes every normal setting of an <input>, and ReactNode is "anything react can draw".
+import type { InputHTMLAttributes, ReactNode } from "react";
 
 // note: this file has no "use client" line. it has no hooks, and only client components import it,
 // so it already runs in the browser as part of those forms.
+// it lives in components/ui/ because every form of the site uses it, not only the login and sign up forms.
 
 /**
  * gives the text with a capital first letter.
@@ -16,15 +16,20 @@ export function toSentence(text: string): string {
 }
 
 /**
- * gives the tailwind classes for a text box or a dropdown.
+ * gives the tailwind classes for a text box or a dropdown box.
  * a red border shows only when the field has an error, because red means "something is wrong" (design system).
  */
 export function inputClasses(hasError: boolean): string {
   // the shared look: 44px tall (the same as the md button), rounded, the dark inner box color,
-  // a violet border on hover and while typing. the cyan focus outline comes from globals.css.
+  // a violet border on hover, and a violet border with a soft glow while the box has the focus.
+  // the focus look: one violet border with a soft violet glow (a "ring") around it, in place of the cyan outline.
+  // the cyan outline from globals.css stays on buttons and links. a text box gets ":focus-visible" whenever it is typed in,
+  // so without this it would show the outline and the violet border together.
+  // "outline-hidden" makes the outline see-through instead of removing it, so it still shows in windows high contrast mode.
+  // the "!" at the end makes it win over the global outline rule.
+  // safety for keyboard users: a visible focus sign is required, and the ring keeps it clear on the dark background.
   const base =
-    "h-11 w-full rounded-xl border bg-background/60 px-3.5 text-sm text-foreground placeholder:text-muted/70 transition duration-200 hover:border-primary/60 focus:border-primary";
-
+    "h-11 w-full rounded-xl border bg-background/60 px-3.5 text-sm text-foreground placeholder:text-muted/70 transition duration-200 hover:border-primary/60 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-hidden!";
   // the autofill look. when the browser fills a box by itself (a saved email or password),
   // chrome and edge paint it in their own light color with pale text, which looks like a placeholder.
   // "autofill:" applies a class only to a box the browser filled.
@@ -40,9 +45,16 @@ export function inputClasses(hasError: boolean): string {
  * builds the value of aria-describedby: the ids of the hint and the error text of a field.
  * a screen reader reads those texts right after the field's label, so the student hears the hint and the error.
  */
-export function describedBy(id: string, hasHint: boolean, hasError: boolean): string | undefined {
+export function describedBy(
+  id: string,
+  hasHint: boolean,
+  hasError: boolean,
+): string | undefined {
   // only the parts that exist are listed.
-  const ids = [hasHint ? `${id}-hint` : null, hasError ? `${id}-error` : null].filter(Boolean);
+  const ids = [
+    hasHint ? `${id}-hint` : null,
+    hasError ? `${id}-error` : null,
+  ].filter(Boolean);
   // undefined leaves the attribute out completely when there is nothing to describe.
   return ids.length > 0 ? ids.join(" ") : undefined;
 }
@@ -57,13 +69,20 @@ type FieldLabelProps = {
 /**
  * the visible label of a field. htmlFor links it to the field, so a click on the label puts the cursor in the field,
  * and a screen reader reads the label when the field gets focus.
+ * the label also gets its own id ("<field id>-label"), so the custom dropdown can name its list with it.
  */
 export function FieldLabel({ id, label, optional = false }: FieldLabelProps) {
   return (
-    <label htmlFor={id} className="text-sm font-medium text-foreground">
+    <label
+      id={`${id}-label`}
+      htmlFor={id}
+      className="text-sm font-medium text-foreground"
+    >
       {label}
       {/* a soft "(optional)" tells the student this box may stay empty. */}
-      {optional && <span className="ml-1 font-normal text-muted">(optional)</span>}
+      {optional && (
+        <span className="ml-1 font-normal text-muted">(optional)</span>
+      )}
     </label>
   );
 }
@@ -81,7 +100,12 @@ type FieldMessagesProps = {
  * the hint and the error lines under a field.
  * their ids match describedBy(), so screen readers connect them to the field.
  */
-export function FieldMessages({ id, hint, errors = [], errorExtra }: FieldMessagesProps) {
+export function FieldMessages({
+  id,
+  hint,
+  errors = [],
+  errorExtra,
+}: FieldMessagesProps) {
   return (
     <>
       {hint && (
@@ -90,7 +114,10 @@ export function FieldMessages({ id, hint, errors = [], errorExtra }: FieldMessag
         </p>
       )}
       {errors.length > 0 && (
-        <div id={`${id}-error`} className="flex flex-col gap-0.5 text-xs text-danger">
+        <div
+          id={`${id}-error`}
+          className="flex flex-col gap-0.5 text-xs text-danger"
+        >
           {/* each message on its own line. the message itself is used as the key, because one field never repeats a message. */}
           {errors.map((message) => (
             <p key={message}>{toSentence(message)}</p>
@@ -115,7 +142,7 @@ type FormFieldProps = {
 
 /**
  * one labelled text field with its hint and error lines.
- * every text box on the login and sign up forms uses it, so they all look and behave the same.
+ * every text box of the site uses it, so they all look and behave the same.
  */
 export function FormField({
   id,
@@ -141,47 +168,12 @@ export function FormField({
         aria-describedby={describedBy(id, Boolean(hint), hasError)}
         className={inputClasses(hasError)}
       />
-      <FieldMessages id={id} hint={hint} errors={errors} errorExtra={errorExtra} />
-    </div>
-  );
-}
-
-// the props of a dropdown field: its own settings, plus every normal <select> setting.
-type SelectFieldProps = {
-  id: string;
-  label: string;
-  optional?: boolean;
-  errors?: string[];
-  children: ReactNode;
-} & Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | "className" | "children">;
-
-/**
- * one labelled dropdown with its error lines. the options are passed in as children.
- */
-export function SelectField({
-  id,
-  label,
-  optional = false,
-  errors = [],
-  children,
-  ...selectProps
-}: SelectFieldProps) {
-  // true when the field has at least one error message.
-  const hasError = errors.length > 0;
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <FieldLabel id={id} label={label} optional={optional} />
-      <select
+      <FieldMessages
         id={id}
-        {...selectProps}
-        aria-invalid={hasError || undefined}
-        aria-describedby={describedBy(id, false, hasError)}
-        className={inputClasses(hasError)}
-      >
-        {children}
-      </select>
-      <FieldMessages id={id} errors={errors} />
+        hint={hint}
+        errors={errors}
+        errorExtra={errorExtra}
+      />
     </div>
   );
 }

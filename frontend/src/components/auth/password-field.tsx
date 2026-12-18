@@ -1,12 +1,7 @@
 // borrows the ReactNode type from react, for the extra content (the strength meter and the rules card).
 import type { ReactNode } from "react";
 // borrows the shared label, messages, classes, and aria helper, so the password box matches the other fields.
-import {
-  describedBy,
-  FieldLabel,
-  FieldMessages,
-  inputClasses,
-} from "@/components/auth/form-field";
+import { describedBy, FieldLabel, FieldMessages, inputClasses } from "@/components/ui/form-field";
 
 // note: no "use client" line. this file has no hooks, and only the two client forms import it.
 

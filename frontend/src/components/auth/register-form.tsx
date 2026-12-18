@@ -17,7 +17,9 @@ import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared fields and the password pieces.
-import { FormField, SelectField } from "@/components/auth/form-field";
+import { FormField } from "@/components/ui/form-field";
+// borrows the site-wide custom dropdown and the type of one choice.
+import { Select, type SelectOption } from "@/components/ui/select";
 import { PasswordField } from "@/components/auth/password-field";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 // borrows the limits and the password rules, copied from the backend.
@@ -52,6 +54,20 @@ const FIELD_ORDER = ["name", "email", "password", "department", "academic_year"]
 
 // the id of the strength meter and rules card, so the password box can point to it.
 const RULES_ID = "register-password-rules";
+
+
+// the choices of the department dropdown: every department of the list, then "Other".
+// the saved value and the shown words are the same full name, for example "Computer Science and Engineering (CSE)".
+const DEPARTMENT_OPTIONS: SelectOption[] = [
+  ...DEPARTMENTS.map((department) => ({ value: department, label: department })),
+  { value: OTHER_DEPARTMENT, label: "Other" },
+];
+
+// the choices of the year dropdown: "1" to "6" as text, shown as "Year 1" to "Year 6".
+const YEAR_OPTIONS: SelectOption[] = ACADEMIC_YEARS.map((number) => ({
+  value: String(number),
+  label: `Year ${number}`,
+}));
 
 // the three steps of sending: nothing is running, the account is being created, or the automatic login is running.
 type Phase = "idle" | "creating" | "logging-in";
@@ -349,53 +365,39 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
       </PasswordField>
 
       {/* the two optional dropdowns side by side from 640px wide, one above the other on phones. */}
+            {/* the two optional dropdowns side by side from 640px wide, one above the other on phones. */}
       <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField
+        <Select
           id={FIELD_IDS.department}
           label="Department"
           optional
+          placeholder="Choose"
+          // the first choice takes the department back, because the field is optional.
+          emptyOptionLabel="None"
+          options={DEPARTMENT_OPTIONS}
           value={departmentChoice}
-          onChange={(event) => {
-            setDepartmentChoice(event.target.value);
+          onChange={(value) => {
+            setDepartmentChoice(value);
             clearFieldError("department");
           }}
           // the server's department error shows here only while "Other" is closed. otherwise it shows under the "Other" box.
           errors={isOtherDepartment ? undefined : fieldErrors.department}
-        >
-          {/* the dark option color keeps the open list readable on windows. */}
-          <option value="" className="bg-surface">
-            Choose
-          </option>
-          {DEPARTMENTS.map((department) => (
-            <option key={department} value={department} className="bg-surface">
-              {department}
-            </option>
-          ))}
-          <option value={OTHER_DEPARTMENT} className="bg-surface">
-            Other
-          </option>
-        </SelectField>
+        />
 
-        <SelectField
+        <Select
           id={FIELD_IDS.academic_year}
           label="Year of study"
           optional
+          placeholder="Choose"
+          emptyOptionLabel="None"
+          options={YEAR_OPTIONS}
           value={year}
-          onChange={(event) => {
-            setYear(event.target.value);
+          onChange={(value) => {
+            setYear(value);
             clearFieldError("academic_year");
           }}
           errors={fieldErrors.academic_year}
-        >
-          <option value="" className="bg-surface">
-            Choose
-          </option>
-          {ACADEMIC_YEARS.map((number) => (
-            <option key={number} value={String(number)} className="bg-surface">
-              Year {number}
-            </option>
-          ))}
-        </SelectField>
+        />
       </div>
 
       {/* the text box for a department that is not in the list. it shows right under the dropdowns, full width.

@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared text field and password field.
-import { FormField } from "@/components/auth/form-field";
+import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/auth/password-field";
 // borrows the length limits, so the boxes stop at the server's maximum.
 import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "@/lib/auth-rules";
