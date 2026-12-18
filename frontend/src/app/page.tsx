@@ -62,6 +62,47 @@ const MODES = [
   },
 ];
 
+// the four leader tools in the "For group leaders" section. each one is already built in the backend.
+const LEADER_TOOLS = [
+  "Create a group with a subject, an exam date, and a size limit",
+  "Approve or reject join requests, with a short reason",
+  "Plan study sessions and see who will attend",
+  "Hand over leadership to another member when needed",
+];
+
+// the questions and answers in the FAQ. every answer matches a rule that the backend already checks,
+// so the page promises only what the app really does.
+const FAQS = [
+  {
+    question: "Is StudyCircle free?",
+    answer: "Yes. Creating an account, joining groups, and starting your own group are all free.",
+  },
+  {
+    question: "Who can join a group?",
+    answer:
+      "Any student with an account can send a join request with a short message. The group leader reads it and approves or rejects it. A full group cannot take new members.",
+  },
+  {
+    question: "Will other students see my email?",
+    answer:
+      "No. Other students see only your name, department, year of study, short bio, and subjects. Your email stays private.",
+  },
+  {
+    question: "Can I leave a group?",
+    answer: "Yes, at any time. You can also send a new join request later if you want to come back.",
+  },
+  {
+    question: "What happens if the group leader leaves?",
+    answer:
+      "The member who has been in the group the longest becomes the new leader at once, so the group always has a leader.",
+  },
+  {
+    question: "Can a group meet both online and in person?",
+    answer:
+      "Each group picks one mode: online or in person. An in-person group always shows where it meets, so you know before you join.",
+  },
+];
+
 // the small rounded "chip" look for the facts on the sample card. written once, so every chip matches.
 const CHIP_CLASSES =
   "rounded-full border border-line bg-surface-raised px-3 py-1 text-xs font-medium text-foreground";
@@ -77,7 +118,7 @@ const PHOTO_SIZES = "(min-width: 1152px) 560px, (min-width: 768px) 50vw, 100vw";
  */
 export default function HomePage() {
   return (
-    // the page column: centered, limited in width, with large space between the five sections.
+    // the page column: centered, limited in width, with large space between the seven sections.
     <div className="mx-auto flex max-w-6xl flex-col gap-24 px-4 py-16 sm:px-6 sm:py-24">
       {/* the hero: one column on phones, two columns from 768px wide (md:grid-cols-2). */}
       <section
@@ -336,6 +377,185 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+
+            {/* for group leaders: the second kind of user. the text sits on the left and a sample leader panel on the right,
+          the opposite of the "Why StudyCircle" section above, so the page keeps its zigzag rhythm.
+          one column on phones (the text first), two columns from 768px wide. */}
+      <section
+        aria-labelledby="leaders-title"
+        className="grid items-center gap-12 md:grid-cols-2"
+      >
+        {/* the text column: the label, the title, one line, and the leader tools. */}
+        <div className="flex flex-col gap-5">
+          {/* the small label above the title, in cyan capitals, like the "Why StudyCircle" label. */}
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+            For group leaders
+          </p>
+          <h2
+            id="leaders-title"
+            className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl"
+          >
+            Run your group without the chaos
+          </h2>
+          <p className="max-w-xl text-muted">
+            Start a group for your course, choose who joins, and keep every session in one place.
+          </p>
+
+          {/* the leader tools: a list, because they are separate points of the same kind.
+              the check circles match the benefits in the "Why StudyCircle" section. */}
+          <ul className="flex flex-col gap-3">
+            {LEADER_TOOLS.map((tool) => (
+              <li key={tool} className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent"
+                >
+                  ✓
+                </span>
+                <span className="text-foreground">{tool}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* the sample leader panel: what a leader sees for their group.
+            <figure> with <figcaption> tells screen readers that this is an example, not real data. */}
+        <figure className="relative mx-auto w-full max-w-md">
+          {/* the soft violet and cyan light behind the panel. aria-hidden, because it is only decoration. */}
+          <div
+            aria-hidden="true"
+            className="absolute -inset-4 rounded-3xl bg-linear-to-bl from-primary/30 to-accent/15 blur-2xl"
+          />
+
+          {/* the panel: the same rounded, bordered, glowing card as the sample group card in the hero. */}
+          <div className="relative flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-glow">
+            {/* the top row: the "Example" label and the group name. */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="rounded-full bg-surface-raised px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Example
+              </span>
+              <span className="text-xs font-medium text-muted">Data Structures exam prep</span>
+            </div>
+
+            {/* the pending requests. h3, because the section title above is an h2. */}
+            <div className="flex flex-col gap-3">
+              <h3 className="font-display text-base font-semibold text-foreground">
+                2 pending requests
+              </h3>
+
+              {/* one request: the student's initial, name, department and year, the message, and the two buttons.
+                  the names are made up, and the card is labelled "Example". */}
+              <div className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-sm font-bold text-white"
+                  >
+                    N
+                  </span>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-foreground">Nusrat J.</span>
+                    <span className="text-xs text-muted">CSE · Year 2</span>
+                  </div>
+                </div>
+                <p className="text-sm text-muted">&ldquo;I need help with trees and graphs before the exam.&rdquo;</p>
+                {/* the two "buttons" are only pictures of buttons (<span>, not <button>),
+                    because this panel is an example and pressing them should do nothing. */}
+                <div className="flex gap-2">
+                  <span
+                    className={`${buttonStyles({ variant: "primary", size: "sm" })} cursor-default select-none`}
+                  >
+                    Approve
+                  </span>
+                  <span
+                    className={`${buttonStyles({ variant: "outline", size: "sm" })} cursor-default select-none`}
+                  >
+                    Reject
+                  </span>
+                </div>
+              </div>
+
+              {/* the second request, shown smaller, so the panel does not get too tall. */}
+              <div className="flex items-center gap-3 rounded-xl border border-line bg-background/60 px-4 py-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-raised font-display text-sm font-bold text-foreground"
+                >
+                  T
+                </span>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-foreground">Tanvir A.</span>
+                  <span className="text-xs text-muted">EEE · Year 1</span>
+                </div>
+              </div>
+            </div>
+
+            {/* the next session, inside a small box with a divider, like the facts box on the sample group card. */}
+            <div className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-background/60">
+              <div className="flex flex-col gap-0.5 px-4 py-3">
+                <span className="text-xs text-muted">Next session</span>
+                <span className="font-display text-sm font-semibold text-foreground">Sun, 6:00 PM</span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-4 py-3">
+                <span className="text-xs text-muted">Attending</span>
+                <span className="font-display text-sm font-semibold text-accent">4 members</span>
+              </div>
+            </div>
+          </div>
+
+          <figcaption className="relative mt-4 text-center text-xs text-muted">
+            An example of what a group leader sees.
+          </figcaption>
+        </figure>
+      </section>
+
+      {/* the faq: the questions that stop a new student from signing up, each with a short answer.
+          the list is narrower (max-w-3xl) than the page, because long lines are harder to read. */}
+      <section
+        aria-labelledby="faq-title"
+        className="mx-auto flex w-full max-w-3xl flex-col gap-10"
+      >
+        <div className="flex flex-col items-center gap-3 text-center">
+          <h2
+            id="faq-title"
+            className="font-display text-3xl font-bold tracking-tight text-foreground"
+          >
+            Questions students ask
+          </h2>
+          <p className="max-w-lg text-muted">Quick answers before you sign up.</p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {FAQS.map((faq) => (
+            // <details> is a built-in html box that opens and closes by itself, with no javascript.
+            // it works with the keyboard too: Tab reaches the question, and Enter or Space opens it.
+            // "group" lets the arrow inside turn when the box is open (group-open:).
+            // the card: rounded, bordered, and a violet border while it is open (open:).
+            <details
+              key={faq.question}
+              className="group rounded-2xl border border-line bg-surface/70 transition duration-200 open:border-primary/60 hover:border-primary/40"
+            >
+              {/* <summary> is the clickable question line.
+                  list-none and the [&::-webkit-details-marker]:hidden class remove the browser's own small triangle,
+                  because the custom arrow on the right replaces it. */}
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 font-display text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                {faq.question}
+                {/* the arrow turns upside down (rotate-180) while the box is open.
+                    aria-hidden, because screen readers already say whether the box is open or closed. */}
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-raised text-sm text-muted transition duration-200 group-open:rotate-180 group-open:text-accent"
+                >
+                  ▾
+                </span>
+              </summary>
+              {/* the answer shows only while the box is open. */}
+              <p className="px-5 pb-5 text-sm leading-relaxed text-muted">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
       {/* the final band: a last push for visitors who scrolled down to read before deciding.
