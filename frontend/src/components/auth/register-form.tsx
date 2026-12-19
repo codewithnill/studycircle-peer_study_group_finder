@@ -36,6 +36,8 @@ import {
 } from "@/lib/auth-rules";
 // borrows the department list and the value of the "Other" choice.
 import { DEPARTMENTS, OTHER_DEPARTMENT } from "@/lib/departments";
+// borrows the helper that keeps the "come back to" page on the links and on the move to the login form.
+import { addNextParam } from "@/lib/safe-redirect";
 
 // the id of each box, by the field name the server uses in its "errors" list.
 // "academic_year" is the server's name for the year dropdown.
@@ -81,6 +83,8 @@ type RegisterFormProps = {
   // the email lives in the shared screen, so it stays when the student switches forms.
   email: string;
   onEmailChange: (value: string) => void;
+  // the safe "come back to" page (already checked by the shared screen), or null.
+  next: string | null;
 };
 
 /**
@@ -99,7 +103,7 @@ function focusFirstError(errors: FieldErrors, ids: Record<string, string> = FIEL
  * the optional department (a dropdown with an "Other" text box) and year, and the "Create account" button.
  * the backend sets no cookies on sign up, so after a good sign up this form logs the person in by itself.
  */
-export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormProps) {
+export function RegisterForm({ isActive, email, onEmailChange, next }: RegisterFormProps) {
   // reload() asks GET /auth/me again after the automatic login.
   const { reload } = useAuth();
   // the router moves to /login when the automatic login fails.
@@ -312,7 +316,8 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
       clearPasswords();
       setPhase("idle");
       // "registered=1" holds no personal data. it only tells the login form to show "Account created".
-      router.push("/login?registered=1");
+      // the "come back to" page travels along, so the login that follows still comes back to it.
+      router.push(addNextParam("/login?registered=1", next));
     }
   }
 
@@ -378,7 +383,7 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         errorExtra={
           // after a 409, a link to the login form. the email stays filled in there.
           isEmailTaken ? (
-            <Link href="/login" className="font-semibold text-accent underline">
+            <Link href={addNextParam("/login", next)} className="font-semibold text-accent underline">
               Log in instead
             </Link>
           ) : null
@@ -491,7 +496,8 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
 
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-accent hover:underline">
+        {/* the "come back to" page travels along to the login form. */}
+        <Link href={addNextParam("/login", next)} className="font-semibold text-accent hover:underline">
           Log in
         </Link>
       </p>
