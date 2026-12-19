@@ -1,8 +1,8 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, and the image quality setting were added.
-**Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
-**Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edit.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added.
+**Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
+**Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -24,7 +24,7 @@
 | `axios` | `1.21.1` (exact, no `^`) | The HTTP client. See Step 8. |
 | npm | `12.0.2` | npm 12 blocks install scripts unless they are approved. No frontend package needed one. |
 
-**No package was added in v2 or on 19 December.** The fonts come from `next/font/google`, the icons are SVG drawings in the code, the scroll reveal uses the browser's own Intersection Observer, and the custom dropdown uses React's own `createPortal`.
+**No package was added in v2 or on 19 December.** The fonts come from `next/font/google`, the icons are SVG drawings in the code, the scroll reveal uses the browser's own Intersection Observer, the custom dropdown uses React's own `createPortal`, and the lock between tabs uses the browser's own Web Locks API.
 
 ---
 
@@ -53,7 +53,7 @@ Turbopack is no longer a question in `create-next-app` 16. It is on by default. 
 
 ### Decision 7 — the dev-only pages
 
-The cookie test page is **kept as a dev-only page** (option c). It lives at `src/app/(site)/dev/cookie-test/` and answers with `404` in a production build. Any teammate can run the cookie test again in one minute, for example when the deploy setup changes. v2 adds a second dev-only page, `src/app/(site)/dev/states/`, the same way. Both moved into the `(site)` route group on 19 December 2026 (Decision 14). Their addresses did not change. **Both must be deleted before going live.**
+The cookie test page is **kept as a dev-only page** (option c). It lives at `src/app/(site)/dev/cookie-test/` and answers with `404` in a production build. Any teammate can run the cookie test again in one minute, for example when the deploy setup changes. v2 adds a second dev-only page, `src/app/(site)/dev/states/`, the same way, and a third one, `src/app/(site)/(protected)/dev/protected-test/`, tests the protected pages (Decision 21). Both moved into the `(site)` route group on 19 December 2026 (Decision 14). Their addresses did not change. **All three must be deleted before going live.**
 
 ### Decision 8 — where the frontend notes live
 
@@ -85,9 +85,9 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | Context or hook | Both: `AuthProvider` (a React context) asks the server once, and `useAuth()` reads it anywhere | A hook alone would send one request per component |
 | What is remembered | One status word (`loading`, `logged-in`, `logged-out`, `error`) and the user from `/auth/me` | Separate true/false values could contradict each other |
 | Where it lives | React memory only | Never `localStorage`, never the console |
-| A `401` | Means "logged out", not an error | No cookie, an expired cookie, or a suspended account |
+| A `401` | Means "logged out", not an error | No cookie, an expired session, or a suspended account. Since Decision 20, an expired access cookie is renewed before this code sees the reply, so a `401` here means the refresh failed too. |
 | No reply from the server | Status `error`. The header shows Log in and Sign up, so the site still works. | Pages that need a login can show the error card |
-| StrictMode double-run | One shared request: a second call reuses the running one | Protects the coming token refresh, because two refreshes in a row cancel every session |
+| StrictMode double-run | One shared request: a second call reuses the running one | Protects the token refresh (Decision 20), because two refreshes in a row with the same cookie cancel every session |
 | Tools for the login page | `reload()` (ask again after a login) and `clearUser()` (forget at once on logout) | Used by the login form, the sign up form, and the logout button since 19 December 2026 |
 
 ### Decision 12 — frontend addresses
@@ -96,11 +96,12 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 |---|---|---|
 | `/` | Built | The landing page |
 | `/register` | Built (19 December 2026) | Sign up (the shared auth screen) |
-| `/login` | Built (19 December 2026) | Log in (the shared auth screen) |
+| `/login` | Built (19 December 2026) | Log in (the shared auth screen). `?next=` holds the "come back to" page (Decision 21). |
+| `/dev/protected-test` | Built (19 December 2026), development only | The test page of the protected pages |
 | `/groups` | Planned | Find groups (the search page) |
 | `/dashboard` | Planned | My groups (the home page after login) |
 
-The header and landing page already link to the planned pages. Until each page is built, its link shows the 404 page. The landing page sections are reached with `/#how-it-works`, `/#features`, `/#leaders`, `/#about`, and `/#faq`.
+`/groups` and `/dashboard` need a login, so they go in the `(site)/(protected)` folder when they are built. The header and landing page already link to the planned pages. Until each page is built, its link shows the 404 page. The landing page sections are reached with `/#how-it-works`, `/#features`, `/#leaders`, `/#about`, and `/#faq`.
 
 ### Decision 13 — the scroll reveal
 
@@ -114,6 +115,7 @@ A route group is a folder with round brackets in its name, for example `(site)`.
 |---|---|---|
 | Root layout | `src/app/layout.tsx` | Only what every page shares: the fonts, the `<noscript>` rule, the skip link, and `AuthProvider`. No header, no `<main>`, no footer. |
 | `(site)` group | `src/app/(site)/layout.tsx` | The full header, `<main id="main-content">`, and the full footer. The landing page and the dev pages live here. Later pages (groups, dashboard) go here too. |
+| `(protected)` group (inside `(site)`) | `src/app/(site)/(protected)/layout.tsx` | Nothing of its own: it wraps every page inside it in the `RequireAuth` guard (Decision 21). The `(site)` layout around it still draws the full header and footer. |
 | `(auth)` group | `src/app/(auth)/layout.tsx` | The slim auth header, `<main id="main-content">`, and the shared auth screen. No footer. `/login` and `/register` live here. |
 | 404 page | `src/app/not-found.tsx` | The full header and footer itself, because Next.js shows it inside the root layout only. |
 
@@ -129,7 +131,7 @@ Every frame has its own `<main id="main-content">`, so the skip link works on ev
 | The hidden form | Switched off with `inert`. Its password, its "show password" state, and its messages are cleared the moment it is switched off. The email is shared by both forms and kept. | Tab and screen readers never reach a hidden form, and a typed password never waits in one |
 | The heading | The form on screen has the `h1`, the hidden one an `h2`. After a switch, the focus moves to the new title. | One `h1` per page, and keyboard users know where they are |
 | After a sign up | The backend sets no cookies on register, so the form logs in by itself with the same email and password. If that login fails (for example `429`), it goes to `/login?registered=1`, which shows "Account created. Please log in." | One step less for the student. `registered=1` holds no personal data. |
-| After a login or sign up | `reload()`, then the screen sends the person to `AFTER_AUTH_PATH` (`/` for now) with `router.replace()`. A logged-in person who opens `/login` or `/register` is sent there too. | `/dashboard` does not exist yet. `replace` keeps the Back button from returning to the form. Change the constant in `auth-screen.tsx` when the dashboard is built. |
+| After a login or sign up | `reload()`, then the screen sends the person to the safe `?next=` page, or to `AFTER_AUTH_PATH` (`/` for now) when there is none, with `router.replace()`. A logged-in person who opens `/login` or `/register` is sent there too. | `/dashboard` does not exist yet. `replace` keeps the Back button from returning to the form. Since 19 December 2026 the constant lives in `src/lib/safe-redirect.ts` (Decision 21). Change it there when the dashboard is built. |
 | Errors | `400` field errors under each field (`getFieldErrors()`), `409` under the email with a "Log in instead" link, `401`, `429`, and "no reply" in one red box above the button. | The student sees exactly which box to fix |
 | The logout button | In the header, after the name chip, and at the bottom of the phone menu. It calls `POST /auth/logout`, then `clearUser()`, then goes to `/`. If the server does not answer, it keeps the person logged in and shows "Retry log out". | The cookies may still be there when the server did not answer, so the app must not pretend the person is logged out |
 | Social login (GitHub, LinkedIn, Facebook) | Not built | It needs OAuth on the backend and a schema change, and it is not in the MVP plan |
@@ -163,6 +165,39 @@ Every dropdown of the site uses `src/components/ui/select.tsx`, never the browse
 | A saved email or password | Login keeps `autoComplete="email"` and `"current-password"`. The sign up email uses `autoComplete="off"`. A box the browser fills is restyled to look like a typed value (`autofill:` classes in `inputClasses()`). | Saved logins and password managers still work. Chrome and Edge otherwise paint a light box that looks like a placeholder. |
 | Focus on a text box | One violet border with a soft violet ring. The global cyan outline is made see-through on text boxes only. | A browser always treats a text box as `:focus-visible`, so it would show two borders together |
 | Edge's own password eye | Hidden with `[&::-ms-reveal]:hidden` | The form has its own eye button |
+
+### Decision 20 — the automatic refresh after a `401` (19 December 2026)
+
+The access cookie lives 15 minutes, but the refresh cookie lives 7 days. Before this decision, a student looked logged out after 15 minutes, in the middle of reading a group page. Now an expired access cookie is renewed by itself.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where it lives | One Axios response interceptor in `src/lib/api.ts` | Every request goes through the one client, so no page needs its own refresh code |
+| When it runs | After a `401`, `POST /auth/refresh` once, then the first request is repeated once. The repeat carries the mark `isAuthRetry`, so a second `401` never starts another refresh. | One request can never loop |
+| Routes that never refresh | `/auth/login`, `/auth/register`, `/auth/logout`, `/auth/refresh` (one fixed list, `NO_REFRESH_PATHS`) | A `401` there means a wrong password or a dead session. A refresh of the refresh would loop forever. One list in one file cannot be forgotten by a new page. |
+| Two requests at the same moment | One shared refresh (`refreshPromise`). Every request that gets a `401` while it runs waits for it, then repeats. | A second refresh with the same old cookie looks like a stolen token, and the backend cancels every session |
+| Two browser tabs at the same moment | The refresh runs inside a Web Lock (`navigator.locks`, name `studycircle-auth-refresh`), so tabs refresh one after the other. The second tab then sends the new cookie. Without lock support (an old browser, or a page that is not https or `localhost`), the refresh runs without it. | The same reason. Docs: https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API |
+| What counts as "the session ended" | Only a `401` from the refresh. A `429`, a `5xx`, or no reply keeps the person logged in, and the page shows its error state. | A busy moment or a server restart must not log people out |
+| How the provider learns about it | `api.ts` has one "session ended" slot (`setSessionEndedListener()`). `AuthProvider` fills it. `api.ts` has no React code. | The client stays plain code, and there is exactly one listener |
+| What the provider does | Forgets the person. Only a person who was logged in is moved to `/login?next=<the current page>` (Decision 21), with `router.replace()`, and never from `/login` or `/register`. A visitor stays on the page as "logged out". | A visitor has no cookies, so the first `me` and the refresh both give `401`. Moving visitors would break the landing page. `replace` keeps the Back button from returning to a page that would only fail again. |
+| `304` on `GET /auth/me` | Left alone | It is a check with the server ("has this changed?"). Axios still gets a normal `200` with the saved body, and a `401` is never served from the saved copy. The backend `Cache-Control: no-store` task stays in Part 9. |
+| New request headers | None | The API's CORS allows only `Content-Type` and `Accept`. Any new header would make the browser refuse every request. |
+
+### Decision 21 — the protected pages (19 December 2026)
+
+A student who opens a members-only page while logged out goes to the login, and comes back to that same page after logging in or signing up.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where the check lives | A nested route group, `src/app/(site)/(protected)/`. Its `layout.tsx` wraps every page inside it in `RequireAuth` (`src/components/require-auth.tsx`). | Any page placed in the folder is protected by itself, so no page can forget the check. The brackets keep the word out of the address. |
+| Not Next.js middleware | Middleware (called "proxy" in Next.js 16) is not used | It runs on the frontend server, which has no secret to check the token, and the refresh (Decision 20) happens in the browser. It would send people with an expired access cookie to `/login` for no reason. |
+| What the guard shows | `loading`: the shared `LoadingState`. `logged-out`: `LoadingState` while it moves to `/login?next=...` with `router.replace()`. `logged-in`: the page. `error`: the shared `ErrorState` ("Could not check your login") with "Try again", which calls `reload()`. | The page never shows before the check, and neither does the login form. A server that does not answer is not a reason to log someone out. |
+| The "come back to" address | `?next=` in the address, with the page's path and its `?` part (the `#` part is dropped) | It survives a reload and a new tab |
+| The open redirect check | One helper, `src/lib/safe-redirect.ts`. `readSafeNext()` lets through only a path of this site: it must start with exactly one `/`, have no `\` and no control character, keep the site's own origin when read by the browser's `URL` tool, still start with one `/` after the URL tool cleans `.` and `..` parts, be at most 2048 characters, and not be `/login` or `/register`. Anything else falls back to `AFTER_AUTH_PATH`. | An open redirect is a page that sends people to any address in a link. A crafted link like `/login?next=https://fake-site.com` could send a student to a fake login page right after a real login. Background: https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html |
+| Keeping `next` on the auth screen | `addNextParam()` keeps it on the phone switch, the "Sign up" and "Log in" links under the forms, the "Log in instead" link after a `409`, and the `/login?registered=1` fallback | A new student who signs up instead still comes back to the page |
+| The page after a login | `getAfterAuthPath(next)`: the safe `next` page, or `AFTER_AUTH_PATH` | One rule for every way into the app |
+| The test page | `/dev/protected-test` inside the `(protected)` group, "You are logged in as [name]", `404` in a production build | `/dashboard` does not exist yet, and `/dev/cookie-test` must stay open to logged-out people (it has its own login form) |
+| Real protection | The server | The guard only decides what the browser shows. Every private API route checks the login cookie itself, so skipping the guard gives no data. |
 
 ---
 
@@ -340,14 +375,14 @@ The file **throws an error at once** when `NEXT_PUBLIC_API_URL` is missing. Ther
 
 The variable is written out in full (`process.env.NEXT_PUBLIC_API_URL`). Next.js replaces that exact text when it builds the browser code. A dynamic lookup would find nothing in the browser.
 
-**Not built yet:** an automatic refresh after a `401`. It is the next frontend piece, now that the login page exists (Part 9).
+**Since 19 December 2026** the same file also holds the automatic refresh after a `401` (Decision 20, Step 21).
 
 ### Step 11 — The dev-only cookie test page
 
 | File | Job |
 |---|---|
 | `src/app/(site)/dev/cookie-test/page.tsx` | A server component. It calls `notFound()` when `NODE_ENV` is `production`, otherwise it shows the panel. It also tells search engines not to list the page. |
-| `src/app/(site)/dev/cookie-test/cookie-test-panel.tsx` | A client component (`'use client'`). A login form, five buttons (Who am I, Refresh, Log out, Show document.cookie, Clear results), and a results list, newest first. |
+| `src/app/(site)/dev/cookie-test/cookie-test-panel.tsx` | A client component (`'use client'`). A login form, six buttons (Who am I, Two at once, Refresh, Log out, Show document.cookie, Clear results), and a results list, newest first. Two at once (since 19 December 2026) sends two `GET /auth/me` at the same moment, to test the shared refresh. |
 
 Rules followed in the page:
 
@@ -355,6 +390,8 @@ Rules followed in the page:
 2. The password is typed into an input field. It is never written in the code, and the field is cleared after each login.
 3. Every request runs on a button click, never in `useEffect` (see the StrictMode trap in Part 5).
 4. Nothing is printed to the browser console. Replies are shown on the page. The API never puts tokens in JSON, so the replies are safe to show.
+
+Since the automatic refresh, the Refresh and Log out buttons behave the same as before (both routes are on the no-refresh list), but Who am I renews an expired access cookie by itself.
 
 Address: `http://localhost:3001/dev/cookie-test`.
 
@@ -399,7 +436,7 @@ The scaffold's dark-mode rule and its `font-family: Arial` line were removed fro
 | File | Job |
 |---|---|
 | `src/types/user.ts` | `CurrentUser`: exactly the fields of `GET /auth/me` (`id`, `name`, `department`, `academic_year`, `bio`, `role`, `email`) |
-| `src/components/auth-provider.tsx` | Asks `GET /auth/me` once when the app opens, shares the answer, and gives `reload()` and `clearUser()` |
+| `src/components/auth-provider.tsx` | Asks `GET /auth/me` once when the app opens, shares the answer, and gives `reload()` and `clearUser()`. Since 19 December 2026 it also fills the api client's "session ended" slot (Decision 20). |
 | `src/hooks/use-auth.ts` | `useAuth()` reads the shared answer from any client component |
 
 **Checks that passed:** logged out, the header shows Log in and Sign up. Logged in, it shows the links, the name chip, and Log out. With the backend stopped, it falls back to Log in and Sign up. DevTools showed exactly one `me` request on each reload in development.
@@ -484,6 +521,54 @@ A short fixed list also stops strangers from asking the server to make many diff
 | Phones (375px) | No photo, the switch on top, the form fades in, the menu's Log out closes the menu |
 | Reduce motion | No slide and no fade |
 
+### Step 21 — The automatic refresh (19 December 2026)
+
+| File | Change |
+|---|---|
+| `src/lib/api.ts` | The response interceptor, `NO_REFRESH_PATHS`, the shared `refreshPromise`, the Web Lock, the `isAuthRetry` mark (added to Axios's types with a `declare module 'axios'` block, which adds no browser code), and `setSessionEndedListener()` |
+| `src/components/auth-provider.tsx` | Fills the "session ended" slot. When the session ends, it forgets the person, and moves a person who was logged in to `/login` with `router.replace()` |
+| `src/app/(site)/dev/cookie-test/cookie-test-panel.tsx` | The new Two at once button |
+
+No package was added.
+
+**How to test without a 15-minute wait.** Start the API and the frontend. Open DevTools **in the same tab as the page** (DevTools belongs to one tab only). In **Network**, the record button must be red, **Keep log** ticked, the Filter box empty, and **Fetch/XHR** chosen. Delete cookies in **Application**, then **Cookies**, then `http://localhost:3001` (click a row and press Delete).
+
+| Test | Steps | Expected | Result |
+|---|---|---|---|
+| A. Expired access cookie | Log in, delete `access_token` only, reload the page | `me` `401`, `refresh` `200`, `me` `200` (or `304`). Still logged in, with a new `access_token`. | ✅ |
+| B. Two requests at once | Log in, open `/dev/cookie-test`, delete `access_token`, press Two at once | `me` `401` twice (initiator `cookie-test-panel.tsx`), exactly one `refresh` `200` (initiator `api.ts`), then `me` `200` or `304` twice (initiator `api.ts`). Both results on the page show `200`. | ✅ |
+| C1. Refresh fails, logged in | Log in, open `/dev/cookie-test`, delete both cookies, press Who am I | `me` `401`, `refresh` `401`, then the page moves to `/login` with the logged-out header | ✅ |
+| C2. Refresh fails, visitor | No cookies at all, open `/` | `me` `401`, `refresh` `401`. The landing page stays, with Sign up and Log in (the "logged out" state, not "error"). | ✅ |
+| Lint and build | `npm run lint` and `npm run build` in `frontend/` | No lint output. The same six routes, all `○ (Static)`. | ✅ |
+
+**Safety:** never screenshot the response headers of the `refresh` or `login` rows (the `Set-Cookie` lines hold the tokens), the cookie table with the Value column visible, or the login **Payload** tab.
+
+### Step 22 — The protected pages (19 December 2026)
+
+| File | Job |
+|---|---|
+| `src/lib/safe-redirect.ts` | `AFTER_AUTH_PATH` (moved here from `auth-screen.tsx`), `NEXT_PARAM`, `readSafeNext()` (the open redirect check), `getAfterAuthPath()`, `addNextParam()`, and `currentPathForNext()` |
+| `src/components/require-auth.tsx` | The guard (Decision 21) |
+| `src/app/(site)/(protected)/layout.tsx` | Wraps every protected page in the guard |
+| `src/app/(site)/(protected)/dev/protected-test/page.tsx` and `protected-test-panel.tsx` | The dev-only test page, plain HTML |
+| `src/components/auth/auth-screen.tsx` | Reads `?next=` with `readSafeNext()`, goes there after a login, and keeps it on the phone switch |
+| `src/components/auth/login-form.tsx`, `src/components/auth/register-form.tsx` | Keep `next` on their links and on the `registered=1` fallback |
+| `src/components/auth-provider.tsx` | The "session ended" move adds the current page as `next` |
+
+No package was added. A page that needs a login goes in `src/app/(site)/(protected)/`. For example, `src/app/(site)/(protected)/dashboard/page.tsx` is `/dashboard`.
+
+**Checks that passed.** Use one tab with DevTools open in it. Delete cookies in **Application**, then **Cookies**, then `http://localhost:3001`.
+
+| Test | Steps | Expected | Result |
+|---|---|---|---|
+| Lint and build | `npm run lint` and `npm run build` in `frontend/` | No lint output. Seven routes, all `○ (Static)`, now with `/dev/protected-test`. | ✅ |
+| T1. A logged-out visit | Delete both cookies, open `/dev/protected-test` | A short loading ring, then `/login?next=%2Fdev%2Fprotected-test`. The test page never shows. | ✅ |
+| T2. Back after login | Log in on that screen | `/dev/protected-test` with "You are logged in as" and the name | ✅ |
+| T3. Back after sign up | Log out, open `/dev/protected-test`, click Sign up (the address keeps `?next=`), create an account | `/dev/protected-test` with the new name | ✅ |
+| T4. Open redirect | Logged in, open `/login?next=https://example.com`, `/login?next=//example.com`, and `/login?next=/..//example.com` | All three land on `/`, never on `example.com`. `/login?next=/dev/protected-test` lands on the test page. | ✅ |
+| T5. Server down | Logged in on `/dev/protected-test`, stop the API, reload | The red card "Could not check your login" with Try again, no move to `/login`. After the API starts again, Try again shows the page. | ✅ |
+| T6. Session ended mid-use | Logged in on `/dev/cookie-test`, delete both cookies, press Who am I | `me` `401`, `refresh` `401`, then `/login?next=%2Fdev%2Fcookie-test`. After the login, back on the cookie test page. | ✅ |
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -526,12 +611,18 @@ The red error count in DevTools after the last step is expected. The browser log
 | Trap | What happens | How the project handles it |
 |---|---|---|
 | (a) Cookies are not separated by port | On `localhost`, a cookie from any port is visible to every port. Another local app that sets `access_token` could clash with ours. | Clear site data before a test. Only run one app that uses these cookie names at a time. |
-| (b) React StrictMode runs effects twice in development | A request inside `useEffect` runs twice. Two refreshes in a row fail, because a refresh token works only once. | `AuthProvider` shares one running `/auth/me` request, so the double-run sends only one. Test requests on the dev pages run only on button clicks. The focus move after a form switch compares with the last form, so the double-run never moves the focus on the first load. |
+| (b) React StrictMode runs effects twice in development | A request inside `useEffect` runs twice. Two refreshes in a row fail, because a refresh token works only once. | `AuthProvider` shares one running `/auth/me` request, so the double-run sends only one, and `api.ts` shares one running refresh. Test requests on the dev pages run only on button clicks. The focus move after a form switch compares with the last form, so the double-run never moves the focus on the first load. |
 | (c) The refresh cookie is sent only to `/api/v1/auth` | The browser does not send it to other routes, like `/users/me/profile`. | Correct by design. Only the auth routes need it. |
 | `127.0.0.1` instead of `localhost` | A different origin. CORS refuses it and the cookies are not shared. | Always open `http://localhost:3001`. |
 | Tailwind Preflight | Inputs and buttons lose their borders and become invisible on a dark page. | Inline border styles on the dev pages. Real pages use the shared form pieces. |
 | `.env*` in `frontend/.gitignore` | Hides `.env.example` too. | `!.env.example` right after it (Step 9). |
-| The access cookie lives 15 minutes | `/auth/me` gives `401` after a pause. | Log in again until the automatic refresh is built (Part 9). |
+| The access cookie lives 15 minutes | Every request gives `401` after a pause. | Since 19 December 2026 the shared client refreshes by itself and repeats the request (Decision 20). |
+| A visitor sees two red `401` rows | With no cookies, `me` gives `401`, then the refresh gives `401` too. The frontend can never read the HttpOnly cookies, so it cannot skip the refresh. | Expected. One extra request per page load for a visitor. |
+| A new request header in `api.ts` | The API's CORS allows only `Content-Type` and `Accept`. A new header makes the browser refuse every request. | Never add a request header (Part 10). |
+| An empty Network list during a test | DevTools belongs to one tab only, or the record button is grey. | Open DevTools in the same tab as the page, and check that the record button is red. |
+| A typed address shows the loading ring for 1 to 2 seconds | A typed address loads the whole app again, so it asks `/auth/me` first. In `npm run dev` the page is also built the first time it opens. | Expected. The login screen shows the loading ring on purpose, never a flash of the form. A link click inside the app does not reload it, and a production build is much faster. |
+| A new page that needs a login outside `(protected)` | The guard never runs, so a logged-out person sees an empty page full of `401` errors. | Put every page that needs a login in `src/app/(site)/(protected)/`. |
+| A test page for the refresh still shows `refresh` `200` after "deleting the cookies" | Only `access_token` was deleted, so the session was renewed. | Delete both rows, or use the "Clear all cookies" button above the cookie list. |
 | `GET /auth/me` shows `304` in DevTools | The backend adds an ETag, so the browser reuses its saved copy. Axios still gets the full data. | Harmless. A backend task: private replies should send `Cache-Control: no-store` (Part 9). |
 | A hydration error after changing files | The page HTML is new, but the browser still runs old JavaScript. | Hard reload with `Ctrl + Shift + R`. If it stays, delete `.next` (Part 7) and restart. |
 | The cookie test login does not update the header | The cookie test page does not tell `AuthProvider` about a login. | Reload the page after logging in there. The real login form calls `reload()`. |
@@ -570,12 +661,18 @@ studycircle-peer_study_group_finder/
     │   │   │   └── register/
     │   │   │       └── page.tsx                 (the tab title only)
     │   │   ├── (site)/                          (NEW: the frame with the full header and footer)
+    │   │   │   ├── (protected)/                 (NEW: the pages that need a login)
+    │   │   │   │   ├── layout.tsx               (wraps every page inside it in RequireAuth)
+    │   │   │   │   └── dev/
+    │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
+    │   │   │   │           ├── page.tsx
+    │   │   │   │           └── protected-test-panel.tsx
     │   │   │   ├── layout.tsx
     │   │   │   ├── page.tsx                     (MOVED: the landing page)
     │   │   │   └── dev/                         (MOVED: the dev-only pages)
     │   │   │       ├── cookie-test/
     │   │   │       │   ├── page.tsx
-    │   │   │       │   └── cookie-test-panel.tsx
+    │   │   │       │   └── cookie-test-panel.tsx (CHANGED: the Two at once button)
     │   │   │       └── states/
     │   │   │           ├── page.tsx
     │   │   │           └── states-preview.tsx
@@ -586,15 +683,16 @@ studycircle-peer_study_group_finder/
     │   ├── components/
     │   │   ├── auth/                            (NEW)
     │   │   │   ├── auth-header.tsx
-    │   │   │   ├── auth-screen.tsx
-    │   │   │   ├── login-form.tsx
+    │   │   │   ├── auth-screen.tsx              (CHANGED: the "come back to" page)
+    │   │   │   ├── login-form.tsx               (CHANGED: keeps ?next=)
     │   │   │   ├── password-checklist.tsx
     │   │   │   ├── password-field.tsx
-    │   │   │   └── register-form.tsx
-    │   │   ├── auth-provider.tsx
+    │   │   │   └── register-form.tsx            (CHANGED: keeps ?next=)
+    │   │   ├── auth-provider.tsx                (CHANGED: the "session ended" slot, with ?next=)
     │   │   ├── header-nav.tsx                   (CHANGED: the Log out button)
     │   │   ├── landing-actions.tsx
     │   │   ├── logout-button.tsx                (NEW)
+    │   │   ├── require-auth.tsx                 (NEW: the guard of the protected pages)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -608,10 +706,11 @@ studycircle-peer_study_group_finder/
     │   ├── hooks/
     │   │   └── use-auth.ts
     │   ├── lib/
-    │   │   ├── api.ts                           (the one Axios client)
+    │   │   ├── api.ts                           (the one Axios client, CHANGED: the automatic refresh)
     │   │   ├── api-error.ts                     (CHANGED: getFieldErrors)
     │   │   ├── auth-rules.ts                    (NEW: limits and password rules)
-    │   │   └── departments.ts                   (NEW: the department list)
+    │   │   ├── departments.ts                   (NEW: the department list)
+    │   │   └── safe-redirect.ts                 (NEW: the open redirect check and ?next= helpers)
     │   └── types/
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
@@ -648,6 +747,7 @@ studycircle-peer_study_group_finder/
 | Check that nothing sticks out of the page | browser Console | `document.documentElement.scrollWidth - document.documentElement.clientWidth` (must be `0`) |
 | Open the cookie test | browser | `http://localhost:3001/dev/cookie-test` (API must run on 3000) |
 | Open the states preview | browser | `http://localhost:3001/dev/states` |
+| Open the protected test page | browser | `http://localhost:3001/dev/protected-test` (sends a logged-out person to `/login?next=...`) |
 | Open the login and sign up screen | browser | `http://localhost:3001/login` and `http://localhost:3001/register` |
 
 ---
@@ -658,8 +758,13 @@ studycircle-peer_study_group_finder/
 |---|---|---|
 | The page throws `NEXT_PUBLIC_API_URL is missing` | `frontend/.env.local` is missing, or the app was not restarted after it was made. | Copy it from `.env.example`, then restart `npm run dev`. |
 | A test result says `status no reply` | The API is not running, or the browser blocked the reply because of CORS. | Start the API on port 3000. Check that the page is opened as `http://localhost:3001`, not `127.0.0.1`. Look for a CORS error in the Console. |
-| `/auth/me` gives `401` right after a login | The access cookie expired (15 minutes), or old cookies clash. | Log in again. Clear site data first. |
+| `/auth/me` gives `401` right after a login | Old cookies clash, or the refresh cookie was cancelled. An expired access cookie alone is renewed by itself. | Clear site data, then log in again. |
 | Refresh gives `401` | The refresh token was already used, or the person logged out. | This is the rule working. Log in again. |
+| Network shows two `refresh` rows for one moment | The shared refresh did not work, because a request did not go through the shared client. | Check that every request uses `api` from `src/lib/api.ts`, never a new Axios client. |
+| Logged out in every tab after reloading two tabs together | Two tabs sent the same old refresh cookie. The Web Lock stops this in current browsers on `localhost` or https. | Check that the page is opened as `http://localhost:3001`. Log in again. |
+| After a login, the app goes to `/` instead of the page that was asked for | `?next=` is missing, or `readSafeNext()` refused it (another site, `//`, a backslash, `/login`, or `/register`). | Check the address of the login screen. A safe value looks like `?next=%2Fdev%2Fprotected-test`. |
+| A protected page shows the error card "Could not check your login" | The API did not answer `GET /auth/me`. | Start the API, then press Try again. |
+| A person is sent to `/login` while using the site | The refresh answered `401`: the session ended (7 days passed, a logout in another tab, a cancelled token, or a suspended account). | Correct. Log in again. |
 | `git check-ignore` prints nothing for `node_modules` or `.next` | The folder does not exist yet, and the rule matches folders only. | Add a `/` at the end of the path. |
 | Inputs or buttons are invisible | Tailwind Preflight removed their borders. | Use the shared form pieces, or give them a border. |
 | `F12` turns on airplane mode | A laptop function key. | Use `Ctrl + Shift + I`, `Fn + F12`, or right-click and Inspect. |
@@ -682,24 +787,24 @@ studycircle-peer_study_group_finder/
 
 ## Part 9. Notes for Later
 
-1. **Delete the dev-only pages before going live.** Remove the whole `src/app/(site)/dev/` folder (the cookie test and the states preview).
-2. **Automatic refresh (next).** The login page exists now. Add an Axios response interceptor in `src/lib/api.ts` that calls `/auth/refresh` once after a `401` and repeats the first request. Two requests at the same moment must share one refresh, because a refresh token works only once. The refresh request itself must never loop. If the refresh fails, clear the user and go to `/login`.
-3. **Protected pages (next).** A logged-out person who opens a protected page goes to `/login`, and comes back to that page after the login. `AFTER_AUTH_PATH` in `auth-screen.tsx` is where the "come back" part plugs in.
-4. **The dashboard.** When `/dashboard` is built, change `AFTER_AUTH_PATH` in `auth-screen.tsx` from `/` to `/dashboard`.
+1. **Delete the dev-only pages before going live.** Remove the whole `src/app/(site)/dev/` folder (the cookie test and the states preview) and `src/app/(site)/(protected)/dev/` (the protected test page). Keep the `(protected)/layout.tsx` file.
+2. **Automatic refresh (done, 19 December 2026).** Built in `src/lib/api.ts` (Decision 20, Step 21).
+3. **Protected pages (done, 19 December 2026).** Built with the `(protected)` route group (Decision 21, Step 22).
+4. **The dashboard.** Build `/dashboard` in `src/app/(site)/(protected)/dashboard/`, and change `AFTER_AUTH_PATH` in `src/lib/safe-redirect.ts` from `/` to `/dashboard`. `/groups` goes in the `(protected)` folder too.
 5. **Password reset.** Planned as its own piece: on the backend, email sending, a reset token table (hashed, about 30 minutes), `POST /auth/forgot-password` (always the same answer, so nobody learns which emails exist) and `POST /auth/reset-password` (the same password rules as register, and every refresh token cancelled); on the frontend, a "Forgot password?" link under the login password and two small pages in the `(auth)` group. No link is shown until it works.
 6. **ESLint 9 warning.** npm says `eslint@9.39.5` is no longer supported. It came from the Next.js scaffold. Check again when `eslint-config-next` supports a newer ESLint. The scaffold's dev tools (`eslint`, `typescript`, `@types/...`) also use `^` ranges. Every new package is pinned exactly.
 7. **`X-Powered-By: Express`.** The API's replies show this header, which tells strangers what server is used. A small backend task.
-8. **`Cache-Control: no-store` on private replies.** `GET /auth/me` and other private replies are saved in the browser's cache today (the `304` in Part 5). A small backend task.
+8. **`Cache-Control: no-store` on private replies.** `GET /auth/me` and other private replies are saved in the browser's cache today (the `304` in Part 5). A small backend task. The automatic refresh does not depend on it.
 9. **Root `.gitignore`.** It has the line `.next-env.d.ts` (with a leading dot), which matches nothing. The real file `next-env.d.ts` is already ignored by `frontend/.gitignore`, so nothing leaks. The root line can be fixed or removed in a small chore commit.
 10. **Line endings.** The frontend has no `.gitattributes` file. Consider copying the backend's rule so every teammate gets the same line endings.
 11. **Telemetry.** Next.js collects anonymous usage data. Turn it off with `npx next telemetry disable` if the team prefers.
-12. **Network address.** `npm run dev` also listens on the laptop's Wi-Fi address (for example `192.168.x.x:3001`). Other devices on the same Wi-Fi could open it. The API's CORS still allows only `http://localhost:3001`, so cookies would not work from there.
+12. **Network address.** `npm run dev` also listens on the laptop's Wi-Fi address (for example `192.168.x.x:3001`). Other devices on the same Wi-Fi could open it. The API's CORS still allows only `http://localhost:3001`, so cookies would not work from there. Such a page is also not secure, so the Web Lock between tabs would not run there.
 13. **Cache Components and React Compiler** are off. Turn them on later only on purpose, with a new version of this file.
 14. **The Features card "Group chat and files"** describes features that are not built yet. Before going live, chat and file sharing must work, or the card must change.
 15. **Unused scaffold files.** `public/next.svg`, `public/vercel.svg`, and the other scaffold SVG files are no longer used. They can be removed in a small chore commit.
 16. **Commit message rule.** `git_commit_guide.md` says "no period at the end of the message", but the project instructions say the first line must end with a period. The team should pick one and fix the other document.
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
-18. **Frontend tests.** The password rules in `auth-rules.ts` and the keyboard handling of `select.tsx` are good first candidates for Jest tests, next to the auth hook and the refresh logic.
+18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
 
 ---
 
@@ -709,6 +814,11 @@ studycircle-peer_study_group_finder/
 - `.env.local` is never committed. Only `.env.example`, with public or fake values.
 - `NEXT_PUBLIC_` values are public. Never put a secret in them.
 - All API calls go through `src/lib/api.ts`. Never call the API with a hand-written address in a page.
+- Never make a second Axios client. The shared refresh works only when every request uses `api`.
+- Never add a request header in `src/lib/api.ts` or in a request. The API's CORS allows only `Content-Type` and `Accept`.
+- Never call `POST /auth/refresh` from a page. The shared client refreshes by itself. The cookie test page is the only exception.
+- Every page that needs a login goes in `src/app/(site)/(protected)/`. Never write a login check inside a page.
+- Read `?next=` only through `readSafeNext()` or `getAfterAuthPath()` from `src/lib/safe-redirect.ts`. Never move to a raw `next` value.
 - Never read, store, or log a token in the frontend. Tokens live only in HttpOnly cookies. No `localStorage`, no JSON, no console, no screenshot.
 - Never store, log, or put a password in the address. It lives only in the form's React memory and is cleared after use and when its form is switched off.
 - Read "who is logged in" only with `useAuth()`. Never call `/auth/me` again in a page.
@@ -731,3 +841,4 @@ studycircle-peer_study_group_finder/
 | v1 | 21 November 2026 | First version. Scaffold with `create-next-app` 16.4.6 and the chosen flags, port 3001, Axios 1.21.1 with `withCredentials`, the env files and the `.env.example` fix, the dev-only cookie test page, and the cookie test results (all five checks passed). |
 | v2 | 18 December 2026 | The app layout (header, footer, skip link, theme, fonts), the shared loading, empty, and error states with the error message helper, "who is logged in" (`AuthProvider` and `useAuth()`, one shared request), the landing page with its nine sections and the scroll reveal, the dev-only states preview, Decisions 9 to 13, new traps and troubleshooting rows, and the link to the new design system file. Removed the old progress tracker references from the header, Decision 7, and Part 9. No package added. |
 | v2 (edit) | 19 December 2026 | The login and sign up screen at `/login` and `/register` (Decisions 15 to 17, Step 17), the logout button, the route groups `(site)` and `(auth)` with the 404 page (Decision 14, Step 16), the shared form pieces and the custom dropdown (Decisions 18 and 19, Step 18), `images.qualities` in `next.config.ts` (Step 19), the checks (Step 20), new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |
+| v2 (edit) | 19 December 2026 | The automatic refresh after a `401` (Decision 20, Step 21): one shared refresh, a Web Lock between tabs, the no-refresh list, only a `401` from the refresh ends the session, and the "session ended" slot in `AuthProvider`. The protected pages (Decision 21, Step 22): the `(protected)` route group with the `RequireAuth` guard, the "come back to" page in `?next=` with the open redirect check in `src/lib/safe-redirect.ts` (where `AFTER_AUTH_PATH` now lives), and the dev-only `/dev/protected-test` page. The cookie test page got the Two at once button. The browser tests of both parts, new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |
