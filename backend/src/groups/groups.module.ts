@@ -2,6 +2,8 @@
 import { Module } from '@nestjs/common';
 // import: the notifications module. it shares the notification service, so a new leader can be told the news.
 import { NotificationsModule } from '../notifications/notifications.module';
+// import: the chat module. it shares the chat rooms service, so a removed member loses the live chat at once.
+import { ChatModule } from '../chat/chat.module';
 // import: the controller with the group routes (create, search, view, edit).
 import { GroupsController } from './groups.controller';
 // import: the service that creates, reads, edits, and searches groups.
@@ -27,7 +29,7 @@ import { MyGroupsService } from './my-groups.service';
 // "@Module()" tells nestjs that this class is a module.
 @Module({
   // "imports" brings in other modules whose exported services this module needs.
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, ChatModule],
   // controllers hold routes. nestjs reads their decorators and connects the addresses.
   controllers: [GroupsController, GroupMembersController, MyGroupsController],
   // providers are the classes that nestjs creates inside this module.

@@ -18,6 +18,8 @@ import {
 } from '../generated/prisma/client';
 // import: the shared retry helper. it runs a transaction at the serializable level and tries again after a collision.
 import { runSerializable } from '../common/database/run-serializable';
+// import: the chat rooms service. after a removal or a leave, it pulls the person's open chat connections out of the group.
+import { ChatRoomsService } from '../chat/chat-rooms.service';
 // import: prismaservice is the one shared database connection. nestjs hands it in.
 import { PrismaService } from '../prisma/prisma.service';
 // import: the handover body. the validation pipe has already checked it when it arrives here.
@@ -111,10 +113,11 @@ function toMemberView(row: MemberViewRow): MemberView {
 // the group members service. it owns the member list, leaving, removing a member, and handing over leadership.
 // every rule lives here, and the controller stays thin. the leadership rules themselves live in the leadership service.
 export class GroupMembersService {
-  // the constructor receives the database connection and the leadership service from nestjs.
+  // the constructor receives the database connection, the leadership service, and the chat rooms service from nestjs.
   constructor(
     private readonly prisma: PrismaService,
     private readonly leadership: LeadershipService,
+    private readonly chatRooms: ChatRoomsService,
   ) {}
 
   // gives the active members of a group, the leader first, then the oldest member first.
@@ -187,6 +190,10 @@ export class GroupMembersService {
       return this.leadership.promoteNextLeader(tx, group, userId);
     });
 
+    // the leave is saved, so the person's open chat connections leave the group room now.
+    // this runs after the transaction, so a rolled-back leave never touches the chat.
+    this.chatRooms.removeLeaverFromGroup(userId, groupId);
+
     return {
       groupId,
       myStatus: GroupMemberStatus.left,
@@ -219,7 +226,7 @@ export class GroupMembersService {
 
       // the row becomes "removed", with the time and the leader who did it (fixed values file, A6).
       // safety: every access check reads "status = active", so from this moment the person can no longer
-      // read the member list, act in the group, or (later) use chat, posts, and files.
+      // read the member list, act in the group, or use chat, posts, and files.
       await tx.groupMember.update({
         where: { id: target.id },
         data: {
@@ -230,6 +237,11 @@ export class GroupMembersService {
         },
       });
     });
+
+    // safety: the removal is saved, so every open chat connection of the person leaves the group room now,
+    // and gets the "removed_from_group" event. without this, an open browser tab would keep receiving messages.
+    // this runs after the transaction, so a rolled-back removal never touches the chat.
+    this.chatRooms.removeUserFromGroup(targetUserId, groupId);
 
     return { groupId, userId: targetUserId, status: GroupMemberStatus.removed };
   }
