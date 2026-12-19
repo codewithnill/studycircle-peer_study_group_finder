@@ -19,10 +19,12 @@ import { LoadingState } from "@/components/ui/loading-state";
 // borrows the two forms.
 import { LoginForm } from "@/components/auth/login-form";
 import { RegisterForm } from "@/components/auth/register-form";
+// borrows the "come back to" helpers: the safety check, the page to open after a login, and the helper
+// that keeps "?next=..." on the links between the two forms.
+import { addNextParam, getAfterAuthPath, NEXT_PARAM, readSafeNext } from "@/lib/safe-redirect";
 
-// the address a person goes to after a login or a sign up, and when a logged-in person opens /login or /register.
-// /dashboard does not exist yet, so this is the home page for now. change it here when the dashboard is built.
-const AFTER_AUTH_PATH = "/";
+// note: the address a person goes to when there is no "come back to" page (AFTER_AUTH_PATH)
+// lives in src/lib/safe-redirect.ts, next to the safety check.
 
 // the two forms of this screen.
 type AuthMode = "login" | "register";
@@ -84,6 +86,9 @@ export function AuthScreen() {
   const searchParams = useSearchParams();
   const showRegisteredNotice =
     mode === "login" && searchParams.get("registered") === "1";
+  // the "come back to" page from "?next=...", already checked. null when it is missing or not safe.
+  // safety: the raw value is never used. readSafeNext() lets only paths of this site through (no open redirect).
+  const safeNext = readSafeNext(searchParams.get(NEXT_PARAM));
 
   const router = useRouter();
   // the shared login state.
@@ -105,12 +110,13 @@ export function AuthScreen() {
 
   // sends a logged-in person away from this screen: after a login, after a sign up,
   // or when a logged-in person opens /login or /register.
+  // the person goes back to the safe "come back to" page, or to AFTER_AUTH_PATH when there is none.
   // replace() is used instead of push(), so the Back button does not return to the form.
   useEffect(() => {
     if (status === "logged-in") {
-      router.replace(AFTER_AUTH_PATH);
+      router.replace(getAfterAuthPath(safeNext));
     }
-  }, [status, router]);
+  }, [status, router, safeNext]);
 
   // measures the form on screen and follows its height while it changes (for example when an error line appears).
   // a ResizeObserver is a browser tool that calls a function every time an element changes size.
@@ -206,7 +212,8 @@ export function AuthScreen() {
                   return (
                     <Link
                       key={switchMode}
-                      href={SWITCH_LABELS[switchMode].href}
+                      // the "come back to" page travels along, so a switch to the other form keeps it.
+                      href={addNextParam(SWITCH_LABELS[switchMode].href, safeNext)}
                       aria-current={isCurrent ? "page" : undefined}
                       className={`rounded-lg px-3 py-2 text-center text-sm font-semibold transition ${
                         isCurrent
@@ -267,12 +274,14 @@ export function AuthScreen() {
                             email={email}
                             onEmailChange={setEmail}
                             showRegisteredNotice={showRegisteredNotice}
+                            next={safeNext}
                           />
                         ) : (
                           <RegisterForm
                             isActive={isActive}
                             email={email}
                             onEmailChange={setEmail}
+                            next={safeNext}
                           />
                         )}
                       </div>

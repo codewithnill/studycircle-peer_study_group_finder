@@ -1,0 +1,59 @@
+// imports: "Injectable" marks a class so nestjs can create it and hand it to other classes.
+// "Logger" writes messages to the server log (the terminal). the client never sees them.
+import { Injectable, Logger } from '@nestjs/common';
+// import type: the socket.io namespace (the "/chat" channel). only the type is needed here.
+import type { Namespace } from 'socket.io';
+// import: the event names and the room name helpers.
+import { CHAT_EVENTS, groupRoom, userRoom } from './chat.constants';
+
+// @Injectable() tells nestjs that this class can be created by nestjs and given to other classes (dependency injection).
+@Injectable()
+// the chat rooms service. it is the one door that other modules use to change who receives a group's live messages.
+// the groups module calls it after a member is removed or leaves, so an open connection loses access at once.
+// it lives in the chat module and is exported, so the groups module imports the chat module and not the other way round.
+// that keeps the two modules free of a circular import.
+export class ChatRoomsService {
+  // a logger named after this class, so log lines show where they came from.
+  private readonly logger = new Logger(ChatRoomsService.name);
+  // the "/chat" namespace. the gateway hands it over when it starts. it stays null in unit tests that build no gateway.
+  private namespace: Namespace | null = null;
+
+  // the gateway calls this once, right after the socket.io server starts.
+  attach(namespace: Namespace): void {
+    this.namespace = namespace;
+  }
+
+  // the leader removed a person: every open connection of that person leaves the group room at once,
+  // and gets the "removed_from_group" event, so the frontend can close the chat and show a short note.
+  // safety: from this moment the person receives no more messages of the group, even with a tab still open.
+  // the per-message database check stays as a second safety net for sending.
+  removeUserFromGroup(userId: number, groupId: number): void {
+    this.endGroupAccess(userId, groupId, true);
+  }
+
+  // a person left a group by themselves: every open connection of that person leaves the group room.
+  // no event is sent, because the person pressed "leave" themselves and the frontend already knows.
+  removeLeaverFromGroup(userId: number, groupId: number): void {
+    this.endGroupAccess(userId, groupId, false);
+  }
+
+  // pulls every connection of one person out of one group room, and tells them when asked to.
+  // the member change has already been saved when this runs, so a problem here must never undo it or break the reply.
+  private endGroupAccess(userId: number, groupId: number, notify: boolean): void {
+    // no gateway (for example in a unit test of another service) means there are no live connections to change.
+    if (!this.namespace) {
+      return;
+    }
+    try {
+      // tell the person first, while their connections can still be found by their private room.
+      if (notify) {
+        this.namespace.to(userRoom(userId)).emit(CHAT_EVENTS.removedFromGroup, { group_id: groupId });
+      }
+      // "in(user room).socketsLeave(group room)" makes every connection in the person's private room leave the group room.
+      this.namespace.in(userRoom(userId)).socketsLeave(groupRoom(groupId));
+    } catch (error) {
+      // only logged. the member row is already "removed" or "left", so every later chat event is refused anyway.
+      this.logger.error('could not update the chat rooms', error instanceof Error ? error.stack : String(error));
+    }
+  }
+}

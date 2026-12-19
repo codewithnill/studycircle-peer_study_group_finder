@@ -16,10 +16,11 @@ import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } fro
 import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
-// borrows the shared fields and the password pieces.
+// borrows the shared text field.
 import { FormField } from "@/components/ui/form-field";
 // borrows the site-wide custom dropdown and the type of one choice.
 import { Select, type SelectOption } from "@/components/ui/select";
+// borrows the password pieces.
 import { PasswordField } from "@/components/auth/password-field";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 // borrows the limits and the password rules, copied from the backend.
@@ -35,13 +36,17 @@ import {
 } from "@/lib/auth-rules";
 // borrows the department list and the value of the "Other" choice.
 import { DEPARTMENTS, OTHER_DEPARTMENT } from "@/lib/departments";
+// borrows the helper that keeps the "come back to" page on the links and on the move to the login form.
+import { addNextParam } from "@/lib/safe-redirect";
 
 // the id of each box, by the field name the server uses in its "errors" list.
 // "academic_year" is the server's name for the year dropdown.
+// "confirm_password" exists only in this form. the server never gets it, so it never sends an error for it.
 const FIELD_IDS: Record<string, string> = {
   name: "register-name",
   email: "register-email",
   password: "register-password",
+  confirm_password: "register-password-confirm",
   department: "register-department",
   academic_year: "register-year",
 };
@@ -50,11 +55,10 @@ const FIELD_IDS: Record<string, string> = {
 const OTHER_DEPARTMENT_ID = "register-department-other";
 
 // the order of the fields on the screen, so the cursor jumps to the first field with a problem.
-const FIELD_ORDER = ["name", "email", "password", "department", "academic_year"];
+const FIELD_ORDER = ["name", "email", "password", "confirm_password", "department", "academic_year"];
 
 // the id of the strength meter and rules card, so the password box can point to it.
 const RULES_ID = "register-password-rules";
-
 
 // the choices of the department dropdown: every department of the list, then "Other".
 // the saved value and the shown words are the same full name, for example "Computer Science and Engineering (CSE)".
@@ -79,6 +83,8 @@ type RegisterFormProps = {
   // the email lives in the shared screen, so it stays when the student switches forms.
   email: string;
   onEmailChange: (value: string) => void;
+  // the safe "come back to" page (already checked by the shared screen), or null.
+  next: string | null;
 };
 
 /**
@@ -93,20 +99,25 @@ function focusFirstError(errors: FieldErrors, ids: Record<string, string> = FIEL
 }
 
 /**
- * the sign up form: name, email, password (with the strength meter and the rules card),
+ * the sign up form: name, email, password (with the strength meter and the rules card), the confirm password box,
  * the optional department (a dropdown with an "Other" text box) and year, and the "Create account" button.
  * the backend sets no cookies on sign up, so after a good sign up this form logs the person in by itself.
  */
-export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormProps) {
+export function RegisterForm({ isActive, email, onEmailChange, next }: RegisterFormProps) {
   // reload() asks GET /auth/me again after the automatic login.
   const { reload } = useAuth();
   // the router moves to /login when the automatic login fails.
   const router = useRouter();
 
-  // each value of the form. the year is kept as text ("" or "1" to "6"), because a <select> always gives text.
+  // each value of the form. the year is kept as text ("" or "1" to "6"), because a dropdown always gives text.
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  // the second password box. it is compared with the first one in the browser and never sent to the server.
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+  // true after the cursor left the confirm box once, so "do not match" never shows while the student is still typing.
+  const [isConfirmTouched, setIsConfirmTouched] = useState(false);
   // the department dropdown: "" (nothing chosen), a department name from the list, or OTHER_DEPARTMENT.
   const [departmentChoice, setDepartmentChoice] = useState("");
   // the text typed into the "Other" box.
@@ -116,24 +127,27 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
   const [formError, setFormError] = useState<string | null>(null);
   // true after a 409, so the "Log in instead" link shows under the email.
   const [isEmailTaken, setIsEmailTaken] = useState(false);
-  // true after "Create account" was pressed with a password rule still missing.
-  const [showMissingRules, setShowMissingRules] = useState(false);
+  // true after "Create account" was pressed once. missing password rules and an empty confirm box show their errors from then on.
+  const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
 
   // remembers whether the form was on screen during the last draw.
   const [wasActive, setWasActive] = useState(isActive);
-  // when the form is switched off, the password and the old messages are cleared at once, during this draw.
-  // the name, department, and year stay, so a student who switches by mistake loses nothing but the password.
+  // when the form is switched off, both passwords and the old messages are cleared at once, during this draw.
+  // the name, department, and year stay, so a student who switches by mistake loses nothing but the passwords.
   // safety: a typed password must not wait inside a hidden form.
   if (wasActive !== isActive) {
     setWasActive(isActive);
     if (!isActive) {
       setPassword("");
       setIsPasswordVisible(false);
+      setConfirmPassword("");
+      setIsConfirmVisible(false);
+      setIsConfirmTouched(false);
       setFieldErrors({});
       setFormError(null);
       setIsEmailTaken(false);
-      setShowMissingRules(false);
+      setHasTriedSubmit(false);
     }
   }
 
@@ -160,15 +174,29 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
   if (!checks.allowedCharacters) {
     passwordMessages.push(PASSWORD_ALLOWED_CHARACTERS_MESSAGE);
   }
-  if (showMissingRules && password === "") {
+  if (hasTriedSubmit && password === "") {
     passwordMessages.push("Enter a password");
-  } else if (showMissingRules && checks.allowedCharacters && !isPasswordAccepted(password)) {
+  } else if (hasTriedSubmit && checks.allowedCharacters && !isPasswordAccepted(password)) {
     passwordMessages.push("Your password does not meet every rule yet");
   }
   for (const message of fieldErrors.password ?? []) {
     // the server's allowed-characters message is the same sentence as message 1, so it is not shown twice.
     const isDuplicate = passwordMessages.some((shown) => shown.toLowerCase() === message.toLowerCase());
     if (!isDuplicate) passwordMessages.push(message);
+  }
+
+  // true when the confirm box is filled and is exactly the same as the password.
+  // the comparison is exact on purpose: spaces count, and capital letters count, the same as on the server.
+  const passwordsMatch = confirmPassword !== "" && confirmPassword === password;
+
+  // the messages under the confirm box:
+  // an empty box after "Create account" was pressed, or a different password after the student left the box (or pressed send).
+  // the check runs on every draw, so changing the first password later is noticed at once.
+  const confirmMessages: string[] = [];
+  if (hasTriedSubmit && confirmPassword === "") {
+    confirmMessages.push("Confirm your password");
+  } else if ((isConfirmTouched || hasTriedSubmit) && confirmPassword !== "" && !passwordsMatch) {
+    confirmMessages.push("Passwords do not match");
   }
 
   // removes the error of one field, as soon as the student changes that field.
@@ -179,6 +207,13 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
       delete next[field];
       return next;
     });
+  }
+
+  // forgets both passwords at once. it runs after the requests, whatever happened.
+  function clearPasswords() {
+    setPassword("");
+    setConfirmPassword("");
+    setIsConfirmTouched(false);
   }
 
   /**
@@ -200,8 +235,6 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
       const serverErrors = getFieldErrors(error);
       if (Object.keys(serverErrors).length > 0) {
         setFieldErrors(serverErrors);
-        // a password problem from the server also turns the missing rules red.
-        if (serverErrors.password) setShowMissingRules(true);
         focusFirstError(serverErrors, fieldIds);
         return;
       }
@@ -222,25 +255,35 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
 
     setFormError(null);
     setIsEmailTaken(false);
+    // from now on, missing rules and an empty or different confirm box show their errors.
+    setHasTriedSubmit(true);
 
     // quick checks in the browser, so a clear mistake gets a message without a request.
     const errors: FieldErrors = {};
     if (name.trim() === "") errors.name = ["Enter your full name"];
     if (email.trim() === "") errors.email = ["Enter your email"];
-
-    // the password must pass the same rules as on the server. a missing rule turns red in the card.
-    const isPasswordOk = isPasswordAccepted(password);
-    setShowMissingRules(!isPasswordOk);
     setFieldErrors(errors);
 
+    // the password must pass the same rules as on the server, and the confirm box must be the same password.
+    const isPasswordOk = isPasswordAccepted(password);
+    const isConfirmOk = confirmPassword !== "" && confirmPassword === password;
+
     // stops here when anything is wrong, and puts the cursor in the first field with a problem.
-    // the password counts as a problem too, even though its messages are built above from the live checks.
-    if (Object.keys(errors).length > 0 || !isPasswordOk) {
-      focusFirstError(isPasswordOk ? errors : { ...errors, password: ["missing rule"] }, fieldIds);
+    // the two password boxes count as problems too, even though their messages are built above from the live checks.
+    if (Object.keys(errors).length > 0 || !isPasswordOk || !isConfirmOk) {
+      focusFirstError(
+        {
+          ...errors,
+          ...(isPasswordOk ? {} : { password: ["missing rule"] }),
+          ...(isConfirmOk ? {} : { confirm_password: ["no match"] }),
+        },
+        fieldIds,
+      );
       return;
     }
 
-    // step 1: create the account.
+    // step 1: create the account. the confirm box is never sent: the server has no such field,
+    // and it refuses every field it does not know with a 400.
     setPhase("creating");
     try {
       await api.post("/auth/register", {
@@ -263,17 +306,18 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
     setPhase("logging-in");
     try {
       await api.post("/auth/login", { email, password });
-      // the password is not needed any more, so it is forgotten at once.
-      setPassword("");
+      // both passwords are not needed any more, so they are forgotten at once.
+      clearPasswords();
       // asks "who is logged in" again. the shared screen sees "logged-in" and moves the person on.
       await reload();
     } catch {
       // the account was created, but the login did not work (for example a 429).
       // the email stays in the shared screen, so the login form shows it already filled in.
-      setPassword("");
+      clearPasswords();
       setPhase("idle");
       // "registered=1" holds no personal data. it only tells the login form to show "Account created".
-      router.push("/login?registered=1");
+      // the "come back to" page travels along, so the login that follows still comes back to it.
+      router.push(addNextParam("/login?registered=1", next));
     }
   }
 
@@ -339,7 +383,7 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         errorExtra={
           // after a 409, a link to the login form. the email stays filled in there.
           isEmailTaken ? (
-            <Link href="/login" className="font-semibold text-accent underline">
+            <Link href={addNextParam("/login", next)} className="font-semibold text-accent underline">
               Log in instead
             </Link>
           ) : null
@@ -361,11 +405,39 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
         onVisibleChange={setIsPasswordVisible}
         childrenId={RULES_ID}
       >
-        <PasswordChecklist id={RULES_ID} password={password} showMissing={showMissingRules} />
+        <PasswordChecklist id={RULES_ID} password={password} showMissing={hasTriedSubmit} />
+      </PasswordField>
+
+      {/* the confirm box. it catches a typo in the password, which matters a lot here:
+          there is no password reset yet, so a wrong password at sign up would lock the student out for good. */}
+      <PasswordField
+        id={FIELD_IDS.confirm_password}
+        label="Confirm password"
+        // "new-password" lets a password manager offer its suggested password for this box too.
+        autoComplete="new-password"
+        maxLength={PASSWORD_MAX_LENGTH}
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        // the "do not match" line may show from the first time the student leaves the box.
+        onBlur={() => setIsConfirmTouched(true)}
+        errors={confirmMessages}
+        isVisible={isConfirmVisible}
+        onVisibleChange={setIsConfirmVisible}
+      >
+        {/* the cyan "match" line. it is a picture of the state, so screen readers skip it,
+            and the hidden line below tells them the same thing politely. */}
+        {passwordsMatch && (
+          <p aria-hidden="true" className="text-xs font-medium text-accent">
+            ✓ Passwords match
+          </p>
+        )}
+        {/* a live region must stay on the page to be read out, so this hidden line is always there and only its words change. */}
+        <span aria-live="polite" className="sr-only">
+          {passwordsMatch ? "Passwords match" : ""}
+        </span>
       </PasswordField>
 
       {/* the two optional dropdowns side by side from 640px wide, one above the other on phones. */}
-            {/* the two optional dropdowns side by side from 640px wide, one above the other on phones. */}
       <div className="grid gap-5 sm:grid-cols-2">
         <Select
           id={FIELD_IDS.department}
@@ -424,7 +496,8 @@ export function RegisterForm({ isActive, email, onEmailChange }: RegisterFormPro
 
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-accent hover:underline">
+        {/* the "come back to" page travels along to the login form. */}
+        <Link href={addNextParam("/login", next)} className="font-semibold text-accent hover:underline">
           Log in
         </Link>
       </p>

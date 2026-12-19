@@ -20,6 +20,8 @@ import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/auth/password-field";
 // borrows the length limits, so the boxes stop at the server's maximum.
 import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "@/lib/auth-rules";
+// borrows the helper that keeps the "come back to" page on the link to the sign up form.
+import { addNextParam } from "@/lib/safe-redirect";
 
 // the id of each box, by the field name the server uses. the ids start with "login-",
 // because the sign up form sits on the same screen and must never use the same id.
@@ -40,6 +42,8 @@ type LoginFormProps = {
   onEmailChange: (value: string) => void;
   // true after an account was created but the automatic login did not work.
   showRegisteredNotice: boolean;
+  // the safe "come back to" page (already checked by the shared screen), or null.
+  next: string | null;
 };
 
 /**
@@ -57,7 +61,7 @@ function focusFirstError(errors: FieldErrors) {
  * the login form: email, password, and the "Log in" button.
  * after a good login it asks "who is logged in" again, and the shared screen then moves the person on.
  */
-export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice }: LoginFormProps) {
+export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice, next }: LoginFormProps) {
   // reload() asks GET /auth/me again, so the header and every page learn about the login.
   const { reload } = useAuth();
   // useState remembers each value of the form between draws.
@@ -227,7 +231,8 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
 
       <p className="text-center text-sm text-muted">
         No account yet?{" "}
-        <Link href="/register" className="font-semibold text-accent hover:underline">
+        {/* the "come back to" page travels along, so a student who signs up instead still comes back to it. */}
+        <Link href={addNextParam("/register", next)} className="font-semibold text-accent hover:underline">
           Sign up
         </Link>
       </p>

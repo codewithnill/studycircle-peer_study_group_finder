@@ -64,7 +64,7 @@ function describeError(error: unknown): { status: string; body: string } {
   return { status: 'error', body: 'unexpected error in the test page.' };
 }
 
-// the cookie test panel: a login form, four test buttons, and a list of results.
+// the cookie test panel: a login form, the test buttons, and a list of results.
 // it uses plain html with a few inline styles only (no tailwind), as the ui workflow rule asks.
 export function CookieTestPanel() {
   // the email typed into the form.
@@ -111,6 +111,37 @@ export function CookieTestPanel() {
       addResult({ label, ...describeError(error) });
     } finally {
       // unlock the buttons, whether the request worked or not.
+      setBusy(false);
+    }
+  }
+
+  // sends two GET /auth/me requests at the very same moment and records both replies.
+  // this is the test for the shared refresh: after the access cookie is deleted, both requests get a 401,
+  // and the network tab must show exactly one POST /auth/refresh, followed by two repeated GET /auth/me.
+  async function runTwoAtOnce() {
+    // lock the buttons while both requests run.
+    setBusy(true);
+    try {
+      // Promise.allSettled starts both requests at once and waits until both have ended,
+      // whether each one worked or failed. a plain Promise.all would stop at the first failure.
+      const outcomes = await Promise.allSettled([api.get('/auth/me'), api.get('/auth/me')]);
+      // record each outcome in the results list, in order (1 of 2, then 2 of 2).
+      outcomes.forEach((outcome, index) => {
+        const label = `GET /auth/me (${index + 1} of 2, at once)`;
+        if (outcome.status === 'fulfilled') {
+          // safety: the reply holds only the person's own data, never a token, so it is safe to show.
+          addResult({
+            label,
+            status: String(outcome.value.status),
+            body: JSON.stringify(outcome.value.data, null, 2),
+          });
+        } else {
+          // "reason" is the error of a failed request. it goes through the same helper as every other error.
+          addResult({ label, ...describeError(outcome.reason) });
+        }
+      });
+    } finally {
+      // unlock the buttons, whatever happened.
       setBusy(false);
     }
   }
@@ -198,6 +229,11 @@ export function CookieTestPanel() {
           {/* who is logged in now? the access cookie (path /) goes with this request. */}
           <button type="button" disabled={busy} style={buttonStyle} onClick={() => runRequest('GET /auth/me', () => api.get('/auth/me'))}>
             Who am I (GET /auth/me)
+          </button>
+
+          {/* two "who am i" requests at the same moment. used to check that two 401s share one refresh. */}
+          <button type="button" disabled={busy} style={buttonStyle} onClick={runTwoAtOnce}>
+            Two at once (2x GET /auth/me)
           </button>
 
           {/* get two new cookies. the refresh cookie has path /api/v1/auth,

@@ -106,6 +106,29 @@ export class TokenService {
     return { userId, role };
   }
 
+  // checks an access token like verifyAccessToken(), and also gives the moment when the token stops working.
+  // the chat gateway needs that moment: a live connection stays open for a long time, so it must close itself
+  // when the 15-minute token runs out (the http routes do not need this, because each request is checked on its own).
+  // returns null in every case where verifyAccessToken() returns null, and when the expiry time is missing.
+  async verifyAccessTokenWithExpiry(token: string): Promise<(VerifiedAccessToken & { expiresAt: Date }) | null> {
+    // the full check first: signature, method, expiry, user id, and role.
+    const verified = await this.verifyAccessToken(token);
+    if (!verified) {
+      return null;
+    }
+
+    // the token has already passed the full check above, so reading its content without a second check is safe here.
+    // "exp" is the standard jwt name for the expiry time, written in seconds since 1 january 1970.
+    const decoded: unknown = this.jwt.decode(token);
+    const exp = typeof decoded === 'object' && decoded !== null ? (decoded as { exp?: unknown }).exp : undefined;
+    if (typeof exp !== 'number' || !Number.isFinite(exp)) {
+      return null;
+    }
+
+    // turn seconds into a javascript date (which counts in milliseconds).
+    return { ...verified, expiresAt: new Date(exp * 1000) };
+  }
+
   // makes a new random refresh token.
   // 48 random bytes cannot be guessed. "base64url" writes them as safe text (letters, digits, - and _).
   // the raw value goes to the browser cookie only. it is never saved in the database.

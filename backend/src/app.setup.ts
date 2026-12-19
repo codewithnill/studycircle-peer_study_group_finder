@@ -13,6 +13,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { SnakeToCamelPipe } from './common/pipes/snake-to-camel.pipe';
 import { createValidationPipe } from './common/pipes/validation-pipe.factory';
+// the socket.io adapter of the chat. it lets only the frontend address open a live connection.
+import { ChatIoAdapter } from './chat/chat-io.adapter';
 
 // sets up a built app the same way every time: cookies, cors, the /api/v1 prefix, the pipes, the reply wrapper and the error filter.
 // main.ts calls it for the real server, and the e2e tests call it for the test app.
@@ -37,13 +39,17 @@ export function configureApp(app: INestApplication): void {
   // this runs before any route, so the guards can read the login cookies later.
   app.use(cookieParser());
 
+  // the one allowed frontend address, without a trailing slash.
+  // the browser sends the origin without one, and the match must be exact.
+  // the http cors rule and the chat origin rule both use this same value, so they can never disagree.
+  const allowedOrigin = frontendUrl.replace(/\/+$/, '');
+
   // cors is the browser's permission check.
   // the frontend (port 3001) and the api (port 3000) are different origins, so the browser blocks the call
   // unless the api says "this origin is allowed".
   app.enableCors({
     // allow only the frontend address, never "*".
-    // a trailing slash is removed, because the browser sends the origin without one and the match must be exact.
-    origin: frontendUrl.replace(/\/+$/, ''),
+    origin: allowedOrigin,
     // without this line the browser drops the login cookies, both when sending and when receiving.
     // safety: this is only safe because the origin above is one exact address and not "*".
     credentials: true,
@@ -52,6 +58,11 @@ export function configureApp(app: INestApplication): void {
     // allow only the request headers that the frontend needs.
     allowedHeaders: ['Content-Type', 'Accept'],
   });
+
+  // the live chat (socket.io) uses its own adapter with the same origin rule as cors above.
+  // safety: the http cors setting does not cover websockets, so without this line any website could open a chat connection.
+  // it must be set before the app starts, because the gateway builds its socket.io server during start-up.
+  app.useWebSocketAdapter(new ChatIoAdapter(app, allowedOrigin));
 
   // every route starts with /api/v1 (section 1 of the api shape rules).
   // this is the only place where the prefix is set. controllers never repeat it.

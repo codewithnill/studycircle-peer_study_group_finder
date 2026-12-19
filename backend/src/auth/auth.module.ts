@@ -42,5 +42,9 @@ import { TokenService } from './token.service';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
+  // "exports" lets other modules that import this module use these providers too.
+  // the chat module needs the token service, because the http guards do not run on websocket connections,
+  // so the chat gateway checks the login cookie itself with the same token rules.
+  exports: [TokenService],
 })
 export class AuthModule {}

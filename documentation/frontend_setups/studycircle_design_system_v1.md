@@ -1,7 +1,7 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1)
-**Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, and the rules that keep every page the same. Read this before building or styling any page.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added.
+**Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
 > **What this file is:** one place that lists every visual choice, so every page looks like part of the same app, and any teammate can build a new page without guessing.
@@ -228,6 +228,9 @@ A letter avatar (the first letter of the name in a gradient circle) next to the 
 | Photo zoom | `group-hover:scale-105` with `duration-500` | Only on photo cards |
 | Smooth scroll | `scroll-behavior: smooth` in `globals.css` | Only when reduce motion is off |
 | Spinner | `animate-spin` | Stops when reduce motion is on |
+| Form slide (auth screen, from 768px) | `transition-transform duration-500 ease-out` on a track twice as wide as its window | The window has `relative overflow-hidden` and follows the height of the form on screen (`transition-[height] duration-500`) |
+| Photo fade (auth screen) | Two photos on top of each other, `transition-opacity duration-500` | The words on the photo change with it |
+| Fade in on appear (phone forms, dropdown lists) | `transition-opacity` with `starting:opacity-0` | Needs no new CSS. Browsers without `@starting-style` simply show it at once. |
 
 **Rules:**
 1. **Never animate the first view** (the hero). It must be there at once.
@@ -235,6 +238,7 @@ A letter avatar (the first letter of the name in a gradient circle) next to the 
 3. **Keep it subtle:** short distances (24 to 32px) and short times. Nothing repeats when scrolling back up.
 4. **Never hide content for good.** The `<noscript>` rule in `layout.tsx` shows every reveal section when JavaScript is off.
 5. A page with a side reveal needs `overflow-x-clip` on its column, so the slide never adds a sideways scrollbar. Use `clip`, not `hidden`, because `hidden` breaks the sticky header.
+6. A box that clips sliding content with `overflow-hidden` must also be `relative`. An element with `position: absolute` inside it (for example a screen-reader-only text, `sr-only`) is clipped only by a positioned box. Without `relative`, those tiny texts escape and add scrollbars to the whole page.
 
 ---
 
@@ -269,6 +273,17 @@ All three use the same card shape, so a page can switch between them without jum
 | `public/images/landing-in-person.jpg` | 2368 x 1776 (4:3) | Study your way: in person |
 | `public/images/landing-online.jpg` | 2368 x 1776 (4:3) | Study your way: online |
 
+**Auth screen photos** (the left panel of the login and sign up screen, Part 13):
+
+| File | Size | Where |
+|---|---|---|
+| `public/images/auth-login.png` | 1824 x 2280 (4:5), PNG | Login: students in a session, one waves to a friend who arrives |
+| `public/images/auth-register.png` | Tall 9:16, PNG | Sign up: three students smile and wave hello toward the camera |
+
+These two are portrait PNG files, not 4:3 JPG files, because the panel is tall and the sign up panel is much taller than the login one. Each has a calm, dark lower third, because the title is written over it. They are shown with `fill`, `object-cover`, an object position a little above the middle (so the faces stay in view), their real display width in `sizes`, and `quality={90}` (allowed in `next.config.ts`). Every other photo keeps the default quality 75.
+
+**When a photo changes,** give the new file a new name (for example `-v2`), or delete `.next` and hard reload. Next.js and the browser both keep saved copies under the old address.
+
 **Photo style** (for any new photo, so the site looks like one photo shoot): realistic candid photos, evening light, warm lamps mixed with cool violet and blue screen light, deep navy shadows, South Asian university students in everyday clothes, no readable text, no logos, no watermarks, natural hands. Saved as JPG, in 4:3.
 
 **Image rules in code:**
@@ -290,6 +305,9 @@ All three use the same card shape, so a page can switch between them without jum
 6. Loading uses `role="status"` with `aria-live="polite"`. Errors use `role="alert"`.
 7. The phone menu button has `aria-expanded`, `aria-controls`, and a readable `aria-label`.
 8. FAQ questions use `<details>` and `<summary>`, which work with the keyboard and need no JavaScript.
+9. Every form field has a real `<label>`. Its hint and error lines are linked with `aria-describedby`, and a field with a problem gets `aria-invalid`. After a failed send, the cursor moves to the first field with a problem.
+10. A part of the page that is on screen but switched off (the hidden form of the auth screen) gets the `inert` attribute, so Tab cannot reach it and screen readers skip it.
+11. An icon-only button has an `aria-label`. An on and off button (the password eye) keeps one name and uses `aria-pressed`.
 
 ---
 
@@ -302,8 +320,82 @@ All three use the same card shape, so a page can switch between them without jum
 
 ---
 
+## Part 12. Form Fields
+
+Every form uses the shared pieces in `src/components/ui/`, never its own input styles.
+
+| Piece | File | Use for |
+|---|---|---|
+| `FormField` | `ui/form-field.tsx` | A labelled text box with its hint and error lines |
+| `Select` | `ui/select.tsx` | **Every dropdown of the site.** Never the browser's own `<select>`. |
+| `FieldLabel`, `FieldMessages`, `inputClasses()`, `describedBy()`, `toSentence()` | `ui/form-field.tsx` | Building a new kind of field that still matches the others (for example the password box) |
+
+### The text box
+
+| State | Look |
+|---|---|
+| Normal | `h-11 w-full rounded-xl border border-line bg-background/60 px-3.5 text-sm`, the same height as the `md` button |
+| Hover | Violet border, 60% (`hover:border-primary/60`) |
+| Focus (typing) | One violet border with a soft violet ring (`focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30`). The global cyan outline is made see-through on text boxes (`focus-visible:outline-hidden!`), so there are never two borders. Buttons and links keep the cyan outline. |
+| Error | Red border (`border-danger/70`), and the red error lines under the box (`text-xs text-danger`) |
+| Filled by the browser (autofill) | Restyled to look like a typed value: a wide inner shadow in the page color and the normal text color (`autofill:` classes in `inputClasses()`) |
+| Label | `text-sm font-medium`, with a soft "(optional)" in `text-muted` for optional fields |
+| Server messages | Shown with a capital first letter (`toSentence()`), because the server's field messages start with the field name |
+
+### The dropdown (`Select`)
+
+| Part | Look and behavior |
+|---|---|
+| Closed box | The same look as a text box, with a small chevron on the right that turns up when open. Grey placeholder words ("Choose") while nothing is chosen. |
+| Open list | `rounded-xl border border-line bg-surface p-1 shadow-glow`, as wide as the box, **always below it**, at most 256px tall (about 7 choices), with a thin dark scrollbar. It is drawn at the end of `<body>` through a portal, so no clipping box can cut it off, and it follows the box when the page scrolls. |
+| Choices | At least 40px tall (easy to tap). The highlighted one gets `bg-surface-raised`, and the saved one has a cyan ✓. |
+| Optional fields | Pass `emptyOptionLabel` (for example "None"), so a student can take a choice back. |
+| Keyboard | The select-only combobox pattern of the W3C ARIA guide: arrows, Home, End, Enter, Space, Escape, Tab, and jump by typing. |
+
+### The password box
+
+An eye icon button sits inside the right end of the box (`EyeIcon` and `EyeOffIcon`, SVG in the code). The open eye means "click to show", the crossed-out eye means "click to hide". Edge's own extra eye is hidden with `[&::-ms-reveal]:hidden`.
+
+On sign up, a "Confirm password" box follows the rules card, with its own eye. A match shows a cyan line, `text-xs font-medium text-accent` ("✓ Passwords match"). A mismatch shows the normal red error line, but only after the student leaves the box or presses send.
+
+### The password strength meter and rules card (sign up only)
+
+| Grade | Bars | Bar color | Word color |
+|---|---|---|---|
+| None yet | 0 | none | `text-muted` |
+| Weak (a rule is missing) | 1 | `bg-danger` | `text-danger` |
+| Fair (every rule, 8 to 11 characters) | 2 | `bg-primary` | `text-foreground` |
+| Good (12 to 15 characters) | 3 | `bg-electric` | `text-foreground` |
+| Strong (16 or more) | 4 | `bg-accent` | `text-accent` |
+
+Violet and electric blue are used only for the bars, because small text in those colors is hard to read on the dark card. The rules card is an inner box (`rounded-xl border border-line bg-background/60 p-4`) with no visible title (the list has `aria-label="Password rules"`). Each rule shows an empty ring, then a cyan ✓ when met. Missing rules turn red only after a failed send, never while typing.
+
+### Messages inside a form
+
+| Message | Classes |
+|---|---|
+| Form error (no single field) | `rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger`, with `role="alert"` |
+| Info note (for example "Account created. Please log in.") | `rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground`, with `role="status"` |
+
+---
+
+## Part 13. The Auth Screen (Log in and Sign up)
+
+| Part | Rule |
+|---|---|
+| Frame | Its own slim header and **no footer**, so nothing pulls the student away from the form |
+| Slim header | Full width like the landing header: the logo on the left (a link home), and one `outline` `sm` button on the right ("← Back to home", "← Home" on phones). No site links, no Log in or Sign up buttons. |
+| Card | `rounded-3xl border border-line bg-surface shadow-glow`, at most `max-w-5xl`, two columns from 768px (`md:grid-cols-[5fr_6fr]`): the photo on the left, the forms on the right |
+| Photo panel | The photo with a dark shade from the bottom (`bg-linear-to-t from-background`), and over it a cyan label, a title (`font-display text-3xl font-bold`), and one line of `text-muted`. Hidden on phones. |
+| Forms | Slide between each other from 768px. On phones, a "Log in \| Sign up" switch on top, and the form fades in. |
+| Main button | One primary button per form, full width |
+| Spacing | Kept compact (`py-6 sm:py-8`, photo `min-h-[32rem]`, form column `sm:p-8`), so the login card fits on a laptop screen without scrolling |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
 |---|---|---|
 | v1 | 18 December 2026 | First version. The Midnight Neon theme, the Sora and Inter fonts, the shared button helper with hover and press states, the card, chip, and icon styles, layout and spacing, the scroll reveal and motion rules, the shared states, logos and photos, and the accessibility and content rules. |
+| v1 (edit) | 19 December 2026 | Added Part 12 (form fields: the text box with one focus look and the autofill look, the custom `Select` dropdown, the password eye, the strength meter colors, and form messages) and Part 13 (the auth screen frame, slim header, card, and photo panel). Added the auth photos to Part 9, the slide and fade motions and the "relative with overflow-hidden" rule to Part 7, and three accessibility rules to Part 10. No earlier rule changed. |

@@ -1,12 +1,30 @@
 // import: "Module" is the decorator that turns a class into a nestjs module.
 import { Module } from '@nestjs/common';
+// import: the auth module exports the token service, which checks the login token of a connection.
+import { AuthModule } from '../auth/auth.module';
+// import: the users module exports the users service, which reads the account state.
+import { UsersModule } from '../users/users.module';
+// import: the login check for connections and events.
+import { ChatAuthService } from './chat-auth.service';
+// import: the service that other modules use to cut off a removed member.
+import { ChatRoomsService } from './chat-rooms.service';
+// import: the gateway, the live part of the chat.
+import { ChatGateway } from './chat.gateway';
+// import: the database rules of the chat.
+import { MessagesService } from './messages.service';
 
-// the chat module.
-// later it will hold the websocket gateway (the live connection) and the saved messages
-// (weeks 6 and 7 of the plan).
-// safety: every connection and every message must check that the person is an active member of the group.
-// it is empty for now. we create the folder and the boundary first.
-// "@Module({})" tells nestjs that this class is a module.
-// the empty braces mean it has no controllers or services yet.
-@Module({})
+// the chat module: the real-time group chat (weeks 6 and 7 of the plan).
+// it holds the websocket gateway (the live connection), the login check for it, and the saved messages.
+// safety: every connection and every message checks the login and the active membership.
+// the problem it solves: a study group can talk in real time inside studycircle, and only its active members can read along.
+// the prisma module is global, so it does not need to be imported here.
+// "@Module()" tells nestjs that this class is a module.
+@Module({
+  // "imports" brings in other modules whose exported services this module needs.
+  imports: [AuthModule, UsersModule],
+  // providers are the classes that nestjs creates inside this module. a gateway is a provider too.
+  providers: [ChatGateway, ChatAuthService, MessagesService, ChatRoomsService],
+  // "exports" lets the groups module use the rooms service, so a removal can cut an open connection at once.
+  exports: [ChatRoomsService],
+})
 export class ChatModule {}

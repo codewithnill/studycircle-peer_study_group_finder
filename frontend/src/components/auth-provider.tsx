@@ -15,10 +15,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-// borrows the one shared api client. every api call goes through it, never through a hand-written address.
-import { api } from "@/lib/api";
+// borrows two next.js tools: useRouter moves to another address from code,
+// and usePathname gives the address of the page that is open now (for example "/login").
+// both are needed when a session ends, to send a logged-in person to the login page.
+import { usePathname, useRouter } from "next/navigation";
+// borrows the one shared api client, and the function that fills its "session ended" slot.
+// every api call goes through the client, never through a hand-written address.
+import { api, setSessionEndedListener } from "@/lib/api";
 // borrows the helper that reads the http status code from an error (for example 401).
 import { getErrorStatus } from "@/lib/api-error";
+// borrows the helpers that add the current page as the "come back to" page of the login address.
+import { addNextParam, currentPathForNext } from "@/lib/safe-redirect";
 // borrows the type that describes the logged-in person.
 import type { CurrentUser } from "@/types/user";
 
@@ -43,16 +50,22 @@ export type AuthContextValue = {
 // the useAuth() hook checks for that null and gives a clear error.
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+// the pages where a person who just lost the session is never moved again,
+// because these pages already are the place to log in.
+const LOGIN_PAGES: readonly string[] = ["/login", "/register"];
+
 // the GET /auth/me request that is running right now, or null when none is running.
 // it lives outside the component on purpose, so every caller can see it.
 // safety: react's StrictMode runs effects twice in development. without this shared request,
-// the check would be sent twice. later, a 401 will start a token refresh, and two refreshes in a row
-// cancel every session, because each refresh token works only once (setup doc, part 5).
+// the check would be sent twice. a 401 on it starts a token refresh (src/lib/api.ts), and two refreshes in a row
+// with the same cookie cancel every session, because each refresh token works only once (setup doc, part 5).
 let pendingRequest: Promise<CurrentUser | null> | null = null;
 
 /**
  * asks the server who is logged in. it gives the person, or null for "logged out".
  * when a request is already running, it gives that same request instead of sending a new one.
+ * an expired access cookie is renewed by the shared api client before this code sees the reply,
+ * so a 401 here means the refresh failed too: the person is really logged out.
  * any error other than 401 is passed on, so the caller can set the "error" status.
  */
 function fetchCurrentUser(): Promise<CurrentUser | null> {
@@ -68,7 +81,7 @@ function fetchCurrentUser(): Promise<CurrentUser | null> {
     // a 200 reply: the person is inside "data".
     .then((response) => response.data.data)
     .catch((error: unknown) => {
-      // a 401 means "logged out" (no cookie, an expired cookie, or a suspended account). this is not an error.
+      // a 401 means "logged out" (no cookie, an expired session, or a suspended account). this is not an error.
       if (getErrorStatus(error) === 401) {
         return null;
       }
@@ -91,12 +104,16 @@ type AuthProviderProps = {
 /**
  * the "who is logged in" provider. it wraps the whole app in the root layout,
  * asks GET /auth/me once when the app opens, and shares the answer with every component through useAuth().
+ * it also listens for "the session ended" from the api client, and then forgets the person.
  */
 export function AuthProvider({ children }: AuthProviderProps) {
   // the status starts as "loading", so the header shows its empty spot instead of a wrong "Log in".
   const [status, setStatus] = useState<AuthStatus>("loading");
   // the person, or null. kept in react memory only, never in localStorage.
   const [user, setUser] = useState<CurrentUser | null>(null);
+  // the router moves to /login after a session ends. the pathname says which page is open now.
+  const router = useRouter();
+  const pathname = usePathname();
 
   // runs the first check once, after the app first appears in the browser.
   // the empty list [] at the end means "run only when the provider first appears".
@@ -124,6 +141,40 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isCurrent = false;
     };
   }, []);
+
+  // fills the api client's "session ended" slot, so a failed refresh reaches this provider.
+  // the list [status, pathname, router] means "fill the slot again when one of these changes",
+  // so the function in the slot always sees the newest status and page.
+  useEffect(() => {
+    /**
+     * runs when the refresh itself answered 401: the session has really ended.
+     * it forgets the person, and moves a person who was logged in to the login page.
+     */
+    function handleSessionEnded() {
+      // true only when the app showed a logged-in person. a visitor (status "loading" at the first check,
+      // or "logged-out") is never moved, so the landing page stays open for people with no account.
+      const wasLoggedIn = status === "logged-in";
+
+      // forgets the person at once, the same way clearUser() does.
+      setUser(null);
+      setStatus("logged-out");
+
+      // moves only a person whose session died while using the site, and never from a login page.
+      // the current page goes along as "next", so the next login comes back to it.
+      // replace() (not push()) swaps the current address, so the Back button does not return to a page
+      // that would only fail again.
+      if (wasLoggedIn && !LOGIN_PAGES.includes(pathname)) {
+        router.replace(addNextParam("/login", currentPathForNext()));
+      }
+    }
+
+    setSessionEndedListener(handleSessionEnded);
+
+    // the cleanup empties the slot before it is filled again, or when the provider goes away.
+    return () => {
+      setSessionEndedListener(null);
+    };
+  }, [status, pathname, router]);
 
   // asks the server again and updates the box. useCallback keeps the same function between draws.
   const reload = useCallback(async () => {
