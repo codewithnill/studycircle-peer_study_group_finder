@@ -22,6 +22,8 @@ import {
 } from './groups.constants';
 // import: the leadership service type. a small fake stands in for it, so these tests check only the member rules.
 import { LeadershipService, LockedGroup } from './leadership.service';
+// import: the chat rooms service type. a small fake stands in for it, so the tests can check that a removal cuts the live chat.
+import { ChatRoomsService } from '../chat/chat-rooms.service';
 // import: the service under test.
 import { GroupMembersService } from './group-members.service';
 
@@ -67,6 +69,8 @@ describe('GroupMembersService', () => {
   let lockGroup: jest.Mock;
   let makeLeader: jest.Mock;
   let promoteNextLeader: jest.Mock;
+  let removeUserFromGroup: jest.Mock;
+  let removeLeaverFromGroup: jest.Mock;
   // the fake database. it also acts as the transaction client.
   let db: Record<string, unknown>;
   // the service under test.
@@ -97,6 +101,8 @@ describe('GroupMembersService', () => {
     lockGroup = jest.fn().mockResolvedValue(GROUP);
     makeLeader = jest.fn().mockResolvedValue(undefined);
     promoteNextLeader = jest.fn().mockResolvedValue({ newLeaderId: MEMBER_ID, archived: false });
+    removeUserFromGroup = jest.fn();
+    removeLeaverFromGroup = jest.fn();
 
     db = {
       group: { findFirst: groupFindFirst },
@@ -109,6 +115,7 @@ describe('GroupMembersService', () => {
     service = new GroupMembersService(
       db as unknown as PrismaService,
       { lockGroup, makeLeader, promoteNextLeader } as unknown as LeadershipService,
+      { removeUserFromGroup, removeLeaverFromGroup } as unknown as ChatRoomsService,
     );
   });
 
@@ -188,6 +195,9 @@ describe('GroupMembersService', () => {
         data: { status: GroupMemberStatus.left, role: GroupMemberRole.member, leftAt: expect.any(Date) },
       });
       expect(promoteNextLeader).not.toHaveBeenCalled();
+      // the leaver's open chat connections leave the group room, after the transaction.
+      expect(removeLeaverFromGroup).toHaveBeenCalledWith(MEMBER_ID, GROUP.id);
+      expect(transaction.mock.invocationCallOrder[0]).toBeLessThan(removeLeaverFromGroup.mock.invocationCallOrder[0]);
     });
 
     // the leader leaves: the row steps down first, then the auto-promote runs in the same transaction.
@@ -223,6 +233,8 @@ describe('GroupMembersService', () => {
     it('gives 404 to a non-member and changes nothing', async () => {
       await expectHttpError(service.leaveGroup(GROUP.id, STRANGER_ID), NotFoundException, GROUP_NOT_FOUND_MESSAGE);
       expect(memberUpdate).not.toHaveBeenCalled();
+      // a refused leave never touches the chat rooms.
+      expect(removeLeaverFromGroup).not.toHaveBeenCalled();
     });
 
     // a missing, removed, or deleted group gives 404.
@@ -256,6 +268,9 @@ describe('GroupMembersService', () => {
           removedBy: LEADER_ID,
         },
       });
+      // safety: the removed person's open chat connections are cut at once, after the transaction.
+      expect(removeUserFromGroup).toHaveBeenCalledWith(TARGET_ID, GROUP.id);
+      expect(transaction.mock.invocationCallOrder[0]).toBeLessThan(removeUserFromGroup.mock.invocationCallOrder[0]);
     });
 
     // a member who is not the leader gets 403, and a stranger gets 404 (decision 15).
@@ -267,6 +282,8 @@ describe('GroupMembersService', () => {
         GROUP_NOT_FOUND_MESSAGE,
       );
       expect(memberUpdate).not.toHaveBeenCalled();
+      // a refused removal never touches the chat rooms.
+      expect(removeUserFromGroup).not.toHaveBeenCalled();
     });
 
     // the leader cannot remove themselves.
