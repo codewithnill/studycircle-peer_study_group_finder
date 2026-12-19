@@ -18,6 +18,8 @@ type PasswordFieldProps = {
   // whether the password is shown as plain text. the form keeps this value, so it can hide the password again on a switch.
   isVisible: boolean;
   onVisibleChange: (isVisible: boolean) => void;
+  // runs when the cursor leaves the box. the confirm box uses it to show "do not match" only after the student moves on.
+  onBlur?: () => void;
   // extra content under the box (the strength meter and the rules card on sign up), and its id for screen readers.
   children?: ReactNode;
   childrenId?: string;
@@ -89,6 +91,7 @@ export function PasswordField({
   errors = [],
   isVisible,
   onVisibleChange,
+  onBlur,
   children,
   childrenId,
 }: PasswordFieldProps) {
@@ -112,6 +115,7 @@ export function PasswordField({
           type={isVisible ? "text" : "password"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
           autoComplete={autoComplete}
           // the browser stops taking letters at the server's maximum, so the limit can never be passed.
           maxLength={maxLength}
