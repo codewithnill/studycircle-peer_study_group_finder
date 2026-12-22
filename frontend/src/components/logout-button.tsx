@@ -2,8 +2,8 @@
 // because it sends the logout request and updates the shared login state.
 "use client";
 
-// borrows useState from react, to remember whether the request is running or failed.
-import { useState } from "react";
+// borrows useState from react, to remember whether the request is running or failed, and the ReactNode type.
+import { useState, type ReactNode } from "react";
 // borrows useRouter from next.js, to go to the home page after the logout.
 import { useRouter } from "next/navigation";
 // borrows the one shared api client.
@@ -17,6 +17,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 type LogoutButtonProps = {
   // extra classes from the header, for example "w-full" in the phone menu.
   className?: string;
+  // a drawing shown before the words. only the phone menu passes one.
+  icon?: ReactNode;
   // runs after a good logout, for example to close the phone menu.
   onLoggedOut?: () => void;
 };
@@ -26,7 +28,7 @@ type LogoutButtonProps = {
  * it asks the server to cancel the refresh token and clear both cookies, then forgets the person in the app.
  * the logout route is public, so it works even after the 15 minute access cookie has expired.
  */
-export function LogoutButton({ className = "", onLoggedOut }: LogoutButtonProps) {
+export function LogoutButton({ className = "", icon, onLoggedOut }: LogoutButtonProps) {
   const { clearUser } = useAuth();
   const router = useRouter();
   const [isSending, setIsSending] = useState(false);
@@ -65,6 +67,7 @@ export function LogoutButton({ className = "", onLoggedOut }: LogoutButtonProps)
         disabled={isSending}
         className={`${buttonStyles({ variant: "ghost", size: "sm" })} ${className}`}
       >
+        {icon}
         {isSending ? "Logging out..." : hasFailed ? "Retry log out" : "Log out"}
       </button>
       {/* a hidden message for screen readers when the logout failed. role="alert" makes them say it at once. */}

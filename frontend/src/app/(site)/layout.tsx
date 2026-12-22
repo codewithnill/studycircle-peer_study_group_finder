@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 // borrows the full site header and footer.
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+// borrows the wrapper that hides its content on the pages that need a login.
+import { HideOnProtected } from "@/components/hide-on-protected";
 
 // the props of this layout: the current page inside the group.
 type SiteLayoutProps = {
@@ -12,7 +14,7 @@ type SiteLayoutProps = {
 /**
  * the layout of the normal site pages (the landing page now, and later the groups and dashboard pages).
  * "(site)" is a route group: the brackets keep the word out of the address, so the landing page is still "/".
- * it puts the full header above the page and the full footer below it.
+ * it puts the full header above the page. the full footer shows below public pages only.
  */
 export default function SiteLayout({ children }: SiteLayoutProps) {
   return (
@@ -25,7 +27,10 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
         {children}
       </main>
 
-      <SiteFooter />
+      {/* the pages inside (protected) get no footer. */}
+      <HideOnProtected>
+        <SiteFooter />
+      </HideOnProtected>
     </>
   );
 }
