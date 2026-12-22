@@ -1,3 +1,5 @@
+// ReactNode is the type for "anything react can draw".
+import type { ReactNode } from "react";
 // borrows the helpers that write the exam date and the days left.
 import { formatExamDate, getExamCountdown } from "@/lib/exam-date";
 // borrows the shape of a group. "import type" loads no running code.
@@ -15,9 +17,10 @@ const STATUS_NOTES = {
   archived: "This group is archived. It is kept for history only.",
 } as const;
 
-// the props of the card: the group to show.
+// the props of the card: the group to show, and an optional button.
 type GroupHeaderCardProps = {
   group: GroupDetails;
+  action?: ReactNode;
 };
 
 /**
@@ -25,7 +28,7 @@ type GroupHeaderCardProps = {
  * "is this group for me?" with the subject, the exam date, and the free seats.
  * safety: all text comes from other people. react shows it as plain text, so it never runs as code.
  */
-export function GroupHeaderCard({ group }: GroupHeaderCardProps) {
+export function GroupHeaderCard({ group, action }: GroupHeaderCardProps) {
   // picks the role words. "??" means: use "none" when my_role is null.
   const roleLabel = ROLE_LABELS[group.my_role ?? "none"];
 
@@ -64,9 +67,12 @@ export function GroupHeaderCard({ group }: GroupHeaderCardProps) {
         <p className="min-w-0 wrap-break-word text-muted">
           Led by <span className="font-semibold text-foreground">{group.leader.name}</span>
         </p>
-        <p className="text-muted">
-          Your role: <span className="font-semibold text-accent">{roleLabel}</span>
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-muted">
+            Your role: <span className="font-semibold text-accent">{roleLabel}</span>
+          </p>
+          {action}
+        </div>
       </div>
 
       {/* the three facts. one column on a phone, three columns from 640px.

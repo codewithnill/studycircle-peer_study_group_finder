@@ -1,7 +1,11 @@
+// Suspense shows a stand-in while a part inside it is not ready. next.js asks for it around useSearchParams.
+import { Suspense } from "react";
 // Metadata is the type for the browser tab title. "import type" loads no running code.
 import type { Metadata } from "next";
 // borrows the part that loads and draws the group.
 import { GroupView } from "@/components/groups/group-view";
+// borrows the shared loading state for the stand-in.
+import { LoadingState } from "@/components/ui/loading-state";
 
 // the browser tab title.
 export const metadata: Metadata = {
@@ -23,5 +27,9 @@ export default async function GroupPage({ params }: GroupPageProps) {
 
   // "key" makes react start fresh when the address moves to another group,
   // so the old group never shows under the new address.
-  return <GroupView key={id} groupId={id} />;
+  return (
+    <Suspense fallback={<LoadingState />}>
+      <GroupView key={id} groupId={id} />
+    </Suspense>
+  );
 }
