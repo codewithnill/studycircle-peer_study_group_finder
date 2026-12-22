@@ -29,6 +29,10 @@ import { LoggedInAccount, registerAndLogin } from './support/login-helper';
 const UNAUTHENTICATED_MESSAGE = 'Please log in to continue';
 const GROUP_NOT_FOUND_MESSAGE = 'This group does not exist';
 const ARCHIVED_MESSAGE = 'Messages cannot be sent in an archived group';
+const DELETE_ARCHIVED_MESSAGE = 'Messages cannot be deleted in an archived group';
+const MESSAGE_NOT_FOUND_MESSAGE = 'This message does not exist';
+const DELETE_NOT_ALLOWED_MESSAGE = 'Only the author or the group leader can delete this message';
+const RATE_LIMIT_MESSAGE = 'Too many requests. Please try again later';
 
 // the test accounts. each test uses at most four, because register and login allow five per minute.
 // safety: these are made-up passwords for the empty test database only.
@@ -145,6 +149,30 @@ describe('chat gateway (e2e)', () => {
       data: { groupId: group.id, userId: leaderId, role: GroupMemberRole.leader, status: GroupMemberStatus.active },
     });
     return group.id;
+  }
+
+  // saves messages straight in the test database, one after the other, and gives back their ids, oldest first.
+  // "createMany" cannot give ids back, so the rows are made one by one. the ids then grow in the same order.
+  async function seedMessages(groupId: number, userId: number, count: number): Promise<bigint[]> {
+    const ids: bigint[] = [];
+    for (let i = 1; i <= count; i += 1) {
+      const row = await prisma.message.create({
+        data: { groupId, userId, body: `Message ${i}` },
+        select: { id: true },
+      });
+      ids.push(row.id);
+    }
+    return ids;
+  }
+
+  // reads one page of a group's history through the real route.
+  function getHistory(account: LoggedInAccount, groupId: number, query = '') {
+    return request(app.getHttpServer()).get(`/api/v1/groups/${groupId}/messages${query}`).set('Cookie', account.cookie);
+  }
+
+  // deletes one message through the real route.
+  function deleteMessage(account: LoggedInAccount, messageId: bigint | string) {
+    return request(app.getHttpServer()).delete(`/api/v1/messages/${messageId}`).set('Cookie', account.cookie);
   }
 
   // adds a person to a group straight in the test database, as an active member.
@@ -402,6 +430,207 @@ describe('chat gateway (e2e)', () => {
       await closed;
       expect(socket.connected).toBe(false);
       expect(await prisma.message.count()).toBe(0);
+    });
+  });
+
+  describe('the message rate limit', () => {
+    // safety: 10 messages in a burst are fine, the 11th gets 429, and only 10 rows are saved.
+    it('allows 10 messages in a burst and refuses the 11th with 429', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+      const socket = await connectAs(leader);
+
+      for (let i = 1; i <= 10; i += 1) {
+        const reply = (await ask(socket, 'send_message', { group_id: groupId, body: `Burst ${i}` })) as {
+          data?: unknown;
+        };
+        expect(reply.data).toBeDefined();
+      }
+      await expect(ask(socket, 'send_message', { group_id: groupId, body: 'One too many' })).resolves.toEqual(
+        errorBody(429, RATE_LIMIT_MESSAGE),
+      );
+
+      expect(await prisma.message.count()).toBe(10);
+      // the connection stays open. the person only has to wait a few seconds.
+      expect(socket.connected).toBe(true);
+    });
+  });
+
+  describe('GET /api/v1/groups/:id/messages (history)', () => {
+    // 35 messages: the first page holds the newest 30, oldest first, and the cursor leads to the last 5.
+    it('gives the history in cursor pages, oldest first inside a page', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+      const ids = (await seedMessages(groupId, leader.id, 35)).map((id) => id.toString());
+
+      const first = await getHistory(leader, groupId).expect(200);
+      expect(first.body.data.map((item: { id: string }) => item.id)).toEqual(ids.slice(5));
+      expect(first.body.meta).toEqual({ limit: 30, next_cursor: ids[5] });
+      // each item has the same keys as the live new_message event, and no email.
+      expect(Object.keys(first.body.data[0]).sort()).toEqual(MESSAGE_KEYS);
+      expect(first.body.data[0]).toMatchObject({ group_id: groupId, author: { id: leader.id, name: LEADER.name } });
+      expect(JSON.stringify(first.body).includes('@example.com')).toBe(false);
+
+      const second = await getHistory(leader, groupId, `?before_id=${first.body.meta.next_cursor}`).expect(200);
+      expect(second.body.data.map((item: { id: string }) => item.id)).toEqual(ids.slice(0, 5));
+      expect(second.body.meta).toEqual({ limit: 30, next_cursor: null });
+    });
+
+    // the limit is fixed, not refused: a word uses 30, and a big number is cut down to 50.
+    it('fixes a bad or too big limit', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+      await seedMessages(groupId, leader.id, 3);
+
+      expect((await getHistory(leader, groupId, '?limit=abc').expect(200)).body.meta.limit).toBe(30);
+      expect((await getHistory(leader, groupId, '?limit=999').expect(200)).body.meta.limit).toBe(50);
+      const small = await getHistory(leader, groupId, '?limit=2').expect(200);
+      expect(small.body.data).toHaveLength(2);
+      expect(small.body.meta.next_cursor).not.toBeNull();
+    });
+
+    // a broken cursor and an unknown key are refused with 400 and the field named in snake_case.
+    it('refuses a bad before_id and an unknown key with 400', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+
+      for (const value of ['abc', '-1', '1.5', '99999999999999999999']) {
+        const reply = await getHistory(leader, groupId, `?before_id=${value}`).expect(400);
+        expect(reply.body).toEqual({
+          status_code: 400,
+          message: 'Validation failed',
+          errors: [{ field: 'before_id', message: 'before_id must be an id written as digits, like 9007' }],
+        });
+      }
+      const unknown = await getHistory(leader, groupId, '?user_id=1').expect(400);
+      expect(unknown.body.errors).toEqual([{ field: 'user_id', message: 'property user_id should not exist' }]);
+    });
+
+    // safety: deleted messages and messages of a suspended account are never shown.
+    // messages of a person who left stay, with their name.
+    it('hides deleted messages and suspended authors, and keeps messages of people who left', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const member = await registerAndLogin(app, MEMBER);
+      const stranger = await registerAndLogin(app, STRANGER);
+      const groupId = await seedGroup(leader.id);
+      await addMember(groupId, member.id);
+      await addMember(groupId, stranger.id);
+      const [kept, deleted] = await seedMessages(groupId, leader.id, 2);
+      const [fromLeaver] = await seedMessages(groupId, member.id, 1);
+      const [fromSuspended] = await seedMessages(groupId, stranger.id, 1);
+      await prisma.message.update({ where: { id: deleted }, data: { deletedAt: new Date() } });
+      await prisma.groupMember.updateMany({
+        where: { groupId, userId: member.id },
+        data: { status: GroupMemberStatus.left, leftAt: new Date() },
+      });
+      await prisma.user.update({ where: { id: stranger.id }, data: { status: UserStatus.suspended } });
+
+      const reply = await getHistory(leader, groupId).expect(200);
+
+      const shown = reply.body.data.map((item: { id: string }) => item.id);
+      expect(shown).toEqual([kept.toString(), fromLeaver.toString()]);
+      expect(shown).not.toContain(fromSuspended.toString());
+    });
+
+    // safety: a stranger gets the group's 404, and a removed member gets it at once with their own login.
+    it('refuses a stranger and a removed member with 404', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const member = await registerAndLogin(app, MEMBER);
+      const stranger = await registerAndLogin(app, STRANGER);
+      const groupId = await seedGroup(leader.id);
+      await addMember(groupId, member.id);
+      await seedMessages(groupId, leader.id, 2);
+
+      expect((await getHistory(stranger, groupId).expect(404)).body).toEqual(errorBody(404, GROUP_NOT_FOUND_MESSAGE));
+
+      // the member can read the history, until the leader removes them through the real route.
+      await getHistory(member, groupId).expect(200);
+      await request(app.getHttpServer())
+        .delete(`/api/v1/groups/${groupId}/members/${member.id}`)
+        .set('Cookie', leader.cookie)
+        .expect(200);
+      expect((await getHistory(member, groupId).expect(404)).body).toEqual(errorBody(404, GROUP_NOT_FOUND_MESSAGE));
+    });
+
+    // an archived group's history stays readable.
+    it('reads the history of an archived group', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id, GroupStatus.archived);
+      await seedMessages(groupId, leader.id, 1);
+
+      expect((await getHistory(leader, groupId).expect(200)).body.data).toHaveLength(1);
+    });
+  });
+
+  describe('DELETE /api/v1/messages/:id', () => {
+    // the author deletes their own message: a soft delete, the live room is told, and the history no longer shows it.
+    it('lets the author delete their own message, tells the room, and hides it from the history', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const member = await registerAndLogin(app, MEMBER);
+      const groupId = await seedGroup(leader.id);
+      await addMember(groupId, member.id);
+      const [messageId] = await seedMessages(groupId, member.id, 1);
+      const leaderSocket = await connectAs(leader);
+      await ask(leaderSocket, 'join_group', { group_id: groupId });
+
+      const announced = nextEvent(leaderSocket, 'message_deleted');
+      const reply = await deleteMessage(member, messageId).expect(200);
+
+      expect(reply.body).toEqual({ data: { id: messageId.toString(), deleted: true } });
+      await expect(announced).resolves.toEqual({ id: messageId.toString(), group_id: groupId });
+      // the row stays, with deleted_at set.
+      const row = await prisma.message.findUnique({ where: { id: messageId } });
+      expect(row?.deletedAt).not.toBeNull();
+      expect((await getHistory(leader, groupId).expect(200)).body.data).toEqual([]);
+      // a second delete finds nothing.
+      expect((await deleteMessage(member, messageId).expect(404)).body).toEqual(
+        errorBody(404, MESSAGE_NOT_FOUND_MESSAGE),
+      );
+    });
+
+    // only the author or the leader: another member gets 403, and the leader may delete any message.
+    it('refuses another member with 403 and lets the leader delete any message', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const member = await registerAndLogin(app, MEMBER);
+      const other = await registerAndLogin(app, STRANGER);
+      const groupId = await seedGroup(leader.id);
+      await addMember(groupId, member.id);
+      await addMember(groupId, other.id);
+      const [messageId] = await seedMessages(groupId, member.id, 1);
+
+      expect((await deleteMessage(other, messageId).expect(403)).body).toEqual(
+        errorBody(403, DELETE_NOT_ALLOWED_MESSAGE),
+      );
+      expect((await deleteMessage(leader, messageId).expect(200)).body.data).toEqual({
+        id: messageId.toString(),
+        deleted: true,
+      });
+    });
+
+    // safety: a stranger, a word, a number too big for the column, and an unknown id all get the same 404.
+    it('gives the same 404 to a stranger and to an id that can never exist', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const stranger = await registerAndLogin(app, STRANGER);
+      const groupId = await seedGroup(leader.id);
+      const [messageId] = await seedMessages(groupId, leader.id, 1);
+
+      for (const id of [messageId.toString(), 'abc', '0', '99999999999999999999', '424242']) {
+        const who = id === messageId.toString() ? stranger : leader;
+        expect((await deleteMessage(who, id).expect(404)).body).toEqual(errorBody(404, MESSAGE_NOT_FOUND_MESSAGE));
+      }
+      // the real message is untouched.
+      expect((await prisma.message.findUnique({ where: { id: messageId } }))?.deletedAt).toBeNull();
+    });
+
+    // an archived group's history never changes.
+    it('refuses a delete in an archived group with 409', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id, GroupStatus.archived);
+      const [messageId] = await seedMessages(groupId, leader.id, 1);
+
+      expect((await deleteMessage(leader, messageId).expect(409)).body).toEqual(
+        errorBody(409, DELETE_ARCHIVED_MESSAGE),
+      );
     });
   });
 });

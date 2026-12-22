@@ -4,6 +4,7 @@ import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import type { Namespace } from 'socket.io';
 // imports: the service types. small fakes stand in for them.
 import { ChatAuthService, ChatSession } from './chat-auth.service';
+import { ChatRateLimiter } from './chat-rate-limiter';
 import { ChatRoomsService } from './chat-rooms.service';
 import { MessagesService } from './messages.service';
 // import: the gateway under test.
@@ -74,6 +75,7 @@ describe('ChatGateway', () => {
   let use: jest.Mock;
   let to: jest.Mock;
   let roomEmit: jest.Mock;
+  let tryConsume: jest.Mock;
   // the fake "/chat" namespace.
   let namespace: Namespace;
   // the gateway under test.
@@ -96,11 +98,14 @@ describe('ChatGateway', () => {
     roomEmit = jest.fn();
     to = jest.fn().mockReturnValue({ emit: roomEmit });
     namespace = { use, to } as unknown as Namespace;
+    // the rate limit lets every message go, unless a test says otherwise.
+    tryConsume = jest.fn().mockReturnValue(true);
 
     gateway = new ChatGateway(
       { authenticate, isAccountActive } as unknown as ChatAuthService,
       { findReadableGroup, createMessage } as unknown as MessagesService,
       { attach } as unknown as ChatRoomsService,
+      { tryConsume } as unknown as ChatRateLimiter,
     );
     // nestjs fills the @WebSocketServer() field when the app starts. the test fills it by hand.
     Object.assign(gateway, { namespace });
@@ -314,6 +319,47 @@ describe('ChatGateway', () => {
 
       expect(reply).toEqual({ status_code: 401, message: 'Please log in to continue', errors: [] });
       expect(socket.disconnect).toHaveBeenCalledWith(true);
+      gateway.handleDisconnect(socket as never);
+    });
+  });
+
+  describe('the message rate limit', () => {
+    // every send attempt is counted for the logged-in person.
+    it('counts each send attempt for the logged-in person', async () => {
+      const socket = fakeSocket(freshSession());
+      gateway.handleConnection(socket as never);
+
+      await sendEvent(socket, 'send_message', { group_id: GROUP_ID, body: 'Hi' });
+
+      expect(tryConsume).toHaveBeenCalledWith(USER_ID);
+      gateway.handleDisconnect(socket as never);
+    });
+
+    // safety: over the limit, the message is refused with 429 before any database work, and the connection stays open.
+    it('refuses with 429 over the limit, before any database work', async () => {
+      tryConsume.mockReturnValue(false);
+      const socket = fakeSocket(freshSession());
+      gateway.handleConnection(socket as never);
+
+      const reply = await sendEvent(socket, 'send_message', { group_id: GROUP_ID, body: 'Hi' });
+
+      expect(reply).toEqual({ status_code: 429, message: 'Too many requests. Please try again later', errors: [] });
+      expect(isAccountActive).not.toHaveBeenCalled();
+      expect(createMessage).not.toHaveBeenCalled();
+      expect(roomEmit).not.toHaveBeenCalled();
+      expect(socket.disconnect).not.toHaveBeenCalled();
+      gateway.handleDisconnect(socket as never);
+    });
+
+    // joining and leaving a room are not counted, so a person can always open and close a group chat.
+    it('does not count join and leave', async () => {
+      const socket = fakeSocket(freshSession());
+      gateway.handleConnection(socket as never);
+
+      await sendEvent(socket, 'join_group', { group_id: GROUP_ID });
+      await sendEvent(socket, 'leave_group', { group_id: GROUP_ID });
+
+      expect(tryConsume).not.toHaveBeenCalled();
       gateway.handleDisconnect(socket as never);
     });
   });

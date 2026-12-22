@@ -55,6 +55,22 @@ describe('ChatRoomsService', () => {
     expect(socketsLeave).toHaveBeenCalledWith('group:26');
   });
 
+  // a deleted message is announced to the whole group room, with the id as text.
+  it('announces a deleted message to the group room', () => {
+    service.attach(namespace);
+
+    service.announceMessageDeleted(26, 9007n);
+
+    expect(to).toHaveBeenCalledWith('group:26');
+    expect(emit).toHaveBeenCalledWith('message_deleted', { id: '9007', group_id: 26 });
+  });
+
+  // with no gateway yet, the announcement does nothing and nothing breaks.
+  it('does nothing for a deleted message before the gateway attaches', () => {
+    expect(() => service.announceMessageDeleted(26, 9007n)).not.toThrow();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
   // a socket.io problem is only logged. the member change is already saved and must not fail because of chat.
   it('never throws when socket.io fails', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
