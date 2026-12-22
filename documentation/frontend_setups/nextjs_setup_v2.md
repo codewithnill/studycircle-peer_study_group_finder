@@ -1,8 +1,9 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
+**Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -22,6 +23,7 @@
 | `eslint` | `^9` (installed `9.39.5`) | npm warns that this version is no longer supported. Next.js chose it. See Part 9. |
 | `eslint-config-next` | `16.4.6` | The Next.js lint rules. |
 | `axios` | `1.21.1` (exact, no `^`) | The HTTP client. See Step 8. |
+| `socket.io-client` | `4.8.4` (exact, no `^`) | The live chat connection. Added on 23 December 2026. See Step 23. |
 | npm | `12.0.2` | npm 12 blocks install scripts unless they are approved. No frontend package needed one. |
 
 **No package was added in v2 or on 19 December.** The fonts come from `next/font/google`, the icons are SVG drawings in the code, the scroll reveal uses the browser's own Intersection Observer, the custom dropdown uses React's own `createPortal`, and the lock between tabs uses the browser's own Web Locks API.
@@ -99,6 +101,7 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/login` | Built (19 December 2026) | Log in (the shared auth screen). `?next=` holds the "come back to" page (Decision 21). |
 | `/dev/protected-test` | Built (19 December 2026), development only | The test page of the protected pages |
 | `/groups` | Planned | Find groups (the search page) |
+| `/groups/[id]` | Built (23 December 2026), needs a login | The group page (Decision 22). `?chat=open` opens the chat window (Decision 23). |
 | `/dashboard` | Planned | My groups (the home page after login) |
 
 `/groups` and `/dashboard` need a login, so they go in the `(site)/(protected)` folder when they are built. The header and landing page already link to the planned pages. Until each page is built, its link shows the 404 page. The landing page sections are reached with `/#how-it-works`, `/#features`, `/#leaders`, `/#about`, and `/#faq`.
@@ -114,7 +117,7 @@ A route group is a folder with round brackets in its name, for example `(site)`.
 | Frame | File | What it draws |
 |---|---|---|
 | Root layout | `src/app/layout.tsx` | Only what every page shares: the fonts, the `<noscript>` rule, the skip link, and `AuthProvider`. No header, no `<main>`, no footer. |
-| `(site)` group | `src/app/(site)/layout.tsx` | The full header, `<main id="main-content">`, and the full footer. The landing page and the dev pages live here. Later pages (groups, dashboard) go here too. |
+| `(site)` group | `src/app/(site)/layout.tsx` | The full header, `<main id="main-content">`, and the full footer (public pages only, Decision 24). The landing page, the group page, and the dev pages live here. |
 | `(protected)` group (inside `(site)`) | `src/app/(site)/(protected)/layout.tsx` | Nothing of its own: it wraps every page inside it in the `RequireAuth` guard (Decision 21). The `(site)` layout around it still draws the full header and footer. |
 | `(auth)` group | `src/app/(auth)/layout.tsx` | The slim auth header, `<main id="main-content">`, and the shared auth screen. No footer. `/login` and `/register` live here. |
 | 404 page | `src/app/not-found.tsx` | The full header and footer itself, because Next.js shows it inside the root layout only. |
@@ -198,6 +201,42 @@ A student who opens a members-only page while logged out goes to the login, and 
 | The page after a login | `getAfterAuthPath(next)`: the safe `next` page, or `AFTER_AUTH_PATH` | One rule for every way into the app |
 | The test page | `/dev/protected-test` inside the `(protected)` group, "You are logged in as [name]", `404` in a production build | `/dashboard` does not exist yet, and `/dev/cookie-test` must stay open to logged-out people (it has its own login form) |
 | Real protection | The server | The guard only decides what the browser shows. Every private API route checks the login cookie itself, so skipping the guard gives no data. |
+
+### Decision 22 — the group page (23 December 2026)
+
+It helps a student check a group (topic, exam date, free seats, people) in one place.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Address | `/groups/[id]` inside `(protected)` | Every group route needs a login |
+| A non-member | Sees the group details, but no member list and no chat button | The server gives members and messages to members only |
+| A wrong id or a `404` | One view: "This group does not exist". An id that is not a positive whole number sends no request. | The same answer for every missing group |
+| Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
+| Tabs | A tab bar with only "Overview" | Later tabs (sessions, posts, files) go beside it. No empty tabs are shown. |
+| Leader actions | A marked place in the code, nothing drawn yet | Built later |
+| The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
+
+### Decision 23 — the group chat (23 December 2026)
+
+It keeps study talk inside the group, not in a social media chat.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where it shows | A floating window on the group page (the whole screen on phones), not a tab | The group details stay on screen while chatting. See the design system, Part 15. |
+| Open state | `?chat=open` in the address, members only | It survives a reload |
+| The connection | One Socket.IO connection per open chat window (`src/lib/chat-socket.ts`). Closing the window closes it. | No connection runs when nobody is reading |
+| History | `GET /groups/:id/messages` with `before_id`. Ids are compared as `BigInt`. | An id can be too big for a normal number |
+| After a reconnect | The newest page is loaded again and merged | Messages sent while offline are not missed |
+| The 15 minute cookie runs out | The hook calls `GET /auth/me`, so the shared client refreshes (Decision 20), then connects again, waiting 1 to 15 seconds between tries | The socket cannot refresh by itself. This is the one place that calls `/auth/me` outside `AuthProvider`. |
+| Removed from the group | The window closes and the page says why | A removed member loses access at once |
+| Delete | The author or the leader, after a confirm question | The same rule as the server |
+| Too fast (`429`) or archived (`409`) | A clear message. An archived chat is read only. | The student knows what happened |
+
+Socket.IO client docs: https://socket.io/docs/v4/client-api/
+
+### Decision 24 — no footer inside the app (23 December 2026)
+
+`src/components/hide-on-protected.tsx` draws the footer on public pages only, using `useSelectedLayoutSegments()`. The large footer is for visitors. This changes only the look and protects nothing.
 
 ---
 
@@ -569,6 +608,36 @@ No package was added. A page that needs a login goes in `src/app/(site)/(protect
 | T5. Server down | Logged in on `/dev/protected-test`, stop the API, reload | The red card "Could not check your login" with Try again, no move to `/login`. After the API starts again, Try again shows the page. | ✅ |
 | T6. Session ended mid-use | Logged in on `/dev/cookie-test`, delete both cookies, press Who am I | `me` `401`, `refresh` `401`, then `/login?next=%2Fdev%2Fcookie-test`. After the login, back on the cookie test page. | ✅ |
 
+### Step 23 — Add the chat package (23 December 2026)
+
+Run from `frontend/`:
+
+```powershell
+npm install socket.io-client@4.8.4 --save-exact
+```
+
+```powershell
+git --no-pager diff package.json
+```
+
+Expected: one added line, `"socket.io-client": "4.8.4"`.
+
+### Step 24 — The group page and the chat (23 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/groups/[id]/page.tsx` | Reads the id, and wraps the view in `Suspense` (the view reads `?chat=open`) |
+| `components/groups/group-view.tsx` | Loads the group, its states, the tab bar, and opens the chat |
+| `components/groups/group-header-card.tsx`, `group-members-card.tsx`, `member-avatars.tsx` | The top card, the members list, and the name circles |
+| `components/groups/chat-drawer.tsx`, `chat-panel.tsx`, `chat-message-item.tsx`, `chat-composer.tsx` | The chat window, the message list, one message, and the message box |
+| `hooks/use-group-chat.ts` | History, live messages, sending, deleting, and reconnecting |
+| `lib/chat-socket.ts`, `lib/exam-date.ts`, `lib/initials.ts` | The socket, the exam day count, and the two letter initials |
+| `types/group.ts`, `types/chat.ts` | The reply shapes |
+| `components/hide-on-protected.tsx`, `app/(site)/layout.tsx` | No footer on protected pages |
+| `components/ui/icons.tsx`, `header-nav.tsx`, `logout-button.tsx` | Menu and chat icons, and two letter initials in the header |
+
+**Browser checks that passed:** send, live messages in two windows, older messages on scroll, too fast, backend stopped, archived group, a narrow phone width, and a member removed while the chat is open. Not run: waiting 16 minutes for the login to renew with the chat open.
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -637,6 +706,7 @@ The red error count in DevTools after the last step is expected. The browser log
 | Browser autofill | Chrome and Edge paint a filled box in their own light color, and a saved email can look like a placeholder. | The `autofill:` classes in `inputClasses()`. To remove a saved email from a browser, delete it in the browser's password settings. |
 | `useSearchParams` without `Suspense` | The production build stops with a "missing Suspense boundary" error. | The `(auth)` layout wraps the screen in `Suspense`. |
 | A dropdown list inside a clipping box | The list is cut off at the box's edge. | The `Select` list is drawn at the end of `<body>` through a portal. |
+| "Element type is invalid" for a component that does exist | The dev server still holds old saved files. | Stop `npm run dev`, delete `.next` (Part 7), start again, and press `Ctrl + F5`. |
 
 ---
 
@@ -663,6 +733,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── (site)/                          (NEW: the frame with the full header and footer)
     │   │   │   ├── (protected)/                 (NEW: the pages that need a login)
     │   │   │   │   ├── layout.tsx               (wraps every page inside it in RequireAuth)
+    │   │   │   │   ├── groups/[id]/page.tsx     (NEW: the group page)
     │   │   │   │   └── dev/
     │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
     │   │   │   │           ├── page.tsx
@@ -693,6 +764,8 @@ studycircle-peer_study_group_finder/
     │   │   ├── landing-actions.tsx
     │   │   ├── logout-button.tsx                (NEW)
     │   │   ├── require-auth.tsx                 (NEW: the guard of the protected pages)
+    │   │   ├── hide-on-protected.tsx            (NEW: hides the footer inside the app)
+    │   │   ├── groups/                          (NEW: the group page and chat, Step 24)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -700,18 +773,25 @@ studycircle-peer_study_group_finder/
     │   │       ├── empty-state.tsx
     │   │       ├── error-state.tsx
     │   │       ├── form-field.tsx               (NEW: the shared field pieces)
+    │   │       ├── icons.tsx                    (the shared icons)
     │   │       ├── loading-state.tsx
     │   │       ├── reveal.tsx
     │   │       └── select.tsx                   (NEW: the custom dropdown)
     │   ├── hooks/
-    │   │   └── use-auth.ts
+    │   │   ├── use-auth.ts
+    │   │   └── use-group-chat.ts                (NEW)
     │   ├── lib/
     │   │   ├── api.ts                           (the one Axios client, CHANGED: the automatic refresh)
     │   │   ├── api-error.ts                     (CHANGED: getFieldErrors)
     │   │   ├── auth-rules.ts                    (NEW: limits and password rules)
     │   │   ├── departments.ts                   (NEW: the department list)
-    │   │   └── safe-redirect.ts                 (NEW: the open redirect check and ?next= helpers)
+    │   │   ├── safe-redirect.ts                 (NEW: the open redirect check and ?next= helpers)
+    │   │   ├── chat-socket.ts                   (NEW)
+    │   │   ├── exam-date.ts                     (NEW)
+    │   │   └── initials.ts                      (NEW)
     │   └── types/
+    │       ├── chat.ts                          (NEW)
+    │       ├── group.ts                         (NEW)
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
     ├── .env.local                               (never committed)
@@ -719,7 +799,7 @@ studycircle-peer_study_group_finder/
     ├── AGENTS.md
     ├── eslint.config.mjs
     ├── next.config.ts                           (CHANGED: images.qualities)
-    ├── package.json                             (port 3001, axios 1.21.1, unchanged)
+    ├── package.json                             (port 3001, axios 1.21.1, socket.io-client 4.8.4)
     ├── package-lock.json
     ├── README.md
     └── tsconfig.json
@@ -805,6 +885,7 @@ studycircle-peer_study_group_finder/
 16. **Commit message rule.** `git_commit_guide.md` says "no period at the end of the message", but the project instructions say the first line must end with a period. The team should pick one and fix the other document.
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
 18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
+19. **npm audit (23 December 2026).** Two warnings: `cross-spawn` (critical) and `minimatch` under `@typescript-eslint/typescript-estree` (low). Neither comes from `socket.io-client`. Check them in a separate task, and do not run `npm audit fix` without reading what it changes.
 
 ---
 
@@ -821,7 +902,7 @@ studycircle-peer_study_group_finder/
 - Read `?next=` only through `readSafeNext()` or `getAfterAuthPath()` from `src/lib/safe-redirect.ts`. Never move to a raw `next` value.
 - Never read, store, or log a token in the frontend. Tokens live only in HttpOnly cookies. No `localStorage`, no JSON, no console, no screenshot.
 - Never store, log, or put a password in the address. It lives only in the form's React memory and is cleared after use and when its form is switched off.
-- Read "who is logged in" only with `useAuth()`. Never call `/auth/me` again in a page.
+- Read "who is logged in" only with `useAuth()`. Never call `/auth/me` again in a page. The one exception is the chat reconnect in `use-group-chat.ts` (Decision 23).
 - Never use a Next.js proxy or rewrite to hide the two ports. The cookies are proven to work across ports.
 - Open the app as `http://localhost:3001`, never `127.0.0.1`.
 - Pin new packages to an exact, checked version. Check the `package.json` diff before every commit.
@@ -841,4 +922,5 @@ studycircle-peer_study_group_finder/
 | v1 | 21 November 2026 | First version. Scaffold with `create-next-app` 16.4.6 and the chosen flags, port 3001, Axios 1.21.1 with `withCredentials`, the env files and the `.env.example` fix, the dev-only cookie test page, and the cookie test results (all five checks passed). |
 | v2 | 18 December 2026 | The app layout (header, footer, skip link, theme, fonts), the shared loading, empty, and error states with the error message helper, "who is logged in" (`AuthProvider` and `useAuth()`, one shared request), the landing page with its nine sections and the scroll reveal, the dev-only states preview, Decisions 9 to 13, new traps and troubleshooting rows, and the link to the new design system file. Removed the old progress tracker references from the header, Decision 7, and Part 9. No package added. |
 | v2 (edit) | 19 December 2026 | The login and sign up screen at `/login` and `/register` (Decisions 15 to 17, Step 17), the logout button, the route groups `(site)` and `(auth)` with the 404 page (Decision 14, Step 16), the shared form pieces and the custom dropdown (Decisions 18 and 19, Step 18), `images.qualities` in `next.config.ts` (Step 19), the checks (Step 20), new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |
+| v2 (edit) | 23 December 2026 | The group page at `/groups/[id]` (Decision 22), the live group chat (Decision 23), no footer on protected pages (Decision 24), `socket.io-client` 4.8.4 (Step 23), the files and checks (Step 24), a new trap, the npm audit note, and the new files in the folder tree. |
 | v2 (edit) | 19 December 2026 | The automatic refresh after a `401` (Decision 20, Step 21): one shared refresh, a Web Lock between tabs, the no-refresh list, only a `401` from the refresh ends the session, and the "session ended" slot in `AuthProvider`. The protected pages (Decision 21, Step 22): the `(protected)` route group with the `RequireAuth` guard, the "come back to" page in `?next=` with the open redirect check in `src/lib/safe-redirect.ts` (where `AFTER_AUTH_PATH` now lives), and the dev-only `/dev/protected-test` page. The cookie test page got the Two at once button. The browser tests of both parts, new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |

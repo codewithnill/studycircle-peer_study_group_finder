@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -69,7 +69,7 @@ Both fonts load through `next/font/google` in `layout.tsx`. No npm package is ne
 
 | Font | Class | Used for |
 |---|---|---|
-| **Sora** | `font-display` | Headings, buttons, numbers, the name chip initial |
+| **Sora** | `font-display` | Headings, buttons, numbers, the name chip initials |
 | **Inter** | `font-sans` (the default) | All normal text: paragraphs, labels, chips, forms |
 
 **Sizes used so far:**
@@ -191,11 +191,19 @@ Icons are small SVG drawings written in the code, with no icon package. Each one
 </svg>
 ```
 
-They sit in a soft violet square: `flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent`. No emoji as icons, because emoji look different on every device.
+The shared icons live in `src/components/ui/icons.tsx` (search, groups, log out, and chat). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
+
+A large decorative icon sits in a soft violet square: `flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent`. No emoji as icons, because emoji look different on every device.
+
+### Name circles
+
+Every round circle that stands for a person shows the same two letters: the first letter of the first two words of the name ("Anika Rahman" gives "AR"). The letters come from one helper, `getInitials()` in `src/lib/initials.ts`. The circle uses the gradient `from-primary-strong to-electric` with white bold letters. It is used in the header chip, the phone menu, the members list, and the group card.
+
+A row of circles (the group card) overlaps a little (`-space-x-1`), with a ring in the card color (`ring-2 ring-surface`). It shows at most 5 circles, then "+N". When profile photos exist, the photo replaces the letters.
 
 ### The name chip (user chip)
 
-A letter avatar (the first letter of the name in a gradient circle) next to the name, in a fully rounded box. The name is cut with "..." when it is too long (`max-w-40 truncate`). When profile photos exist, the photo replaces the letter.
+A name circle next to the name, in a fully rounded box. The name is cut with "..." when it is too long (`max-w-40 truncate`).
 
 ---
 
@@ -208,7 +216,7 @@ A letter avatar (the first letter of the name in a gradient circle) next to the 
 | Space between sections | `gap-24` on the page column |
 | Space inside a section | `gap-10` between the title block and the content, `gap-5` between cards |
 | Header | Full width, sticky, `h-16` on phones and `sm:h-18` (72px) from 640px, frosted glass (`bg-background/75 backdrop-blur-md`) |
-| Footer | Four columns from 768px (brand takes two), two from 640px, one on phones |
+| Footer | Four columns from 768px (brand takes two), two from 640px, one on phones. Shown on public pages only: pages that need a login have no footer. |
 | Screen sizes | Phones first. `sm:` = 640px, `md:` = 768px, `lg:` = 1024px |
 | Two-column sections | `grid items-center gap-12 md:grid-cols-2` |
 | Zigzag | Sections with a picture alternate sides (right, left, right), so the page does not feel repetitive |
@@ -393,9 +401,46 @@ Violet and electric blue are used only for the bars, because small text in those
 
 ---
 
+## Part 14. The Group Page Card
+
+The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
+
+| Part | Rule |
+|---|---|
+| Card | `rounded-2xl border border-line bg-surface p-6 shadow-glow sm:p-8` |
+| Columns | From 1024px: the words on the left and the facts in a 17rem column on the right. One column below that. |
+| Left | The chips (subject, level, mode, and closed or archived), the title, the topic, the leader line, and the location for an in-person group |
+| Leader line | "Led by [name]", then "(you)" for the leader or "You're a member" for a member, in `text-accent`. The role is never written a second time. |
+| Fact boxes | `rounded-xl border border-line bg-background/60 p-4`. Exam: the days left, large and in `text-accent`, with the date. Members: "2 of 10", with "(Full)" when no seat is left. There is no separate seats box. |
+| Member circles | Inside the Members box, for members only |
+| Bottom line | Above it a `border-line` divider: "Created [date]" on the left, and the primary "Open chat" button with the chat icon on the right. On phones the button takes the full width. Only members get the button. |
+
+---
+
+## Part 15. The Chat Window
+
+| Part | Rule |
+|---|---|
+| Place | From 640px: a floating window at the bottom right (`sm:right-5 sm:bottom-5 sm:w-96 sm:h-136`), at most the screen height minus 6rem. On phones it covers the whole screen. The page behind it does not move. |
+| Frame | `bg-surface`, and from 640px `rounded-2xl border border-primary/70 shadow-glow`, so it stands apart from the page |
+| Top bar | `bg-surface-raised` with a bottom line: the group name (cut with "..."), "Group chat", and a ✕ button labelled "Close chat" |
+| Keyboard | The focus moves into the window when it opens. Escape closes it. |
+| Own messages | On the right, `border-primary/40 bg-primary/15`, named "You" |
+| Other messages | On the left, `border-line bg-surface-raised`, with the person's name |
+| Time | Bangladesh time, small and `text-muted`, beside the name |
+| Text | Plain text only, line breaks kept, long words cut |
+| Delete | A small text button under own messages (the leader has it under every message). It asks "Delete this message?" first. |
+| Older messages | They load on scroll to the top, and a "Load older messages" button does the same |
+| Connection line | Shown only while not connected: "Connecting..." or "Reconnecting...", `bg-accent/10 text-accent` |
+| Message box | The shared text box look as a growing box, with a primary "Send" button. On a computer Enter sends and Shift+Enter makes a new line. On a phone Enter makes a new line. |
+| Archived group | The message box is replaced by a note, and the delete buttons are hidden |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
 |---|---|---|
 | v1 | 18 December 2026 | First version. The Midnight Neon theme, the Sora and Inter fonts, the shared button helper with hover and press states, the card, chip, and icon styles, layout and spacing, the scroll reveal and motion rules, the shared states, logos and photos, and the accessibility and content rules. |
 | v1 (edit) | 19 December 2026 | Added Part 12 (form fields: the text box with one focus look and the autofill look, the custom `Select` dropdown, the password eye, the strength meter colors, and form messages) and Part 13 (the auth screen frame, slim header, card, and photo panel). Added the auth photos to Part 9, the slide and fade motions and the "relative with overflow-hidden" rule to Part 7, and three accessibility rules to Part 10. No earlier rule changed. |
+| v1 (edit) | 23 December 2026 | Two letter name circles from one helper, the shared menu and chat icons, no footer on pages that need a login, Part 14 (the group page card), and Part 15 (the chat window). The old one letter avatar rule was replaced. |
