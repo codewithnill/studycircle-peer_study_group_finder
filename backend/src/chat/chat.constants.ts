@@ -20,6 +20,8 @@ export const CHAT_EVENTS = {
   removedFromGroup: 'removed_from_group',
   // server -> one connection: the 15-minute login token ran out, so the connection is closed.
   sessionExpired: 'session_expired',
+  // server -> everyone in a group room: a message was deleted, so open screens take it away.
+  messageDeleted: 'message_deleted',
 } as const;
 
 // the longest message body, counted after the spaces at both ends are removed.
@@ -46,6 +48,29 @@ export function userRoom(userId: number): string {
 
 // 409: a message was sent to an archived group. an archived group is kept only for history.
 export const CHAT_GROUP_ARCHIVED_MESSAGE = 'Messages cannot be sent in an archived group';
+
+// 409: someone tried to delete a message in an archived group. an archived group's history never changes.
+export const CHAT_DELETE_ARCHIVED_MESSAGE = 'Messages cannot be deleted in an archived group';
+
+// 404: the message does not exist, was deleted, belongs to a hidden account, or the person is not an active member.
+// safety: every hidden case gives this same reply, so a stranger cannot tell that a message (or a private group) exists.
+export const MESSAGE_NOT_FOUND_MESSAGE = 'This message does not exist';
+
+// 403: an active member who is neither the author nor the leader tried to delete a message.
+export const MESSAGE_DELETE_NOT_ALLOWED_MESSAGE = 'Only the author or the group leader can delete this message';
+
+// ---------- the message rate limit ----------
+
+// one person may send at most 10 messages in any 10 seconds.
+// it is counted by the person's id, not by the address, so a whole classroom behind one campus address
+// does not share one count, and opening a second tab does not double the limit.
+// every send attempt counts, even a refused one, the same way the http rate limits count every call.
+// safety: this stops one account from flooding a group (and the database) with messages.
+export const CHAT_MESSAGE_LIMIT = 10;
+export const CHAT_MESSAGE_WINDOW_MS = 10_000;
+
+// 429: the same plain sentence as every http 429 reply.
+export const CHAT_RATE_LIMIT_MESSAGE = 'Too many requests. Please try again later';
 
 // 400: the event data was not an object at all (for example a plain number or a list).
 // it is the same sentence as broken json on an http route (api shape rules, section 3, rule 6).

@@ -24,10 +24,19 @@ import { ChatAuthService, ChatSession } from './chat-auth.service';
 import { ChatErrorReply, toChatErrorReply } from './chat-errors';
 // import: the reader that checks the data of each event.
 import { parseChatPayload } from './chat-payload';
+// import: the message rate limit (10 messages per person in any 10 seconds).
+import { ChatRateLimiter } from './chat-rate-limiter';
 // import: the rooms service, which other modules use to cut off a removed member.
 import { ChatRoomsService } from './chat-rooms.service';
 // imports: the namespace, the event names, the room helpers, and the server error sentence.
-import { CHAT_EVENTS, CHAT_NAMESPACE, CHAT_SERVER_ERROR_MESSAGE, groupRoom, userRoom } from './chat.constants';
+import {
+  CHAT_EVENTS,
+  CHAT_NAMESPACE,
+  CHAT_RATE_LIMIT_MESSAGE,
+  CHAT_SERVER_ERROR_MESSAGE,
+  groupRoom,
+  userRoom,
+} from './chat.constants';
 // imports: the shapes of the event data.
 import { ChatGroupDto } from './dto/chat-group.dto';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -87,11 +96,12 @@ export class ChatGateway
   // the key is the socket id, so the timer can be stopped when the connection closes earlier.
   private readonly expiryTimers = new Map<string, NodeJS.Timeout>();
 
-  // the constructor receives the three chat services from nestjs.
+  // the constructor receives the four chat services from nestjs.
   constructor(
     private readonly chatAuth: ChatAuthService,
     private readonly messages: MessagesService,
     private readonly rooms: ChatRoomsService,
+    private readonly rateLimiter: ChatRateLimiter,
   ) {}
 
   // runs once, right after the socket.io server starts.
@@ -138,8 +148,9 @@ export class ChatGateway
     socket.on(CHAT_EVENTS.leaveGroup, (payload: unknown, ack?: unknown) => {
       void this.runEvent(socket, payload, ack, (data) => this.leaveGroup(socket, data));
     });
+    // "send_message" also goes through the message rate limit (the last argument).
     socket.on(CHAT_EVENTS.sendMessage, (payload: unknown, ack?: unknown) => {
-      void this.runEvent(socket, payload, ack, (data) => this.sendMessage(session, data));
+      void this.runEvent(socket, payload, ack, (data) => this.sendMessage(session, data), session.userId);
     });
   }
 
@@ -165,11 +176,13 @@ export class ChatGateway
 
   // runs one client event safely and sends the reply to the ack function, when the client gave one.
   // a success reply is { "data": ... }, and an error reply has the three keys of an http error.
+  // "rateLimitUserId" is given only for events that count toward the message rate limit (send_message).
   private async runEvent<T>(
     socket: ChatSocket,
     payload: unknown,
     ack: unknown,
     work: (data: unknown) => Promise<T>,
+    rateLimitUserId?: number,
   ): Promise<void> {
     // a client may send only an ack function and no data, like socket.emit('leave_group', callback).
     // then the function arrives as the first argument, so the two are swapped back.
@@ -178,6 +191,13 @@ export class ChatGateway
     if (typeof payload === 'function' && reply === undefined) {
       reply = payload as Ack;
       data = undefined;
+    }
+
+    // safety: the rate limit is checked first, before any database work, so a flood of messages
+    // costs the server almost nothing. every attempt counts, even one that would be refused later.
+    if (rateLimitUserId !== undefined && !this.rateLimiter.tryConsume(rateLimitUserId)) {
+      reply?.({ status_code: 429, message: CHAT_RATE_LIMIT_MESSAGE, errors: [] });
+      return;
     }
 
     try {

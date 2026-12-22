@@ -8,8 +8,9 @@ import { CHAT_EVENTS, groupRoom, userRoom } from './chat.constants';
 
 // @Injectable() tells nestjs that this class can be created by nestjs and given to other classes (dependency injection).
 @Injectable()
-// the chat rooms service. it is the one door that other modules use to change who receives a group's live messages.
+// the chat rooms service. it is the one door for changing who receives a group's live messages, from outside the gateway.
 // the groups module calls it after a member is removed or leaves, so an open connection loses access at once.
+// the messages service calls it after a delete, so open screens take the deleted message away.
 // it lives in the chat module and is exported, so the groups module imports the chat module and not the other way round.
 // that keeps the two modules free of a circular import.
 export class ChatRoomsService {
@@ -35,6 +36,23 @@ export class ChatRoomsService {
   // no event is sent, because the person pressed "leave" themselves and the frontend already knows.
   removeLeaverFromGroup(userId: number, groupId: number): void {
     this.endGroupAccess(userId, groupId, false);
+  }
+
+  // a message was deleted: every connection in the group room gets "message_deleted" with the message id,
+  // so open screens take the message away at once. the id is sent as text, because json cannot carry a bigint.
+  // the delete is already saved when this runs, so a problem here is only logged.
+  announceMessageDeleted(groupId: number, messageId: bigint): void {
+    if (!this.namespace) {
+      return;
+    }
+    try {
+      this.namespace.to(groupRoom(groupId)).emit(CHAT_EVENTS.messageDeleted, {
+        id: messageId.toString(),
+        group_id: groupId,
+      });
+    } catch (error) {
+      this.logger.error('could not announce the deleted message', error instanceof Error ? error.stack : String(error));
+    }
   }
 
   // pulls every connection of one person out of one group room, and tells them when asked to.
