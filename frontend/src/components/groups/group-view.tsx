@@ -156,7 +156,7 @@ export function GroupView({ groupId }: GroupViewProps) {
             isMember && (
               <button type="button" onClick={() => setChatOpen(!isChatOpen)} aria-expanded={isChatOpen} className={buttonStyles()}>
                 <ChatIcon />
-                Chat
+                Open chat
               </button>
             )
           }

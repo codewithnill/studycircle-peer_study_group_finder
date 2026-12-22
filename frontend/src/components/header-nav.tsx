@@ -10,6 +10,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 // borrows the hook that reads "who is logged in" from the shared AuthProvider.
 import { useAuth } from "@/hooks/use-auth";
+// borrows the helper that makes the letters of a name circle.
+import { getInitials } from "@/lib/initials";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
@@ -84,7 +86,7 @@ export function HeaderNav() {
   }
 
   // the first letter of the name for the small round avatar. "?" is a backup for an empty name.
-  const initial = user.name.trim().charAt(0).toUpperCase() || "?";
+  const initial = getInitials(user.name);
 
   // a small helper: true when a link points to the current page.
   const isCurrent = (href: string) => pathname === href;

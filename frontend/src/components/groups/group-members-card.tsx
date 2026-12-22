@@ -12,6 +12,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { api } from "@/lib/api";
 // borrows the helpers that read the message and the status code of a failed request.
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
+// borrows the helper that makes the letters of a name circle.
+import { getInitials } from "@/lib/initials";
 // borrows the shape of one member. "import type" loads no running code.
 import type { GroupMember } from "@/types/group";
 
@@ -114,7 +116,7 @@ function MembersList({ groupId, onReloadGroup }: MembersListProps) {
               aria-hidden="true"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display font-bold text-white"
             >
-              {Array.from(member.name)[0]?.toUpperCase()}
+            {getInitials(member.name)}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold wrap-break-word">{member.name}</p>
