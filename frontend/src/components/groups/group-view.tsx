@@ -147,7 +147,7 @@ export function GroupView({ groupId }: GroupViewProps) {
 
   return (
     // while the chat is open on a wide screen, the page moves left, so the panel hides nothing.
-    <div className={isChatOpen ? "lg:pr-96" : undefined}>
+    <div>
       <div className={`${COLUMN} flex flex-col gap-6`}>
         <GroupHeaderCard
           group={group}
