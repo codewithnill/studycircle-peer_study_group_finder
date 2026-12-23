@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 116, on 22 December 2026.
-**Next test number:** 117.
+**Tests done up to:** test 138, on 23 December 2026.
+**Next test number:** 139.
 
 ## 1. What This File Is
 
@@ -19,7 +19,7 @@ Use this section when a new chat must continue the API tests.
 **What to attach to the new chat:**
 1. This file (`postman_manual_api_tests.md`).
 2. The newest `studycircle_api_shape_v6.md` (the reply rules), or a newer one.
-3. `studycircle_database_schema_mvp_v4.md` and `studycircle_fixed_values.md`.
+3. `studycircle_database_schema_mvp_v5.md` and `studycircle_fixed_values.md`.
 4. The newest `nestjs_setup_v11.md` (or a newer one).
 
 **Rules for the chat (Claude):**
@@ -47,7 +47,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 3. In Postman, keep **No Environment** selected. Cookies are saved by Postman for `localhost`. Send the requests in the same Postman window, so the cookies are kept.
 4. The seed data must exist. If it does not, run `npm run seed` in `backend/`. This wipes the development database first.
 5. The access cookie lives **15 minutes**. If a protected route (like `me`) gives `401` after a break, log in again first.
-6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. Deleting a chat message allows 20. The live chat allows 10 messages per person in any 10 seconds. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
+6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. Deleting a chat message allows 20. Uploading a group file allows 10, deleting a file 20, each photo upload route 5, and viewing photos 300. The live chat allows 10 messages per person in any 10 seconds. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
 7. Postman shows helper bars ("Fix 401 Unauthorized error", "Add tests", "Change method to POST"). They are not part of the project. Click **Decline**. Do not "fix" the project because of them.
 8. A `GET` request should have no body. If you reuse a `POST` tab for a `GET` request, clear the body.
 9. The live chat (tests 100 to 116) uses a **Socket.IO** request at `http://localhost:3000/chat`, not a normal request. Postman does not send its cookie jar with it. The round 9 notes in Section 7 say how to set it up safely.
@@ -62,6 +62,8 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 | Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 6 it has 1 active member,** Anika, who is the leader, and `max_size` 8. Rafi's row is `left` and `postman01`'s row is `removed`. Both rows stay as history. **After round 7 it has 2 active members** (Anika as the leader and Rafi), `members_can_post` true, and `postman01` `removed` again. **After round 9 it has 1 active member** (Anika, the leader), `status` active, and Rafi `removed`. |
 | Round 7 items | Requests E `125` and F `126`, sessions S1 `56` and S2 `57`, posts P1 `27` and P2 `28`, notification `22` | Made in round 7 on 17 December 2026. S1 ends `completed` with the marks of test 97, S2 `cancelled`, P1 pinned, and P2 soft deleted. A new run makes new ids. Write each one down when it is made. |
 | Round 9 items | Messages M1 `335` and M2 `338`, Rafi's message `336`, and the rate limit messages `339` to `348` | Made in round 9 on 22 December 2026, all in group 26. `336` is soft deleted (test 112). A new run makes new ids. Write each one down when it is made. |
+| File test accounts | `file.leader@example.com` (id `41`), `file.member@example.com` (id `43`), `file.outsider@example.com` | Made in round 10. Password `Correct-horse-9` for all three (throwaway demo value). |
+| Round 10 items | Group `27` "File Test Group", file `1`, join requests `127` and `128` | Made in round 10 on 23 December 2026. A new run makes new ids. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
@@ -93,6 +95,8 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | Post (`201` or `200`) | `data` with `id`, `group_id`, `title`, `body`, `is_pinned`, `author` (`id`, `name`), `author_role`, `can_edit`, `can_delete`, `created_at`, `updated_at`. Delete gives `{ id, deleted: true }`. No email. Checked on 17 December 2026. |
 | Notification (`200`) | `data` with `id`, `type`, `group_id`, `group_title`, `message`, `related_id`, `is_read`, `read_at`, `created_at`. The list adds `meta`. The badge gives `{ unread_count }`, and mark all gives `{ updated_count }`. No `user_id`, no raw payload. Checked on 17 December 2026. |
 | Chat message (`200`, a live event, or an ack) | `id` (text, like `"335"`), `group_id`, `body`, `author` (`id`, `name`), `created_at`. The history list adds `meta` with `limit` and `next_cursor` (text, or null at the end). The ack of a socket event is `{ "data": ... }` or the error shape below. Delete gives `{ id, deleted: true }`. No email. Checked on 22 December 2026. |
+| Group file (`201` or `200`) | `data` with `id`, `group_id`, `title`, `description`, `original_name`, `mime_type`, `size_bytes`, `uploader` (`id`, `name`), `can_delete`, `created_at`. The list adds `meta`. Delete gives `{ id, deleted }`. |
+| Photo upload (`200`) | `data` with `avatar_url` or `cover_url`. |
 | Any error | `status_code`, `message`, `errors` (a list, empty unless it is a form error) |
 
 ## 6. Test Log
@@ -215,6 +219,28 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 114 | The removed member reads the history with their own login | `404` at once | 22 December 2026 |
 | 115 | Sending in an archived group | `409` | 22 December 2026 |
 | 116 | DBeaver: the soft-deleted message row | Row kept with `deleted_at`, the other row untouched | 22 December 2026 |
+| 117 | A member uploads a group file | `201`, the file with `can_delete` true | 23 December 2026 |
+| 118 | List the group files | `200`, one file and `meta` | 23 December 2026 |
+| 119 | Download a group file | `200`, sent as an attachment | 23 December 2026 |
+| 120 | A blocked file type | `400` | 23 December 2026 |
+| 121 | A text file named as a picture | `400`, content does not match | 23 December 2026 |
+| 122 | A file over 10 MB | `413` | 23 December 2026 |
+| 123 | A non-member lists the files | `404` | 23 December 2026 |
+| 124 | A removed member downloads a file | `404` | 23 December 2026 |
+| 125 | A member deletes the leader's file | `403` | 23 December 2026 |
+| 126 | The leader deletes a file | `200`, `deleted` true | 23 December 2026 |
+| 127 | Upload in an archived group | `409` | 23 December 2026 |
+| 128 | Group file upload rate limit | `429` | 23 December 2026 |
+| 129 | Upload a profile photo | `200` with `avatar_url` | 23 December 2026 |
+| 130 | Another person views the photo | `200`, a picture | 23 December 2026 |
+| 131 | Upload a cover photo | `200` with `cover_url` | 23 December 2026 |
+| 132 | The profile shows both photo addresses | `200` | 23 December 2026 |
+| 133 | A photo with a blocked type | `400` | 23 December 2026 |
+| 134 | A photo over 5 MB | `413` | 23 December 2026 |
+| 135 | Remove the profile photo | `200`, `data` null | 23 December 2026 |
+| 136 | View a removed photo | `404` | 23 December 2026 |
+| 137 | Photo of a suspended account | `404` | 23 December 2026 |
+| 138 | Photo upload rate limit | `429` | 23 December 2026 |
 
 **Rounds:**
 
@@ -229,6 +255,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 7 | 17 December 2026 | 71 to 98 | Study sessions, the dashboard and "my groups" lists, group posts, and the notification bell (a stranger refused, a session with a Bangladesh time, no time zone refused, the place rule, the notifications in DBeaver, completing too early, edit, cancel, a leader post and its pin, "I will attend", the dashboard, a member refused on cancel and on posting, the bell list, the badge, mark one and mark all, my groups, the "members can post" switch, a member post, editing another person's post, another person's notification, the soft delete with the DBeaver rows, a removal, completing after the start, the attendance marks, and the removed member checked with their own login). All passed. Test 71 ran last, after test 98. Test 96 first gave `409`, because a start time written in DBeaver with `now()` was read 6 hours late by the app. This found the time zone problem, which was fixed the same day (see the note on time zones in Section 7). The rate limits, the 3-pin limit, and an archived group are covered by the e2e tests only. |
 | 8 | 18 December 2026 | 99 | The password strength rule for register (a weak but long password). Passed. The not-allowed character case and the strong password with spaces are covered by the e2e tests only. |
 | 9 | 22 December 2026 | 100 to 116 | The real-time group chat (connect, join, send, live delivery to a second member, no login and no origin refused, a non-member refused, a blank message, the message rate limit, the history in cursor pages and a bad cursor, a delete refused for another member, the author's soft delete with the live event, a removed member cut off on their own open connection and refused on the history, an archived group, and the soft-deleted row in DBeaver). All passed. The tests ran in a different order than their numbers (see Section 7). Postman does not send its cookie jar with Socket.IO, so the login cookie was sent from a Postman global variable, which was deleted after the round. The first try of test 103 showed Rafi as the author, because that tab had connected again after Rafi's login, which proves the server takes the sender from the login. A wrong (not missing) origin, a suspended account on an open connection, the token expiry, and the leaver with no event are covered by the e2e and unit tests only. Group 26 ends with Anika as the only active member. |
+| 10 | 23 December 2026 | 117 to 138 | Group files (upload, list, download, blocked types, size limit, access, delete, archived group, rate limit) and profile and cover photos (upload, view, profile addresses, refused uploads, remove, suspended account, rate limit). |
 
 ## 7. Test Details
 
@@ -328,6 +355,30 @@ Replace `M1`, `M2`, and the other message ids with the real ids. Write each one 
 ### Cleanup SQL (DBeaver, database `studycircle`)
 
 Run these in DBeaver, connected to the `studycircle` database (not `studycircle_test`).
+
+**Archive group 27** (before test 127). Use your own group id:
+
+```sql
+UPDATE groups SET status = 'archived' WHERE id = 27;
+```
+
+**Put group 27 back to active** (after test 127):
+
+```sql
+UPDATE groups SET status = 'active' WHERE id = 27;
+```
+
+**Suspend the file leader** (before test 137):
+
+```sql
+UPDATE users SET status = 'suspended' WHERE email = 'file.leader@example.com';
+```
+
+**Restore the file leader** (after test 137):
+
+```sql
+UPDATE users SET status = 'active' WHERE email = 'file.leader@example.com';
+```
 
 **Delete the Postman test account** (use this before test 01 if the account already exists). Its refresh tokens are deleted with it, because that foreign key uses `Cascade`:
 
@@ -3644,6 +3695,472 @@ SELECT id, group_id, user_id, body, deleted_at IS NOT NULL AS is_deleted, delete
 **Expected:** exactly 2 rows. Row 335: user 2, body "Bring the 2024 past paper on Sunday" (no spaces at the ends), `is_deleted` false, `deleted_at` NULL. Row 336: user 3, body "Rafi, can you bring the calculator?", `is_deleted` true, and `deleted_at` filled with the time of test 112.
 
 **Cleanup:** none. After round 9, run "Clean up the chat setup in Postman" above.
+
+---
+
+**The tests of round 10 (117 to 138) use the three file test accounts and run in number order.**
+
+**Accounts and group (setup, no number).** For each account, `POST /auth/register` with this body, changing the name and email:
+
+```json
+{ "name": "File Leader", "email": "file.leader@example.com", "password": "Correct-horse-9" }
+```
+
+The other two are `File Member` (`file.member@example.com`) and `File Outsider` (`file.outsider@example.com`). To log in, `POST /auth/login` with the `email` and `password`. As the leader, `POST /groups`:
+
+```json
+{ "title": "File Test Group", "subject_id": 1, "description": "Group for testing files.", "mode": "online", "max_size": 5 }
+```
+
+Replace `27`, the file id, and the user ids with your own.
+
+**Test files (on the Desktop).** `notes.txt` with the text `graph theory notes`. `picture.svg` with the text `<svg></svg>`. `fake.png` with the text `this is only text`. `big.txt` of 11 MB, made in PowerShell:
+
+```powershell
+fsutil file createnew "$([Environment]::GetFolderPath('Desktop'))\big.txt" 11000000
+```
+
+In Postman, the body type is chosen in the dropdown under **Body**. The key type (**Text** or **File**) is chosen at the right side of the **Key** box.
+
+---
+
+### Test 117 — A member uploads a group file
+
+**What it is for:** a member can share a file inside the group.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`. Also Text rows `title` = `Week 1 notes` and `description` = `Basics of graphs`.
+
+**Expected:** status `201`.
+
+```json
+{ "data": { "id": 1, "group_id": 27, "title": "Week 1 notes", "description": "Basics of graphs", "original_name": "notes.txt", "mime_type": "text/plain", "size_bytes": 18, "uploader": { "id": 41, "name": "File Leader" }, "can_delete": true, "created_at": "2026-12-23T15:48:02.667Z" } }
+```
+
+The stored file name is not in the reply.
+
+---
+
+### Test 118 — List the group files
+
+**What it is for:** members see the files of their group.
+
+**Before:** test 117, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: none.
+
+**Expected:** status `200`, `data` with the file of test 117, and `"meta": { "page": 1, "limit": 10, "total": 1, "total_pages": 1 }`.
+
+---
+
+### Test 119 — Download a group file
+
+**What it is for:** a member gets the file back.
+
+**Before:** test 117, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/files/1/download
+```
+
+Body: none. In the reply area, open **Headers**.
+
+**Expected:** status `200`, the text `graph theory notes`, and `Content-Disposition` starting with `attachment` and holding `notes.txt`.
+
+---
+
+### Test 120 — A blocked file type
+
+**What it is for:** only the six allowed types get in.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `picture.svg`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "Only PDF, PNG, JPEG, DOCX, PPTX and TXT files are allowed", "errors": [] }
+```
+
+---
+
+### Test 121 — A text file named as a picture
+
+**What it is for:** the real content is checked, not only the name.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `fake.png`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "The file content does not match its name ending", "errors": [] }
+```
+
+---
+
+### Test 122 — A file over 10 MB
+
+**What it is for:** a file over 10 MB is refused.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `big.txt`.
+
+**Expected:** status `413`.
+
+```json
+{ "status_code": 413, "message": "File too large", "errors": [] }
+```
+
+---
+
+### Test 123 — A non-member lists the files
+
+**What it is for:** a stranger cannot even learn that the group exists.
+
+**Before:** log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+---
+
+### Test 124 — A removed member downloads a file
+
+**What it is for:** a removed member loses access at once.
+
+**Before:** do these steps first:
+1. As the member, `POST /groups/27/join-requests` with `{}`. Note the request id.
+2. As the leader, `POST /join-requests/REQUEST_ID/approve` (no body). Click once.
+3. As the leader, `GET /groups/27/members` to read the member's `user_id`, then `DELETE /groups/27/members/MEMBER_ID`.
+4. Log in as the member.
+
+```text
+GET http://localhost:3000/api/v1/files/1/download
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This file does not exist", "errors": [] }
+```
+
+---
+
+### Test 125 — A member deletes the leader's file
+
+**What it is for:** a normal member cannot delete another person's file.
+
+**Before:** the member sends a new join request, the leader approves it, then log in as the member.
+
+```text
+DELETE http://localhost:3000/api/v1/files/1
+```
+
+Body: none.
+
+**Expected:** status `403`.
+
+```json
+{ "status_code": 403, "message": "Only the uploader or the group leader can delete this file", "errors": [] }
+```
+
+---
+
+### Test 126 — The leader deletes a file
+
+**What it is for:** the leader can remove a file.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+DELETE http://localhost:3000/api/v1/files/1
+```
+
+Body: none. Click **Send** once.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "id": 1, "deleted": true } }
+```
+
+---
+
+### Test 127 — Upload in an archived group
+
+**What it is for:** an archived group takes no new files.
+
+**Before:** log in as `file.leader@example.com`. Run the "Archive group 27" SQL in "Cleanup SQL" above.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "Files cannot be changed in an archived group", "errors": [] }
+```
+
+**Cleanup:** run the "Put group 27 back to active" SQL.
+
+---
+
+### Test 128 — Group file upload rate limit
+
+**What it is for:** one address cannot flood a group with files.
+
+**Before:** group 27 is active. Log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`. Click **Send** 11 times within one minute.
+
+**Expected:** the first 10 give `201`, then `429`.
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+**Cleanup:** wait 60 seconds.
+
+---
+
+### Test 129 — Upload a profile photo
+
+**What it is for:** a person can set a profile photo.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "avatar_url": "/api/v1/users/41/avatar?v=5ff4cb53" } }
+```
+
+The letters after `v=` change with every new photo.
+
+---
+
+### Test 130 — Another person views the photo
+
+**What it is for:** other logged-in people can see the photo.
+
+**Before:** test 129. Log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/users/41/avatar
+```
+
+Body: none.
+
+**Expected:** status `200` and a square picture.
+
+---
+
+### Test 131 — Upload a cover photo
+
+**What it is for:** a person can set a cover photo.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/cover
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "cover_url": "/api/v1/users/41/cover?v=46d0e183" } }
+```
+
+---
+
+### Test 132 — The profile shows both photo addresses
+
+**What it is for:** the profile tells the frontend where the photos are.
+
+**Before:** tests 129 and 131, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/users/me/profile
+```
+
+Body: none.
+
+**Expected:** status `200` with `avatar_url` and `cover_url` filled. No `avatar_path` or `cover_path`.
+
+---
+
+### Test 133 — A photo with a blocked type
+
+**What it is for:** only PNG and JPEG photos get in.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `picture.svg`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "Only PNG and JPEG photos are allowed", "errors": [] }
+```
+
+---
+
+### Test 134 — A photo over 5 MB
+
+**What it is for:** a photo over 5 MB is refused.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `big.txt`. The size is checked before the type.
+
+**Expected:** status `413`.
+
+```json
+{ "status_code": 413, "message": "File too large", "errors": [] }
+```
+
+---
+
+### Test 135 — Remove the profile photo
+
+**What it is for:** a person can remove their photo.
+
+**Before:** log in as `file.leader@example.com`. A profile photo exists.
+
+```text
+DELETE http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: none.
+
+**Expected:** status `200`.
+
+```json
+{ "data": null }
+```
+
+---
+
+### Test 136 — View a removed photo
+
+**What it is for:** a removed photo is really gone.
+
+**Before:** test 135.
+
+```text
+GET http://localhost:3000/api/v1/users/41/avatar
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This photo does not exist", "errors": [] }
+```
+
+---
+
+### Test 137 — Photo of a suspended account
+
+**What it is for:** photos of a suspended account are hidden.
+
+**Before:** a cover photo exists. Run the "Suspend the file leader" SQL, then log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/users/41/cover
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This photo does not exist", "errors": [] }
+```
+
+**Cleanup:** run the "Restore the file leader" SQL.
+
+---
+
+### Test 138 — Photo upload rate limit
+
+**What it is for:** photo uploads are limited.
+
+**Before:** the file leader is active. Log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/cover
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`. Click **Send** 6 times within one minute.
+
+**Expected:** the first 5 give `200`, then `429`.
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+**Cleanup:** wait 60 seconds.
 
 ---
 

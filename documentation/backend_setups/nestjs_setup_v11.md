@@ -1,6 +1,6 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 22 December 2026
+**Last updated:** 23 December 2026
 
 ## What Changed in This Version
 
@@ -64,6 +64,8 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | UPDATED | The unit test count is now 569 in 56 suites (it was 477 in 43 after Step 87, 427 in 42 after Step 86, 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 176 in 14 suites (it was 155 in 13 after Step 87, 152 in 13 after Step 86, 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 21 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
+| ADDED | Part 22: the shared file service, the group files routes, and the profile and cover photos, with `sharp` and one migration | Part 22, Steps 94 to 97 |
+| ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for files and photos | Final Folder Structure (After Files and Photos), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 
 ## What This Setup Produces
 
@@ -72,7 +74,7 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 | Location | Purpose | Final state |
 |---|---|---|
 | `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, the member routes (member list, leave, remove, handover, and the auto-promote), the study session routes with attendance and the dashboard list, the "my groups" list, the group post routes, the notification bell, the real-time group chat (a Socket.IO gateway, the history with cursor pages, the message delete, and a message rate limit), six feature modules and the `lookups`, `notifications`, `join-requests`, and `posts` modules, a seed script, and a test database setup for e2e tests |
-| `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
+| `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 3 migrations, and `seed.ts` with 11 helper files in `seed/` |
 | `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 30 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, 2 from Part 14: the retry helper `run-serializable.ts` and its spec, and 7 from Part 21: the cursor helper, the cursor query DTO, and the bigint id pipe, each with its spec, and the cursor test of the interceptor) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
 | `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, 1 time zone test file, 1 chat test file, and 6 support files in `support/` |
@@ -3261,6 +3263,118 @@ How a refused connection looks:
 
 ---
 
+# Part 22 — Group Files and Profile Photos (ADDED)
+
+**What problem this solves:** study material gets lost in outside chat apps, and a removed member keeps a copy of the link. Now files live inside the group and only active members can get them. Profile and cover photos help students see who they may study with, without leaking where a photo was taken.
+
+> **Status (23 December 2026):** the work in this part is written and checked. `npx tsc --noEmit` prints no errors. `npm run lint` shows 0 warnings and 0 errors (on 200 files). `npm test` passes 620 tests in 61 suites (it was 569 in 56). `npm run test:e2e` passes 211 tests in 16 suites (it was 176 in 14). Postman tests 117 to 138 were run.
+
+## Step 94 — The File and Photo Decisions
+
+| Question | Decision |
+|---|---|
+| Where are files saved? | On the server disk, in a private folder, under a random name. One small storage service does all reading and writing. |
+| Which group file types? | PDF, PNG, JPEG, DOCX, PPTX, and TXT. The name ending **and** the real content are checked. Office files with macros are refused. |
+| Group file size | 10 MB. |
+| Who can do what with group files? | Active members upload, list, and download. The uploader or the leader deletes. An archived group refuses upload and delete. |
+| Deleting a group file | A soft delete (`deleted_at`). The bytes stay on disk for now. |
+| Which photo types? | PNG and JPEG only, checked by content. No WebP for now. |
+| Photo size limit | 5 MB for both photos. |
+| Saved photo | Always a JPEG. Profile 512×512, cover 1500×500, cut from the centre. See-through parts become white. |
+| Hidden photo data | Removed by saving the picture again. |
+| Who sees photos? | Any logged-in person. Photos of a suspended or deleted account give `404`. |
+| Changing or removing a photo | The old file is deleted from disk. |
+| Folders for group files | Not now. `file_folders` is a later release. |
+
+## Step 95 — Install the Packages
+
+Run from `backend/`:
+
+```powershell
+npm install -D @types/multer
+```
+
+```powershell
+npm install --save-exact sharp@0.35.6
+```
+
+`multer` (reads an uploaded file) already comes with `@nestjs/platform-express`. `sharp` (reads, resizes, and saves pictures) is pinned to the exact version `0.35.6`.
+
+**Optional setting:** `UPLOAD_DIR` in `backend/.env` changes the private upload folder. When it is missing, the folder is `backend/uploads/`. The line is listed in `backend/.env.example`. The root `.gitignore` already blocks `backend/uploads/`.
+
+## Step 96 — The Storage Service, Group Files, and Photos
+
+**The storage service** (`src/storage/`): `save()`, `open()`, and `remove()`. It knows three folders: `group-files`, `profile-photos`, and `cover-photos`. It makes the random name itself and refuses any other name shape, so a name can never point outside the folder.
+
+**Group files** (`src/files/`):
+
+| Route | Who | Limit per minute |
+|---|---|---|
+| `POST /groups/:id/files` (form-data: `file`, optional `title`, `description`) | Active member | 10 |
+| `GET /groups/:id/files` | Active member | Default 100 |
+| `GET /files/:id/download` | Active member | Default 100 |
+| `DELETE /files/:id` | Uploader or leader | 20 |
+
+The membership check reads the database on every request, so a removed member loses access at once. Upload saves the bytes first, then writes the row inside a Serializable transaction that checks the membership again. When the row cannot be saved, the bytes are removed.
+
+**Photos** (`src/users/photos/`):
+
+| Route | Who | Limit per minute |
+|---|---|---|
+| `PUT /users/me/avatar` and `PUT /users/me/cover` (form-data: `file`) | The logged-in person | 5 each |
+| `DELETE /users/me/avatar` and `DELETE /users/me/cover` | The logged-in person | Default 100 |
+| `GET /users/:id/avatar` and `GET /users/:id/cover` | Any logged-in person | 300 |
+
+Both profile replies now show `avatar_url` and `cover_url`, or `null`.
+
+**The migration.** `20261223152000_add_profile_photo_columns` adds two optional columns to `users`: `avatar_path` and `cover_path`. They hold only the random file name and are never sent. This is schema **v5**. Password reset will be v6 with the migration `add_password_reset_tokens`.
+
+On your own database, run from `backend/`:
+
+```powershell
+npx prisma migrate deploy
+```
+
+```powershell
+npx prisma generate
+```
+
+After a new migration, check that the two hand-written indexes are still there (DBeaver, database `studycircle`, expect 2 rows):
+
+```sql
+SELECT indexname FROM pg_indexes
+WHERE indexname IN (
+  'group_members_one_active_leader_per_group',
+  'join_requests_one_pending_per_user_group'
+);
+```
+
+## Step 97 — Tests and Verify Part 22
+
+| Test file | What it proves |
+|---|---|
+| `src/storage/storage.service.spec.ts` | Saving, opening, removing, and refusing a bad name. |
+| `src/files/file-content.spec.ts`, `file-name.spec.ts`, `files.service.spec.ts` | The content checks, the safe file names, and the group file rules. |
+| `src/users/photos/photo-image.spec.ts` | GPS data is removed, the fixed sizes, and refused content. |
+| `test/group-files.e2e-spec.ts` | The four routes, blocked types, a wrong name ending, the 10 MB limit, non-members, removed members, archived groups, and the rate limit. |
+| `test/profile-photos.e2e-spec.ts` | Upload, view, change, remove, the GPS data, blocked types, the 5 MB limit, hidden accounts, and the rate limit. |
+
+The e2e tests save files under `backend/uploads/test`.
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run test:e2e`.
+
+## Known Limits of Files and Photos
+
+| Limit | Plain-English explanation |
+|---|---|
+| Server disk only | More than one server would need cloud storage. Only the storage service changes. |
+| Deleted group files stay on disk | A clean-up job can come later. |
+| No virus scan | The type and content are checked, but the file is not scanned. |
+| No folders for group files | Later release. |
+| No WebP photos | Can be added later. |
+
+---
+
 ## Final Folder Structure (Just After NestJS Setup)
 
 This is the exact folder and file structure immediately after running the NestJS setup commands (Steps 1 to 7). A zipped copy of this repository matches this state. The tree represents the project state **just after the NestJS setup is complete**. Dependency contents are collapsed because `node_modules/` contains thousands of generated files. Git internals are also collapsed to keep the verification tree readable.
@@ -3845,6 +3959,52 @@ backend/
         └── create-test-app.ts                     (CHANGED: createListeningTestApp)
 ```
 
+## Final Folder Structure (After Files and Photos) (ADDED)
+
+This shows only what is **new or changed** after Part 22.
+
+```text
+backend/
+├── .env.example                                   (CHANGED: optional UPLOAD_DIR)
+├── package.json                                   (CHANGED: sharp, @types/multer)
+├── package-lock.json                              (CHANGED)
+├── prisma/
+│   ├── schema.prisma                              (CHANGED: avatarPath, coverPath)
+│   └── migrations/
+│       └── 20261223152000_add_profile_photo_columns/
+│           └── migration.sql                      (NEW)
+├── src/
+│   ├── app.module.ts                              (CHANGED: FilesModule)
+│   ├── storage/
+│   │   ├── storage.module.ts                      (NEW)
+│   │   └── storage.service.ts                     (NEW, + spec)
+│   ├── files/
+│   │   ├── files.constants.ts                     (NEW)
+│   │   ├── file-content.ts                        (NEW, + spec)
+│   │   ├── file-name.ts                           (NEW, + spec)
+│   │   ├── files.service.ts                       (NEW, + spec)
+│   │   ├── files.controller.ts                    (NEW)
+│   │   ├── files.module.ts                        (CHANGED)
+│   │   └── dto/
+│   │       └── upload-file.dto.ts                 (NEW)
+│   └── users/
+│       ├── users.module.ts                        (CHANGED)
+│       ├── users.service.ts                       (CHANGED: photo addresses, + spec)
+│       └── photos/
+│           ├── photo-kinds.ts                     (NEW)
+│           ├── photo-image.ts                     (NEW, + spec)
+│           ├── photos.service.ts                  (NEW)
+│           └── photos.controller.ts               (NEW)
+└── test/
+    ├── group-files.e2e-spec.ts                    (NEW)
+    ├── profile-photos.e2e-spec.ts                 (NEW)
+    ├── users.e2e-spec.ts                          (CHANGED: the two new reply keys)
+    └── support/
+        ├── sample-files.ts                        (NEW)
+        ├── sample-photos.ts                       (NEW)
+        └── test-env.ts                            (CHANGED: the test upload folder)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -3994,6 +4154,12 @@ backend/
 | A chat message is in the database but not in the history | `deleted_at` is filled (a soft delete), or the author's account is suspended or deleted. | Check `deleted_at` in `messages` and `status` in `users` in DBeaver. This is on purpose. |
 | Postman's Socket.IO tab connects as the wrong person | The tab connected again after a new login, and the `Cookie` header read the newest login. | Give each person their own Socket.IO tab, and after a new login never connect a tab that belongs to someone else. |
 | A chat gateway change makes every event fail, or the HTTP filter logs `response.status is not a function` | An event was moved to `@SubscribeMessage()`, so the HTTP guards, pipes, interceptor, and filter ran on it. | Keep the chat events in `socket.on()` inside `handleConnection()` (Part 21, Step 88). |
+| A file or photo upload gives `413`, `File too large` | A group file is over 10 MB, or a photo is over 5 MB. | Use a smaller file. |
+| An upload gives `400`, `Please choose a file to upload` or `Please choose a photo to upload` | The form-data row is missing, is not named `file`, or its type is **Text**. | Name the key `file` and set its type to **File**. |
+| An upload gives `400`, `The file content does not match its name ending` | The file was renamed. | Use the real file with its real ending. |
+| A download gives `404`, `This file does not exist`, but the row exists | The person is not an active member, the file is soft deleted, or the bytes are missing from the upload folder. | Check the membership, `deleted_at`, and the server terminal. |
+| A photo view gives `404`, `This photo does not exist` | No photo, or the account is suspended or deleted. | Check `status`, `avatar_path`, and `cover_path` in DBeaver. |
+| TypeScript says `avatarPath` does not exist | The Prisma client is old. | Run `npx prisma generate` in `backend/`. |
 
 ## Quick Cheat Sheet
 
@@ -4096,6 +4262,11 @@ backend/
 | Read the chat history (Postman) | `GET http://localhost:3000/api/v1/groups/26/messages?limit=30`, then `?before_id=<next_cursor>` |
 | Delete a chat message (Postman, as the author or the leader) | `DELETE http://localhost:3000/api/v1/messages/9007` |
 | Check which package brings in an audit finding | `npm explain cross-spawn` |
+| Apply pending migrations to your own database | `npx prisma migrate deploy` |
+| Upload a group file (Postman, as a member) | `POST http://localhost:3000/api/v1/groups/27/files`, form-data `file` |
+| List or download group files | `GET /api/v1/groups/27/files`, `GET /api/v1/files/1/download` |
+| Upload a profile or cover photo (Postman) | `PUT http://localhost:3000/api/v1/users/me/avatar` or `/cover`, form-data `file` |
+| Run only the file and photo e2e tests | `npm run test:e2e -- group-files profile-photos` |
 
 ## Rules to Never Forget
 
@@ -4240,3 +4411,6 @@ backend/
 - The chat history uses the shared cursor helper (`before_id`, `limit`, `next_cursor` as text). A later fast-growing list reuses it, never a second copy.
 - The message rate limit counts by user id and runs before any database work. Never raise it or turn it off to make a test pass.
 - Pin the chat packages to exact versions that match the installed `@nestjs/core`. Never run `npm audit fix --force`, because it downgrades Prisma.
+- Never put uploaded files in a public folder, and never save a file under the name the person sent.
+- Check the real content of an upload, not only its name ending.
+- Send a group file only after the membership check.
