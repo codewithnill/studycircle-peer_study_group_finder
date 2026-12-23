@@ -100,7 +100,9 @@ describe('users routes (e2e)', () => {
       // the keys are exactly these. no password_hash and no status.
       expect(Object.keys(res.body.data).sort()).toEqual([
         'academic_year',
+        'avatar_url',
         'bio',
+        'cover_url',
         'department',
         'email',
         'id',
@@ -116,6 +118,8 @@ describe('users routes (e2e)', () => {
         academic_year: 2,
         bio: null,
         role: 'student',
+        avatar_url: null,
+        cover_url: null,
         subjects: [],
       });
     });
@@ -314,7 +318,9 @@ describe('users routes (e2e)', () => {
 
       expect(Object.keys(res.body.data).sort()).toEqual([
         'academic_year',
+        'avatar_url',
         'bio',
+        'cover_url',
         'department',
         'id',
         'name',

@@ -101,6 +101,11 @@ model User {
   academicYear      Int?      @map("academic_year") @db.SmallInt
   bio               String?   @db.VarChar(500)
   institutionId     Int?      @map("institution_id")
+  // the random file name of the profile photo on disk. empty when there is no photo.
+  // safety: this name is never sent to the client.
+  avatarPath        String?   @map("avatar_path") @db.VarChar(255)
+  // the same for the wide cover photo at the top of the profile.
+  coverPath         String?   @map("cover_path") @db.VarChar(255)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)

@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 99, on 18 December 2026.
-**Next test number:** 100.
+**Tests done up to:** test 138, on 23 December 2026.
+**Next test number:** 139.
 
 ## 1. What This File Is
 
@@ -19,7 +19,7 @@ Use this section when a new chat must continue the API tests.
 **What to attach to the new chat:**
 1. This file (`postman_manual_api_tests.md`).
 2. The newest `studycircle_api_shape_v6.md` (the reply rules), or a newer one.
-3. `studycircle_database_schema_mvp_v4.md` and `studycircle_fixed_values.md`.
+3. `studycircle_database_schema_mvp_v5.md` and `studycircle_fixed_values.md`.
 4. The newest `nestjs_setup_v11.md` (or a newer one).
 
 **Rules for the chat (Claude):**
@@ -47,19 +47,23 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 3. In Postman, keep **No Environment** selected. Cookies are saved by Postman for `localhost`. Send the requests in the same Postman window, so the cookies are kept.
 4. The seed data must exist. If it does not, run `npm run seed` in `backend/`. This wipes the development database first.
 5. The access cookie lives **15 minutes**. If a protected route (like `me`) gives `401` after a break, log in again first.
-6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
+6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. Deleting a chat message allows 20. Uploading a group file allows 10, deleting a file 20, each photo upload route 5, and viewing photos 300. The live chat allows 10 messages per person in any 10 seconds. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
 7. Postman shows helper bars ("Fix 401 Unauthorized error", "Add tests", "Change method to POST"). They are not part of the project. Click **Decline**. Do not "fix" the project because of them.
 8. A `GET` request should have no body. If you reuse a `POST` tab for a `GET` request, clear the body.
+9. The live chat (tests 100 to 116) uses a **Socket.IO** request at `http://localhost:3000/chat`, not a normal request. Postman does not send its cookie jar with it. The round 9 notes in Section 7 say how to set it up safely.
 
 ## 5. Demo Data Used by the Tests
 
 | Item | Value | Notes |
 |---|---|---|
-| Postman test account | `postman01@studycircle.test`, id `34` | Made by test 01. Password `Postman@123`. Role `student`. In round 5 it is the student who is not in group 26 (tests 55 to 60). In round 6 it joins group 26 and is then removed (tests 61 to 69). In round 7 it joins again (request E), sees a session, and is removed again in test 95 (tests 93, 95, 98, and 71). |
+| Postman test account | `postman01@studycircle.test`, id `34` | Made by test 01. Password `Postman@123`. Role `student`. In round 5 it is the student who is not in group 26 (tests 55 to 60). In round 6 it joins group 26 and is then removed (tests 61 to 69). In round 7 it joins again (request E), sees a session, and is removed again in test 95 (tests 93, 95, 98, and 71). In round 9 it is the non-member of test 106. |
 | Seed student | `student01@studycircle.test` | Made by the seed script. Password `Student@12345`. Name "Anika Rahman" (checked on 17 November 2026). Seed ids start at 2 for the first student. The leader of group 26 (she hands it to Rafi in test 65 and gets it back by the auto-promote in test 70). |
-| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37, as the student who asks to join in round 5, and as the leader for tests 68 to 70 in round 6. In round 7 he joins again (request F) and is the member for tests 81 to 89, 91, and 92. |
-| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 6 it has 1 active member,** Anika, who is the leader, and `max_size` 8. Rafi's row is `left` and `postman01`'s row is `removed`. Both rows stay as history. **After round 7 it has 2 active members** (Anika as the leader and Rafi), `members_can_post` true, and `postman01` `removed` again. |
+| Second seed student | `student02@studycircle.test`, id `3` | Made by the seed script. Password `Student@12345`. Name "Rafi Sarker" (checked on 20 November 2026). Used as "another person" in tests 24, 25, 34, 35, and 37, as the student who asks to join in round 5, and as the leader for tests 68 to 70 in round 6. In round 7 he joins again (request F) and is the member for tests 81 to 89, 91, and 92. In round 9 he is the second chat member (tests 103, 111, and 112), and the leader removes him in test 113, so his row is `removed`. |
+| Demo group | id `26`, "Trees and graphs exam prep" | Made by test 30 on 22 November 2026, with Anika Rahman (id 2) as leader. Edited by test 36. A new run of test 30 makes a group with a new id. **After round 6 it has 1 active member,** Anika, who is the leader, and `max_size` 8. Rafi's row is `left` and `postman01`'s row is `removed`. Both rows stay as history. **After round 7 it has 2 active members** (Anika as the leader and Rafi), `members_can_post` true, and `postman01` `removed` again. **After round 9 it has 1 active member** (Anika, the leader), `status` active, and Rafi `removed`. |
 | Round 7 items | Requests E `125` and F `126`, sessions S1 `56` and S2 `57`, posts P1 `27` and P2 `28`, notification `22` | Made in round 7 on 17 December 2026. S1 ends `completed` with the marks of test 97, S2 `cancelled`, P1 pinned, and P2 soft deleted. A new run makes new ids. Write each one down when it is made. |
+| Round 9 items | Messages M1 `335` and M2 `338`, Rafi's message `336`, and the rate limit messages `339` to `348` | Made in round 9 on 22 December 2026, all in group 26. `336` is soft deleted (test 112). A new run makes new ids. Write each one down when it is made. |
+| File test accounts | `file.leader@example.com` (id `41`), `file.member@example.com` (id `43`), `file.outsider@example.com` | Made in round 10. Password `Correct-horse-9` for all three (throwaway demo value). |
+| Round 10 items | Group `27` "File Test Group", file `1`, join requests `127` and `128` | Made in round 10 on 23 December 2026. A new run makes new ids. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
@@ -90,6 +94,9 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | My groups (`200`) | `data` is a list of cards with `id`, `title`, `subject`, `level`, `mode`, `exam_date`, `status`, `max_size`, `member_count`, `seats_left`, `my_role`, `joined_at`, `next_session_at`, and `meta`. Checked on 17 December 2026. |
 | Post (`201` or `200`) | `data` with `id`, `group_id`, `title`, `body`, `is_pinned`, `author` (`id`, `name`), `author_role`, `can_edit`, `can_delete`, `created_at`, `updated_at`. Delete gives `{ id, deleted: true }`. No email. Checked on 17 December 2026. |
 | Notification (`200`) | `data` with `id`, `type`, `group_id`, `group_title`, `message`, `related_id`, `is_read`, `read_at`, `created_at`. The list adds `meta`. The badge gives `{ unread_count }`, and mark all gives `{ updated_count }`. No `user_id`, no raw payload. Checked on 17 December 2026. |
+| Chat message (`200`, a live event, or an ack) | `id` (text, like `"335"`), `group_id`, `body`, `author` (`id`, `name`), `created_at`. The history list adds `meta` with `limit` and `next_cursor` (text, or null at the end). The ack of a socket event is `{ "data": ... }` or the error shape below. Delete gives `{ id, deleted: true }`. No email. Checked on 22 December 2026. |
+| Group file (`201` or `200`) | `data` with `id`, `group_id`, `title`, `description`, `original_name`, `mime_type`, `size_bytes`, `uploader` (`id`, `name`), `can_delete`, `created_at`. The list adds `meta`. Delete gives `{ id, deleted }`. |
+| Photo upload (`200`) | `data` with `avatar_url` or `cover_url`. |
 | Any error | `status_code`, `message`, `errors` (a list, empty unless it is a form error) |
 
 ## 6. Test Log
@@ -195,6 +202,45 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 97 | The leader marks who came | `200`, both marks saved, `attending_count: 2` | 17 December 2026 |
 | 98 | The removed member reads a session with their own login | `404` at once | 17 December 2026 |
 | 99 | Register with a weak but long password | `400`, one `password` error with the strength message, no account | 18 December 2026 |
+| 100 | An active member connects to the chat | Connected, listening to 4 events | 22 December 2026 |
+| 101 | The member joins group 26 | `{ "data": { "group_id": 26 } }` | 22 December 2026 |
+| 102 | The member sends a message | Saved, body trimmed, id as text, no email, also received as `new_message` | 22 December 2026 |
+| 103 | A second member receives the message live | `new_message` on Rafi's open connection, author Anika | 22 December 2026 |
+| 104 | Connecting without a login cookie | Refused, `Please log in to continue` | 22 December 2026 |
+| 105 | Connecting without the frontend origin | Refused, handshake `400 Bad Request` | 22 December 2026 |
+| 106 | A non-member tries to join | `404`, same reply as an unknown group | 22 December 2026 |
+| 107 | Sending a blank message | `400`, one `body` error | 22 December 2026 |
+| 108 | The 11th message in 10 seconds | 10 saved, then `429`, still connected | 22 December 2026 |
+| 109 | Reading the history (first page) | `200`, 5 messages oldest first, `next_cursor` as text | 22 December 2026 |
+| 110 | History with a bad `before_id` | `400`, one `before_id` error | 22 December 2026 |
+| 111 | Another member tries to delete a message | `403` | 22 December 2026 |
+| 112 | The author deletes their own message | `200`, live `message_deleted` in the other tab | 22 December 2026 |
+| 113 | The leader removes a member while the member's connection is open | `removed_from_group`, then `404` on send, still connected | 22 December 2026 |
+| 114 | The removed member reads the history with their own login | `404` at once | 22 December 2026 |
+| 115 | Sending in an archived group | `409` | 22 December 2026 |
+| 116 | DBeaver: the soft-deleted message row | Row kept with `deleted_at`, the other row untouched | 22 December 2026 |
+| 117 | A member uploads a group file | `201`, the file with `can_delete` true | 23 December 2026 |
+| 118 | List the group files | `200`, one file and `meta` | 23 December 2026 |
+| 119 | Download a group file | `200`, sent as an attachment | 23 December 2026 |
+| 120 | A blocked file type | `400` | 23 December 2026 |
+| 121 | A text file named as a picture | `400`, content does not match | 23 December 2026 |
+| 122 | A file over 10 MB | `413` | 23 December 2026 |
+| 123 | A non-member lists the files | `404` | 23 December 2026 |
+| 124 | A removed member downloads a file | `404` | 23 December 2026 |
+| 125 | A member deletes the leader's file | `403` | 23 December 2026 |
+| 126 | The leader deletes a file | `200`, `deleted` true | 23 December 2026 |
+| 127 | Upload in an archived group | `409` | 23 December 2026 |
+| 128 | Group file upload rate limit | `429` | 23 December 2026 |
+| 129 | Upload a profile photo | `200` with `avatar_url` | 23 December 2026 |
+| 130 | Another person views the photo | `200`, a picture | 23 December 2026 |
+| 131 | Upload a cover photo | `200` with `cover_url` | 23 December 2026 |
+| 132 | The profile shows both photo addresses | `200` | 23 December 2026 |
+| 133 | A photo with a blocked type | `400` | 23 December 2026 |
+| 134 | A photo over 5 MB | `413` | 23 December 2026 |
+| 135 | Remove the profile photo | `200`, `data` null | 23 December 2026 |
+| 136 | View a removed photo | `404` | 23 December 2026 |
+| 137 | Photo of a suspended account | `404` | 23 December 2026 |
+| 138 | Photo upload rate limit | `429` | 23 December 2026 |
 
 **Rounds:**
 
@@ -208,6 +254,8 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 6 | 16 December 2026 | 61 to 70 | Leaving, removing, handing over, and the auto-promote (member list for a stranger and a member, handover to oneself, removing oneself, handover with the DBeaver rows, the one-leader index broken with a real request and the DBeaver rollback, handover by a member, removal with the DBeaver row, the removed member checked with their own login, the leader leaves with the DBeaver rows). All passed. The tests run in number order. Group 26 ends with Anika as the leader and the only active member. The leave and remove rate limits and the race between a handover and a "leader leaves" are covered by the e2e tests only. |
 | 7 | 17 December 2026 | 71 to 98 | Study sessions, the dashboard and "my groups" lists, group posts, and the notification bell (a stranger refused, a session with a Bangladesh time, no time zone refused, the place rule, the notifications in DBeaver, completing too early, edit, cancel, a leader post and its pin, "I will attend", the dashboard, a member refused on cancel and on posting, the bell list, the badge, mark one and mark all, my groups, the "members can post" switch, a member post, editing another person's post, another person's notification, the soft delete with the DBeaver rows, a removal, completing after the start, the attendance marks, and the removed member checked with their own login). All passed. Test 71 ran last, after test 98. Test 96 first gave `409`, because a start time written in DBeaver with `now()` was read 6 hours late by the app. This found the time zone problem, which was fixed the same day (see the note on time zones in Section 7). The rate limits, the 3-pin limit, and an archived group are covered by the e2e tests only. |
 | 8 | 18 December 2026 | 99 | The password strength rule for register (a weak but long password). Passed. The not-allowed character case and the strong password with spaces are covered by the e2e tests only. |
+| 9 | 22 December 2026 | 100 to 116 | The real-time group chat (connect, join, send, live delivery to a second member, no login and no origin refused, a non-member refused, a blank message, the message rate limit, the history in cursor pages and a bad cursor, a delete refused for another member, the author's soft delete with the live event, a removed member cut off on their own open connection and refused on the history, an archived group, and the soft-deleted row in DBeaver). All passed. The tests ran in a different order than their numbers (see Section 7). Postman does not send its cookie jar with Socket.IO, so the login cookie was sent from a Postman global variable, which was deleted after the round. The first try of test 103 showed Rafi as the author, because that tab had connected again after Rafi's login, which proves the server takes the sender from the login. A wrong (not missing) origin, a suspended account on an open connection, the token expiry, and the leaver with no event are covered by the e2e and unit tests only. Group 26 ends with Anika as the only active member. |
+| 10 | 23 December 2026 | 117 to 138 | Group files (upload, list, download, blocked types, size limit, access, delete, archived group, rate limit) and profile and cover photos (upload, view, profile addresses, refused uploads, remove, suspended account, rate limit). |
 
 ## 7. Test Details
 
@@ -257,6 +305,47 @@ Request **D** is the one `postman01` sends in step 1. Replace `D` in the address
 
 Replace `E`, `F`, `S1`, `S2`, `P1`, `P2`, and the notification id in the addresses with the real ids. The access cookie lives 15 minutes: a sudden `401` means "log in again", not a bug.
 
+**The tests of round 9 (100 to 116) use group 26, the same three accounts, and the live chat. They were run in the order of the table below.** Steps marked "setup" have no number and need no image.
+
+**How the live chat is opened in Postman.** A chat test uses a **Socket.IO** request, not a normal HTTP request.
+1. In the left sidebar, click the **+** next to the filter box, move the mouse over **Request** (do not click it), and click **Socket.IO** in the second list.
+2. Address: `http://localhost:3000/chat`.
+3. **Settings** tab: **Client version** `v4`, **Handshake path** `/socket.io`.
+4. **Headers** tab: `Origin` = `http://localhost:3001`, and `Cookie` = `{{chat_cookie}}` (see below).
+5. **Events** tab: add `new_message`, `removed_from_group`, `message_deleted`, and `session_expired`, each with **Listen** switched on (blue).
+6. **Message** tab: write the event data in the big box, choose **JSON** at its bottom left, tick **Ack** at its bottom right, type the event name in the box next to **Ack**, and click the **Send** button at the far right of that bar.
+7. Save each chat tab in the collection with a name (`Anika chat`, `Rafi chat`, `Postman chat`), so the tabs are never mixed up. A copy made with **Duplicate** in the left sidebar keeps the headers, events, and settings, but not the message settings.
+
+**Why the cookie needs a variable.** Postman does not send its cookie jar with a Socket.IO request, so a connection with no `Cookie` header gives `Please log in to continue` (test 104). A post-response script on the login request copies the cookie into a Postman global variable, and the Socket.IO request sends the variable. The screen only shows the name `{{chat_cookie}}`, never the value. In the login request, open **Scripts**, then **After response**, and paste:
+
+```javascript
+// copy the login cookie into a postman global variable, so the socket.io tab can send it
+const token = pm.cookies.get('access_token');
+if (token) {
+  pm.globals.set('chat_cookie', 'access_token=' + token);
+}
+```
+
+**Safety:** after a successful connection, Postman lists the sent **Request Headers** under the "Connected" line, and that list holds the real cookie value. Fold it closed with its **▾** before every image. Never open the **Headers** tab of a request or the **Cookies** window in an image.
+
+**One tab, one person.** An open connection keeps the person it connected as, even after a new login. A new login changes `{{chat_cookie}}`, so after a new login, never click **Connect** on a tab that belongs to someone else. The access cookie lives 15 minutes: the server closes an older connection by itself (`session_expired`), and the person must log in again before **Connect**.
+
+| Step | Logged in as | What to do |
+|---|---|---|
+| 1 | Anika (`student01`) | Setup: add the script to the login request and log in. Test 104 (the first connection, before the `Cookie` header was added) |
+| 2 | Anika | Setup: add the `Cookie` header. Tests 100, 101, 102 in the `Anika chat` tab |
+| 3 | Rafi (`student02`) | Test 105 (a new Socket.IO tab before its headers were set). Setup: set up the `Rafi chat` tab, connect, and join group 26 |
+| 4 | Anika | Setup: connect the `Anika chat` tab again and join group 26. Test 103 (Anika sends, the image is of the `Rafi chat` tab) |
+| 5 | `postman01` | Test 106 in the `Postman chat` tab |
+| 6 | Anika | Tests 107 and 108 in the `Anika chat` tab, then tests 109 and 110 in a new HTTP tab |
+| 7 | Rafi | Tests 111 and 112 (HTTP), with the `Anika chat` tab still open |
+| 8 | Rafi, then Anika | Setup: connect the `Rafi chat` tab again and join group 26. Then log in as Anika. Test 113 |
+| 9 | Rafi | Test 114 (HTTP) |
+| 10 | Anika | Test 115 (with the archive and the restore SQL), then test 116 in DBeaver |
+| 11 | none | Cleanup: delete the `chat_cookie` global variable and empty the login script (see "Clean up the chat setup in Postman" below) |
+
+Replace `M1`, `M2`, and the other message ids with the real ids. Write each one down when it is made.
+
 **Time zones in DBeaver (found and fixed on 17 December 2026).** The development database runs on `Asia/Dhaka` time, and Prisma sends times without their zone. Until 17 December 2026 the app connection used the database's zone, so every stored time was 6 hours early and was read back 6 hours late. Every API reply was right, but DBeaver showed the stored times 6 hours early, and a time written with `now()` was read 6 hours late (this made test 96 give `409` at first). Since the fix, every app connection runs on UTC, and the old rows of the development database were moved 6 hours forward once. DBeaver and the API now agree. Write times in DBeaver with plain `now()`, or with a full time and its zone. The images of rounds 1 to 7 that show DBeaver times were taken before the fix, so those times are 6 hours early.
 
 **Search results change with time.** Search hides a group once its exam date has passed. The expected lists in tests 40 to 43 were right on 22 November 2026. After 24 November, group 2 drops out, after 26 November group 8, and so on. Check the rules (order, no past exam, the `meta` numbers that fit the list), not the exact ids. After round 5, group 26 had 2 active members. After round 6 it has 1 again (Anika), so it shows `member_count` 1 and `seats_left` 7 in the search and on its page. In test 34, Rafi left in test 70, so his `my_role` is `null` again.
@@ -266,6 +355,30 @@ Replace `E`, `F`, `S1`, `S2`, `P1`, `P2`, and the notification id in the address
 ### Cleanup SQL (DBeaver, database `studycircle`)
 
 Run these in DBeaver, connected to the `studycircle` database (not `studycircle_test`).
+
+**Archive group 27** (before test 127). Use your own group id:
+
+```sql
+UPDATE groups SET status = 'archived' WHERE id = 27;
+```
+
+**Put group 27 back to active** (after test 127):
+
+```sql
+UPDATE groups SET status = 'active' WHERE id = 27;
+```
+
+**Suspend the file leader** (before test 137):
+
+```sql
+UPDATE users SET status = 'suspended' WHERE email = 'file.leader@example.com';
+```
+
+**Restore the file leader** (after test 137):
+
+```sql
+UPDATE users SET status = 'active' WHERE email = 'file.leader@example.com';
+```
 
 **Delete the Postman test account** (use this before test 01 if the account already exists). Its refresh tokens are deleted with it, because that foreign key uses `Cascade`:
 
@@ -346,6 +459,29 @@ UPDATE study_sessions SET scheduled_at = now() - interval '3 hours', updated_at 
 ```sql
 UPDATE groups SET leader_id = 3, updated_at = now() WHERE id = 26;
 ```
+
+**Archive group 26** (before test 115):
+
+```sql
+UPDATE groups SET status = 'archived', updated_at = now() WHERE id = 26;
+```
+
+**Put group 26 back to active** (always run this right after the image of test 115):
+
+```sql
+UPDATE groups SET status = 'active', updated_at = now() WHERE id = 26;
+```
+
+**Check the chat messages of group 26 after round 9.** The query shows no emails:
+
+```sql
+SELECT id, user_id, body, deleted_at IS NOT NULL AS is_deleted FROM messages WHERE group_id = 26 ORDER BY id;
+```
+
+**Clean up the chat setup in Postman** (after round 9, not SQL):
+1. At the bottom right of the Postman window, click **Globals**, move the mouse over `chat_cookie`, click its trash can icon, and save.
+2. In the login request, open **Scripts**, then **After response**, empty the box, and save the request with **Ctrl + S**.
+The saved chat tabs can stay. Their `Cookie` header holds only the name `{{chat_cookie}}`.
 
 ---
 
@@ -3190,6 +3326,841 @@ SELECT count(*) FROM users WHERE email = 'weak.password@example.com';
 **Other password errors (no image, for reference):** a password with a character that is not allowed, like `Shapla ফুল 2026!`, gives one `password` item with the message `password can only use English letters, numbers, spaces, and keyboard symbols`. A short and weak password, like `abc`, gives two `password` items: the length message and the strength message.
 
 **Cleanup:** none. No row was saved.
+
+---
+
+### Test 100 — An active member connects to the chat
+
+**What it is for:** shows that an active member can open a live chat connection with the normal login cookie, from the frontend address.
+
+**Before:** log in as `student01` (test 14 body) in the login request that has the round 9 script. Open the `Anika chat` Socket.IO tab, set up as in the round 9 notes (address, `v4`, `/socket.io`, the `Origin` and `Cookie` headers, the four events).
+
+```text
+Socket.IO  http://localhost:3000/chat
+```
+
+**Manual step:** click **Connect**.
+
+**Expected:** the Response pane shows `Connected to http://localhost:3000/chat` and the label **Connected**, then four `Listening to` lines. Fold the handshake **Request Headers** closed before the image.
+
+---
+
+### Test 101 — The member joins group 26
+
+**What it is for:** shows that an active member can join a group's live room. From then on, the connection receives that group's new messages.
+
+**Before:** test 100 is done, and the connection is open.
+
+Event `join_group`, with **Ack**, data (JSON):
+
+```json
+{ "group_id": 26 }
+```
+
+**Expected:** the reply (the ack):
+
+```json
+{ "data": { "group_id": 26 } }
+```
+
+---
+
+### Test 102 — The member sends a message
+
+**What it is for:** shows that a message is saved first, trimmed, and then sent to everyone in the group room, the sender's own connection too.
+
+**Before:** test 101 is done.
+
+Event `send_message`, with **Ack**, data (JSON). The spaces at both ends are there on purpose:
+
+```json
+{ "group_id": 26, "body": "  Bring the 2024 past paper on Sunday  " }
+```
+
+**Expected:** the reply has this shape. On 22 December 2026 the id was `335`:
+
+```json
+{ "data": { "id": "335", "group_id": 26, "body": "Bring the 2024 past paper on Sunday", "author": { "id": 2, "name": "Anika Rahman" }, "created_at": "2026-12-22T13:19:59.000Z" } }
+```
+
+1. `body` has no spaces at the ends.
+2. `id` is text in quotes, because messages use a bigint id.
+3. `author` has only `id` and `name`. No email anywhere.
+4. The same message also arrives as a `new_message` line.
+
+**Write down the id: this is message M1.** The id is not `1`, because the development database has seed messages.
+
+---
+
+### Test 103 — A second member receives the message live
+
+**What it is for:** shows the real-time part. A message from one member shows up at once on another member's open connection, with no refresh.
+
+**Before:** step 3 and step 4 of round 9 are done: the `Rafi chat` tab is connected as Rafi and has joined group 26, and the `Anika chat` tab is connected as Anika (connected again after Anika's new login) and has joined group 26. Check that both tabs say **Listening to 4 events**.
+
+In the `Anika chat` tab, event `send_message`, with **Ack**:
+
+```json
+{ "group_id": 26, "body": "Rafi, can you bring the calculator?" }
+```
+
+**Expected:** in the `Rafi chat` tab, a new `new_message` line arrives by itself, with `"author":{"id":2,"name":"Anika Rahman"}`. Rafi sent nothing at that time. On 22 December 2026 the id was `338`. **Write it down: this is message M2.**
+
+**Lesson from round 9:** the first try showed `"name":"Rafi Sarker"` as the author, because the first tab had connected again after Rafi's login and so was Rafi's connection. The server always takes the sender from the connection's login, never from the event data. That message (`336`) is used in test 112.
+
+---
+
+### Test 104 — Connecting without a login cookie
+
+**What it is for:** shows that a chat connection without a login is refused, with the same sentence as the HTTP routes.
+
+**Before:** a Socket.IO tab with the `Origin` header but no `Cookie` header. (In round 9 this was the first connection of the round, before the `Cookie` header was added.)
+
+```text
+Socket.IO  http://localhost:3000/chat
+```
+
+**Manual step:** click **Connect**.
+
+**Expected:** the label **Disconnected**, `Could not connect to http://localhost:3000/chat`, and `Error: Please log in to continue`. The handshake shows `origin: "http://localhost:3001"`, so the origin rule passed and the login check refused the connection.
+
+---
+
+### Test 105 — Connecting without the frontend origin
+
+**What it is for:** shows that a chat connection that does not come from the frontend address is refused before the login is even read.
+
+**Before:** a new Socket.IO tab with no headers. (In round 9 this was the new tab for Rafi, before its headers were set.)
+
+```text
+Socket.IO  http://localhost:3000/chat
+```
+
+**Manual step:** click **Connect**.
+
+**Expected:** the label **Disconnected**, `Could not connect to http://localhost:3000/chat`, and in the handshake details `Status Code: "400 Bad Request"`. No cookie was sent, so the image holds no secret. A wrong address in `Origin` (for example `http://evil.example.com`) gives the same refusal (checked by the e2e tests).
+
+---
+
+### Test 106 — A non-member tries to join
+
+**What it is for:** shows that someone who is not an active member of group 26 cannot join its live room. The reply is the same `404` as for a group that does not exist.
+
+**Before:** log in as `postman01` (test 07 body). `postman01` was removed from group 26 in test 95. Make the `Postman chat` tab: in the left sidebar, right-click `Anika chat`, click **Duplicate**, and rename the copy `Postman chat`. Click **Connect** in it.
+
+Event `join_group`, with **Ack**:
+
+```json
+{ "group_id": 26 }
+```
+
+**Expected:**
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+---
+
+### Test 107 — Sending a blank message
+
+**What it is for:** shows that a message made only of spaces is refused with `400`, and the error names the field.
+
+**Before:** the `Anika chat` tab is connected as Anika.
+
+Event `send_message`, with **Ack**. The body is only spaces, on purpose:
+
+```json
+{ "group_id": 26, "body": "     " }
+```
+
+**Expected:**
+
+```json
+{ "status_code": 400, "message": "Validation failed", "errors": [ { "field": "body", "message": "body should not be empty" } ] }
+```
+
+Nothing is saved, and no `new_message` arrives in the other tabs.
+
+---
+
+### Test 108 — The 11th message in 10 seconds
+
+**What it is for:** shows the message rate limit: at most 10 messages per person in any 10 seconds. The 11th is refused before the server touches the database, and the connection stays open.
+
+**Before:** log in as `student01` again, then **Disconnect** and **Connect** the `Anika chat` tab and send `join_group` again, so the login cannot run out during the test.
+
+Event `send_message`, with **Ack**:
+
+```json
+{ "group_id": 26, "body": "Rate limit test" }
+```
+
+**Manual step:** click **Send** 11 times, fast, within 10 seconds.
+
+**Expected:** the first 10 replies are `{ "data": { ... } }` with new ids. On 22 December 2026 they were `339` to `348`. The next reply:
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+The label still says **Connected**. Refused attempts count too, so a person who keeps clicking waits until their oldest message is 10 seconds old. The 10 messages stay in group 26 as demo data.
+
+---
+
+### Test 109 — Reading the history (first page)
+
+**What it is for:** shows the history route with cursor pages: the newest page first, the oldest message first inside the page, and `next_cursor` as text.
+
+**Before:** logged in as `student01` (from test 108). Open a new HTTP tab with the **+** at the right end of the tab row.
+
+```text
+GET http://localhost:3000/api/v1/groups/26/messages?limit=5
+```
+
+Body: none.
+
+**Expected:** status `200 OK`. On 22 December 2026, `data` held messages `344`, `345`, `346`, `347`, and `348`, in that order, each with exactly `id`, `group_id`, `body`, `author` (`id` and `name`), and `created_at`, and:
+
+```json
+"meta": { "limit": 5, "next_cursor": "344" }
+```
+
+No email. The next page is `?before_id=344&limit=5`. The last page has `"next_cursor": null`.
+
+---
+
+### Test 110 — History with a bad `before_id`
+
+**What it is for:** shows that a broken cursor is refused with `400` and the field named, instead of quietly showing the wrong page.
+
+**Before:** logged in as `student01`. The same HTTP tab as test 109.
+
+```text
+GET http://localhost:3000/api/v1/groups/26/messages?before_id=abc
+```
+
+Body: none.
+
+**Expected:** status `400 Bad Request`.
+
+```json
+{
+  "status_code": 400,
+  "message": "Validation failed",
+  "errors": [
+    { "field": "before_id", "message": "before_id must be an id written as digits, like 9007" }
+  ]
+}
+```
+
+A bad `limit` is never refused: `?limit=abc` uses 30, and `?limit=999` uses 50 (checked by the e2e tests).
+
+---
+
+### Test 111 — Another member tries to delete a message
+
+**What it is for:** shows that only the author or the group leader can delete a message.
+
+**Before:** log in as Rafi (test 34 body). Rafi is an active member of group 26, but not the author of M1 and not the leader.
+
+```text
+DELETE http://localhost:3000/api/v1/messages/335
+```
+
+Use the id of M1. Body: none.
+
+**Expected:** status `403 Forbidden`.
+
+```json
+{ "status_code": 403, "message": "Only the author or the group leader can delete this message", "errors": [] }
+```
+
+M1 is not deleted (checked in test 116).
+
+---
+
+### Test 112 — The author deletes their own message
+
+**What it is for:** shows the soft delete by the author, and the live `message_deleted` event that lets open screens remove the message.
+
+**Before:** logged in as Rafi (test 111). The `Anika chat` tab is still connected and in group 26. Message `336` is Rafi's own message from the first try of test 103.
+
+```text
+DELETE http://localhost:3000/api/v1/messages/336
+```
+
+Body: none.
+
+**Expected:** status `200 OK`.
+
+```json
+{ "data": { "id": "336", "deleted": true } }
+```
+
+In the `Anika chat` tab, a `message_deleted` line arrives by itself:
+
+```json
+{ "id": "336", "group_id": 26 }
+```
+
+The image is of the `Anika chat` tab with that line. A second delete of the same id gives `404` with `This message does not exist`.
+
+---
+
+### Test 113 — The leader removes a member while the member's connection is open
+
+**What it is for:** shows the most important chat safety rule: a removed member's own open connection is cut off at once.
+
+**Before:** step 8 of round 9: log in as Rafi, **Connect** the `Rafi chat` tab, and send `join_group` with `{ "group_id": 26 }`. Then log in as `student01`. Do not touch the `Rafi chat` tab after that login.
+
+```text
+DELETE http://localhost:3000/api/v1/groups/26/members/3
+```
+
+Body: none. Expect `200` with `{ "data": { "group_id": 26, "user_id": 3, "status": "removed" } }`.
+
+**Manual step:** in the `Rafi chat` tab, send `send_message` with **Ack**:
+
+```json
+{ "group_id": 26, "body": "Am I still in the group?" }
+```
+
+**Expected:**
+1. The `Rafi chat` tab got `removed_from_group` with `{ "group_id": 26 }` right after the removal.
+2. The send gives:
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+3. The label still says **Connected**. The connection stays open, because the person may be in other groups, but group 26 is closed to it. Messages sent to group 26 after the removal never reach it (checked by the e2e tests).
+
+---
+
+### Test 114 — The removed member reads the history with their own login
+
+**What it is for:** shows that a removed member also loses the old messages at once, even with a fresh login.
+
+**Before:** log in as Rafi (test 34 body). Test 113 is done.
+
+```text
+GET http://localhost:3000/api/v1/groups/26/messages
+```
+
+Body: none.
+
+**Expected:** status `404 Not Found`, the same reply as for a stranger.
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+---
+
+### Test 115 — Sending in an archived group
+
+**What it is for:** shows that an archived group takes no new messages. It stays readable as history.
+
+**Before:** log in as `student01`, then **Disconnect** and **Connect** the `Anika chat` tab. Run the "Archive group 26" SQL in "Cleanup SQL" above.
+
+Event `send_message`, with **Ack**:
+
+```json
+{ "group_id": 26, "body": "Is anyone still here?" }
+```
+
+**Expected:**
+
+```json
+{ "status_code": 409, "message": "Messages cannot be sent in an archived group", "errors": [] }
+```
+
+No `new_message` arrives, and nothing is saved.
+
+**Cleanup (right after the image):** run the "Put group 26 back to active" SQL above.
+
+---
+
+### Test 116 — DBeaver: the soft-deleted message row
+
+**What it is for:** shows that deleting a message is a soft delete: the row stays, with `deleted_at` filled, so later reports can still find it. It also shows that the refused delete of test 111 changed nothing.
+
+**Run in DBeaver** (`studycircle`). Replace the ids with M1 and the message of test 112. The query shows no emails:
+
+```sql
+SELECT id, group_id, user_id, body, deleted_at IS NOT NULL AS is_deleted, deleted_at FROM messages WHERE id IN (335, 336) ORDER BY id;
+```
+
+**Expected:** exactly 2 rows. Row 335: user 2, body "Bring the 2024 past paper on Sunday" (no spaces at the ends), `is_deleted` false, `deleted_at` NULL. Row 336: user 3, body "Rafi, can you bring the calculator?", `is_deleted` true, and `deleted_at` filled with the time of test 112.
+
+**Cleanup:** none. After round 9, run "Clean up the chat setup in Postman" above.
+
+---
+
+**The tests of round 10 (117 to 138) use the three file test accounts and run in number order.**
+
+**Accounts and group (setup, no number).** For each account, `POST /auth/register` with this body, changing the name and email:
+
+```json
+{ "name": "File Leader", "email": "file.leader@example.com", "password": "Correct-horse-9" }
+```
+
+The other two are `File Member` (`file.member@example.com`) and `File Outsider` (`file.outsider@example.com`). To log in, `POST /auth/login` with the `email` and `password`. As the leader, `POST /groups`:
+
+```json
+{ "title": "File Test Group", "subject_id": 1, "description": "Group for testing files.", "mode": "online", "max_size": 5 }
+```
+
+Replace `27`, the file id, and the user ids with your own.
+
+**Test files (on the Desktop).** `notes.txt` with the text `graph theory notes`. `picture.svg` with the text `<svg></svg>`. `fake.png` with the text `this is only text`. `big.txt` of 11 MB, made in PowerShell:
+
+```powershell
+fsutil file createnew "$([Environment]::GetFolderPath('Desktop'))\big.txt" 11000000
+```
+
+In Postman, the body type is chosen in the dropdown under **Body**. The key type (**Text** or **File**) is chosen at the right side of the **Key** box.
+
+---
+
+### Test 117 — A member uploads a group file
+
+**What it is for:** a member can share a file inside the group.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`. Also Text rows `title` = `Week 1 notes` and `description` = `Basics of graphs`.
+
+**Expected:** status `201`.
+
+```json
+{ "data": { "id": 1, "group_id": 27, "title": "Week 1 notes", "description": "Basics of graphs", "original_name": "notes.txt", "mime_type": "text/plain", "size_bytes": 18, "uploader": { "id": 41, "name": "File Leader" }, "can_delete": true, "created_at": "2026-12-23T15:48:02.667Z" } }
+```
+
+The stored file name is not in the reply.
+
+---
+
+### Test 118 — List the group files
+
+**What it is for:** members see the files of their group.
+
+**Before:** test 117, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: none.
+
+**Expected:** status `200`, `data` with the file of test 117, and `"meta": { "page": 1, "limit": 10, "total": 1, "total_pages": 1 }`.
+
+---
+
+### Test 119 — Download a group file
+
+**What it is for:** a member gets the file back.
+
+**Before:** test 117, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/files/1/download
+```
+
+Body: none. In the reply area, open **Headers**.
+
+**Expected:** status `200`, the text `graph theory notes`, and `Content-Disposition` starting with `attachment` and holding `notes.txt`.
+
+---
+
+### Test 120 — A blocked file type
+
+**What it is for:** only the six allowed types get in.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `picture.svg`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "Only PDF, PNG, JPEG, DOCX, PPTX and TXT files are allowed", "errors": [] }
+```
+
+---
+
+### Test 121 — A text file named as a picture
+
+**What it is for:** the real content is checked, not only the name.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `fake.png`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "The file content does not match its name ending", "errors": [] }
+```
+
+---
+
+### Test 122 — A file over 10 MB
+
+**What it is for:** a file over 10 MB is refused.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `big.txt`.
+
+**Expected:** status `413`.
+
+```json
+{ "status_code": 413, "message": "File too large", "errors": [] }
+```
+
+---
+
+### Test 123 — A non-member lists the files
+
+**What it is for:** a stranger cannot even learn that the group exists.
+
+**Before:** log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+---
+
+### Test 124 — A removed member downloads a file
+
+**What it is for:** a removed member loses access at once.
+
+**Before:** do these steps first:
+1. As the member, `POST /groups/27/join-requests` with `{}`. Note the request id.
+2. As the leader, `POST /join-requests/REQUEST_ID/approve` (no body). Click once.
+3. As the leader, `GET /groups/27/members` to read the member's `user_id`, then `DELETE /groups/27/members/MEMBER_ID`.
+4. Log in as the member.
+
+```text
+GET http://localhost:3000/api/v1/files/1/download
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This file does not exist", "errors": [] }
+```
+
+---
+
+### Test 125 — A member deletes the leader's file
+
+**What it is for:** a normal member cannot delete another person's file.
+
+**Before:** the member sends a new join request, the leader approves it, then log in as the member.
+
+```text
+DELETE http://localhost:3000/api/v1/files/1
+```
+
+Body: none.
+
+**Expected:** status `403`.
+
+```json
+{ "status_code": 403, "message": "Only the uploader or the group leader can delete this file", "errors": [] }
+```
+
+---
+
+### Test 126 — The leader deletes a file
+
+**What it is for:** the leader can remove a file.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+DELETE http://localhost:3000/api/v1/files/1
+```
+
+Body: none. Click **Send** once.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "id": 1, "deleted": true } }
+```
+
+---
+
+### Test 127 — Upload in an archived group
+
+**What it is for:** an archived group takes no new files.
+
+**Before:** log in as `file.leader@example.com`. Run the "Archive group 27" SQL in "Cleanup SQL" above.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "Files cannot be changed in an archived group", "errors": [] }
+```
+
+**Cleanup:** run the "Put group 27 back to active" SQL.
+
+---
+
+### Test 128 — Group file upload rate limit
+
+**What it is for:** one address cannot flood a group with files.
+
+**Before:** group 27 is active. Log in as `file.leader@example.com`.
+
+```text
+POST http://localhost:3000/api/v1/groups/27/files
+```
+
+Body: **form-data**, key `file`, type **File**, value `notes.txt`. Click **Send** 11 times within one minute.
+
+**Expected:** the first 10 give `201`, then `429`.
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+**Cleanup:** wait 60 seconds.
+
+---
+
+### Test 129 — Upload a profile photo
+
+**What it is for:** a person can set a profile photo.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "avatar_url": "/api/v1/users/41/avatar?v=5ff4cb53" } }
+```
+
+The letters after `v=` change with every new photo.
+
+---
+
+### Test 130 — Another person views the photo
+
+**What it is for:** other logged-in people can see the photo.
+
+**Before:** test 129. Log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/users/41/avatar
+```
+
+Body: none.
+
+**Expected:** status `200` and a square picture.
+
+---
+
+### Test 131 — Upload a cover photo
+
+**What it is for:** a person can set a cover photo.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/cover
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`.
+
+**Expected:** status `200`.
+
+```json
+{ "data": { "cover_url": "/api/v1/users/41/cover?v=46d0e183" } }
+```
+
+---
+
+### Test 132 — The profile shows both photo addresses
+
+**What it is for:** the profile tells the frontend where the photos are.
+
+**Before:** tests 129 and 131, still the leader.
+
+```text
+GET http://localhost:3000/api/v1/users/me/profile
+```
+
+Body: none.
+
+**Expected:** status `200` with `avatar_url` and `cover_url` filled. No `avatar_path` or `cover_path`.
+
+---
+
+### Test 133 — A photo with a blocked type
+
+**What it is for:** only PNG and JPEG photos get in.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `picture.svg`.
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "Only PNG and JPEG photos are allowed", "errors": [] }
+```
+
+---
+
+### Test 134 — A photo over 5 MB
+
+**What it is for:** a photo over 5 MB is refused.
+
+**Before:** log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: **form-data**, key `file`, type **File**, value `big.txt`. The size is checked before the type.
+
+**Expected:** status `413`.
+
+```json
+{ "status_code": 413, "message": "File too large", "errors": [] }
+```
+
+---
+
+### Test 135 — Remove the profile photo
+
+**What it is for:** a person can remove their photo.
+
+**Before:** log in as `file.leader@example.com`. A profile photo exists.
+
+```text
+DELETE http://localhost:3000/api/v1/users/me/avatar
+```
+
+Body: none.
+
+**Expected:** status `200`.
+
+```json
+{ "data": null }
+```
+
+---
+
+### Test 136 — View a removed photo
+
+**What it is for:** a removed photo is really gone.
+
+**Before:** test 135.
+
+```text
+GET http://localhost:3000/api/v1/users/41/avatar
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This photo does not exist", "errors": [] }
+```
+
+---
+
+### Test 137 — Photo of a suspended account
+
+**What it is for:** photos of a suspended account are hidden.
+
+**Before:** a cover photo exists. Run the "Suspend the file leader" SQL, then log in as `file.outsider@example.com`.
+
+```text
+GET http://localhost:3000/api/v1/users/41/cover
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This photo does not exist", "errors": [] }
+```
+
+**Cleanup:** run the "Restore the file leader" SQL.
+
+---
+
+### Test 138 — Photo upload rate limit
+
+**What it is for:** photo uploads are limited.
+
+**Before:** the file leader is active. Log in as `file.leader@example.com`.
+
+```text
+PUT http://localhost:3000/api/v1/users/me/cover
+```
+
+Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 MB`. Click **Send** 6 times within one minute.
+
+**Expected:** the first 5 give `200`, then `429`.
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+**Cleanup:** wait 60 seconds.
 
 ---
 

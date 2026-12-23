@@ -10,16 +10,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 // borrows the hook that reads "who is logged in" from the shared AuthProvider.
 import { useAuth } from "@/hooks/use-auth";
+// borrows the helper that makes the letters of a name circle.
+import { getInitials } from "@/lib/initials";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
+// borrows the small drawings shown in the phone menu.
+import { GroupsIcon, LogoutIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // both pages are planned but not built yet, so these links show the 404 page for now.
 const NAV_LINKS = [
-  { href: "/groups", label: "Find groups" },
-  { href: "/dashboard", label: "My groups" },
+  // "Icon" is the drawing shown before the words in the phone menu.
+  { href: "/groups", label: "Find groups", Icon: SearchIcon },
+  { href: "/dashboard", label: "My groups", Icon: GroupsIcon },
 ];
 
 // the main links for a logged-out visitor, shown in the header from 768px wide.
@@ -81,7 +86,7 @@ export function HeaderNav() {
   }
 
   // the first letter of the name for the small round avatar. "?" is a backup for an empty name.
-  const initial = user.name.trim().charAt(0).toUpperCase() || "?";
+  const initial = getInitials(user.name);
 
   // a small helper: true when a link points to the current page.
   const isCurrent = (href: string) => pathname === href;
@@ -150,7 +155,7 @@ export function HeaderNav() {
             aria-label="Main"
             className="absolute inset-x-0 top-full px-4 pt-2"
           >
-            <div className="rounded-2xl border border-line bg-surface/95 p-3 shadow-glow backdrop-blur-md">
+            <div className="rounded-2xl border border-line bg-surface p-3 shadow-glow">
               {/* the name chip on top, so the person sees who is logged in. */}
               <div className="mb-2 flex items-center gap-3 rounded-xl px-3 py-2">
                 <span
@@ -170,12 +175,16 @@ export function HeaderNav() {
                       href={link.href}
                       aria-current={isCurrent(link.href) ? "page" : undefined}
                       onClick={() => setIsMenuOpen(false)}
-                      className={`block rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
                         isCurrent(link.href)
                           ? "bg-surface-raised text-foreground"
                           : "text-muted hover:bg-surface-raised hover:text-foreground"
                       }`}
                     >
+                      {/* the drawing in a soft violet square (design system, part 5). */}
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent">
+                        <link.Icon />
+                      </span>
                       {link.label}
                     </Link>
                   </li>
@@ -185,7 +194,17 @@ export function HeaderNav() {
               {/* the logout button for phones, full width under a thin line.
                   after a good logout the menu closes, so it is not open again after the next login. */}
               <div className="mt-2 border-t border-line pt-2">
-                <LogoutButton className="w-full" onLoggedOut={() => setIsMenuOpen(false)} />
+                {/* the "!" at the end of a class makes it win over the shared button classes,
+                    so this button lines up with the links above and is tall enough to tap. */}
+                <LogoutButton
+                  className="h-auto! w-full justify-start! gap-3! px-3! py-2!"
+                  icon={
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-raised">
+                      <LogoutIcon />
+                    </span>
+                  }
+                  onLoggedOut={() => setIsMenuOpen(false)}
+                />
               </div>
             </div>
           </nav>

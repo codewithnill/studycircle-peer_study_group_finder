@@ -1,13 +1,13 @@
 # StudyCircle — API Shape Rules (v6)
 
 **Written:** 8 November 2026 (v1)
-**Revised:** 20 November 2026 (v6). The profile routes (tracker item 23) were built and checked. Three rules were added: an id in the address that can never be a row id gives `404` (Sections 5 and 6), a suspended or deleted person is hidden from every public view with the same `404` as an unknown id (Sections 6 and 7), and another person's role is not shown on a public profile (Section 7). Section 8 now lists the profile routes. No earlier rule changed. Small edit on 22 November 2026 (no rule changed, the version stays v6): the first list route, the group search `GET /api/v1/groups`, was built. The shared `PaginationQueryDto` now exists (Section 4, and open item 2 in Section 9 is closed). Section 4 now says how number filters and empty values in a query are read, and Section 8 lists the group routes. A second small edit on 22 November 2026 (no rule changed, the version stays v6): the six join request routes were built. Section 2 says that an action which changes an item gives the changed item. Section 3 notes that the duplicate pending request is now answered with its exact message. Section 6 says that action routes give `200`. Section 7 lists the join request fields that are never sent. Section 8 lists the join request routes. Open item 1 in Section 9 is half closed. A third small edit on 16 December 2026 (no rule changed, the version stays v6): the four member routes were built (the member list, leave, remove a member, and hand over leadership). Section 2 says that a membership action gives a small result object. Section 3 notes that a second active leader is answered with its exact message. Section 4 says why the member list has no pages. Sections 6, 7, and 8 list the new status codes, fields, and access rules. Open item 1 in Section 9 is closed. Earlier revision on 19 November 2026 (v5). Two open items were closed: the `429` reply now has a plain sentence, and every top-level `message` now starts with a capital letter, including the auth messages. Section 3, rule 1 now says this. No other rule changed. Earlier revision on 19 November 2026 (v4). The code was checked against this file with 15 auth e2e tests. Three lines were changed on purpose to match the code: a suspended account gives `401`, not `403`; logout is a public route; and the `/api/v1` prefix now lives in `src/app.setup.ts`. No other rule changed. Earlier revision on 12 November 2026 (v3). The Step 5 code was run and checked. No rule was changed. This version updates the status line and adds a note about the address `/`. Small edit on 17 November 2026 (no rule changed, the version stays v3): the related files line now names the current files, the auth routes were checked against these rules, and one open item was added for the `429` message. Earlier revision on 11 November 2026 (v2): the shared code from Step 5 was written, and the small decisions made while writing it were added. No v1 rule was reversed. Some rules were made more exact.
+**Revised:** 20 November 2026 (v6). The profile routes (tracker item 23) were built and checked. Three rules were added: an id in the address that can never be a row id gives `404` (Sections 5 and 6), a suspended or deleted person is hidden from every public view with the same `404` as an unknown id (Sections 6 and 7), and another person's role is not shown on a public profile (Section 7). Section 8 now lists the profile routes. No earlier rule changed. Small edit on 22 November 2026 (no rule changed, the version stays v6): the first list route, the group search `GET /api/v1/groups`, was built. The shared `PaginationQueryDto` now exists (Section 4, and open item 2 in Section 9 is closed). Section 4 now says how number filters and empty values in a query are read, and Section 8 lists the group routes. A second small edit on 22 November 2026 (no rule changed, the version stays v6): the six join request routes were built. Section 2 says that an action which changes an item gives the changed item. Section 3 notes that the duplicate pending request is now answered with its exact message. Section 6 says that action routes give `200`. Section 7 lists the join request fields that are never sent. Section 8 lists the join request routes. Open item 1 in Section 9 is half closed. A third small edit on 16 December 2026 (no rule changed, the version stays v6): the four member routes were built (the member list, leave, remove a member, and hand over leadership). Section 2 says that a membership action gives a small result object. Section 3 notes that a second active leader is answered with its exact message. Section 4 says why the member list has no pages. Sections 6, 7, and 8 list the new status codes, fields, and access rules. Open item 1 in Section 9 is closed. A fourth small edit on 22 December 2026 (no rule changed, the version stays v6): the real-time group chat was built. The cursor style in Section 4 is now built, with the shared cursor helper, and the big ids of the chat travel as text, as Section 5 already said. Section 5 adds the bigint id in the address. Sections 6, 7, and 8 list the new status codes, the hidden messages, and the chat access rules. The new Section 10 describes the live chat events, which follow the same reply shapes as the HTTP routes. Open item 3 in Section 9 is closed. Earlier revision on 19 November 2026 (v5). Two open items were closed: the `429` reply now has a plain sentence, and every top-level `message` now starts with a capital letter, including the auth messages. Section 3, rule 1 now says this. No other rule changed. Earlier revision on 19 November 2026 (v4). The code was checked against this file with 15 auth e2e tests. Three lines were changed on purpose to match the code: a suspended account gives `401`, not `403`; logout is a public route; and the `/api/v1` prefix now lives in `src/app.setup.ts`. No other rule changed. Earlier revision on 12 November 2026 (v3). The Step 5 code was run and checked. No rule was changed. This version updates the status line and adds a note about the address `/`. Small edit on 17 November 2026 (no rule changed, the version stays v3): the related files line now names the current files, the auth routes were checked against these rules, and one open item was added for the `429` message. Earlier revision on 11 November 2026 (v2): the shared code from Step 5 was written, and the small decisions made while writing it were added. No v1 rule was reversed. Some rules were made more exact. A fifth small edit on 23 December 2026 (no rule changed, the version stays v6): group files and the profile and cover photos were built. Sections 6, 7, 8, and 9 list them, and the new Section 11 holds their rules.
 **Scope:** Every REST route in the backend. This is a living document. If a rule changes, update this file and make a new version number (v3, v4).
 
 > **What this file is:** One rulebook for how every API reply looks from the outside. It has no code. The code in Step 5 and in every feature follows it.
 > **If the code and this file disagree:** this file wins. Fix the code, or change this file on purpose.
-> **Related files:** `studycircle_database_schema_mvp_v4.md` (tables), `studycircle_fixed_values.md` (fixed words), `studycircle_mvp_3_month_plan.md` (roadmap), `nestjs_setup_v11.md` (how the shared code, the auth layer, the profile routes, the group routes, the join request routes, the member routes, and the e2e tests are set up).
-> **Status (16 December 2026):** The code that follows these rules is written and checked. 305 unit tests and 104 e2e tests pass. The e2e tests use the same app setup as the real server, so they check these rules from the outside: the prefix, the `data` wrapper, the three-key error shape, the snake_case to camelCase key change (`academic_year`), the refusal of an unknown field (`role`), the field names in `errors`, the auth status codes and messages, the `429` reply with its plain sentence and `Retry-After` header, and, since v6, the profile rules: a bad id in the address gives `404`, a suspended or deleted person's public profile gives the same `404` as an unknown id, and no reply shows another person's email or role. The group search (the first list route) is checked by e2e tests too: its page style, the `meta` block, an empty result, an unknown query key, and the number filters. The join request routes are checked by e2e tests on the real test database: the exact `409` for a second pending request, the `429` reply, the `403` and `404` permission replies, and the fact that no reply shows an email or `reviewed_by`. The member routes are checked by e2e tests on the real test database: the `404` for a non-member and for a removed member with their own login, the `403` for a member who is not the leader, the one-leader index broken through a real request (`409` with its exact message), and the fact that no member list shows an email. The group routes and the search were also checked by hand in Postman (tests 30 to 48), the join request routes in tests 49 to 60, and the member routes in tests 61 to 70. Rules that need later routes (big ids in the chat) are not tested yet. They are tested when those routes exist. If a test shows that a rule here does not work, fix the code, or change this file on purpose and make v7.
+> **Related files:** `studycircle_database_schema_mvp_v5.md` (tables), `studycircle_fixed_values.md` (fixed words), `studycircle_mvp_3_month_plan.md` (roadmap), `nestjs_setup_v11.md` (how the shared code, the auth layer, the profile routes, the group routes, the join request routes, the member routes, the chat, and the e2e tests are set up).
+> **Status (23 December 2026):** The code that follows these rules is written and checked. 620 unit tests and 211 e2e tests pass. The e2e tests use the same app setup as the real server, so they check these rules from the outside: the prefix, the `data` wrapper, the three-key error shape, the snake_case to camelCase key change (`academic_year`), the refusal of an unknown field (`role`), the field names in `errors`, the auth status codes and messages, the `429` reply with its plain sentence and `Retry-After` header, and, since v6, the profile rules: a bad id in the address gives `404`, a suspended or deleted person's public profile gives the same `404` as an unknown id, and no reply shows another person's email or role. The group search (the first list route) is checked by e2e tests too: its page style, the `meta` block, an empty result, an unknown query key, and the number filters. The join request routes are checked by e2e tests on the real test database: the exact `409` for a second pending request, the `429` reply, the `403` and `404` permission replies, and the fact that no reply shows an email or `reviewed_by`. The member routes are checked by e2e tests on the real test database: the `404` for a non-member and for a removed member with their own login, the `403` for a member who is not the leader, the one-leader index broken through a real request (`409` with its exact message), and the fact that no member list shows an email. The chat is checked by e2e tests over real socket connections on the real test database: the origin rule, the login check on connect and on every event, the three-key error replies of every event, the message id as text, the cursor pages of the history with `next_cursor` as text, a refused `before_id`, the `404` for a non-member and for a removed member on their own open connection, the `409` in an archived group, the `429` of the message rate limit, and the fact that no event or reply shows an email. The group routes and the search were also checked by hand in Postman (tests 30 to 48), the join request routes in tests 49 to 60, the member routes in tests 61 to 70, and the chat in tests 100 to 116. If a test shows that a rule here does not work, fix the code, or change this file on purpose and make v7.
 
 ---
 
@@ -152,7 +152,16 @@ How the DTO treats them: a list route lists `page` and `limit` in its DTO with `
 | `next_cursor` | A **string** (a message id, which is a bigint), like `"9007"` |
 | End of history | `next_cursor` is `null` |
 
-The cursor helper is built with chat in week 6. It is not part of Step 5.
+**Built (22 December 2026)** in `src/common/pagination/cursor.ts`, with the shared query shape `CursorQueryDto` in `src/common/pagination/cursor-query.dto.ts`. Any later list that grows fast reuses both.
+
+| Item | Rule |
+|---|---|
+| Bad `limit` | Fixed, not refused, like the page style: a missing or bad value uses the default (30), and a bigger number is cut down to 50. |
+| Bad `before_id` | Refused with `400` and the field named (`before_id must be an id written as digits, like 9007`). It must be plain digits, with no sign and no leading zero, inside the range of a bigint column. A repeated key counts as bad. A wrong cursor is a bug in the caller, and quietly ignoring it would show the wrong items. |
+| Unknown keys | Refused with `400`, as Section 3, rule 5 says. Only `before_id` and `limit` are allowed. |
+| How the end is found | The server reads one row more than the page holds. When that extra row exists, `next_cursor` is the oldest id on the page. Otherwise it is `null`. |
+| Order in the chat history | The newest page comes first, and inside one page the messages are oldest first, so the frontend shows a page top to bottom as it is and puts older pages above it. |
+| The reply | `{ "data": [ ... ], "meta": { "limit": 30, "next_cursor": "9007" } }` |
 
 Never return a full table in one reply.
 
@@ -170,6 +179,7 @@ Never return a full table in one reply.
 | `exam_date` | Plain date, like `2026-12-15` | The schema stores it as a date only. The global helper cannot tell a date-only field from a date-and-time field, so **each reply shape** (the DTO or serializer of a group) formats `exam_date` as a plain date. |
 | IDs | Whole numbers | Decided in week 1 (integer IDs). |
 | IDs in the address | A route id (like the `12` in `/users/12/profile`) must be a whole number from 1 to 2,147,483,647 (the largest value of an integer column). Anything else (a word, a decimal, zero, a negative number, a bigger number) gives `404` with the route's own message. | A bad id can never point to a row, so "not found" is the honest answer, and it stops a too-large number from reaching the database and causing a `500`. The check is `ParseIdPipe` (Section 9). |
+| Big IDs in the address | A bigint id (like the `9007` in `/messages/9007`) must be a whole number from 1 to 9,223,372,036,854,775,807 (the largest value of a bigint column). Anything else gives `404` with the route's own message. | The same reason as the row above. The check is `ParseBigIdPipe` (Section 9). It gives a real bigint, because a normal JavaScript number cannot hold every bigint id exactly. |
 | Big IDs | `messages.id`, `reports.target_id`, `admin_actions.target_id` (all bigint) and the chat `next_cursor` are sent as **strings**, like `"9007"` | JSON cannot carry a bigint safely. The response interceptor does this. Feature code does not. |
 | Route names | Plural nouns. Things inside a group sit under the group. | Easy to guess. Example: `/api/v1/groups/12/members`. |
 | Actions that are not simple create/read/update/delete | A verb at the end of the route. Example: `POST /api/v1/join-requests/5/approve` | Clear and simple. |
@@ -190,14 +200,15 @@ No feature code should change key names by hand.
 
 | Code | When to use it |
 |---|---|
-| `200` | Success (read, update, action). The action routes of a join request (approve, reject, cancel) give `200`, because they act on an item that already exists. Leave, remove a member (a `DELETE`), and hand over leadership give `200` too. Removing a member does not delete the row, so it is never `204`. |
+| `200` | Success (read, update, action). The action routes of a join request (approve, reject, cancel) give `200`, because they act on an item that already exists. Leave, remove a member (a `DELETE`), and hand over leadership give `200` too. Removing a member does not delete the row, so it is never `204`. Deleting a chat message (a soft delete) gives `200` with `{ "id": "9007", "deleted": true }`. |
 | `201` | Something was created (register, create group, send join request) |
 | `400` | Bad input (validation failed, a field the route does not list, or broken JSON). Also an action that makes no sense for the caller: the leader removing themselves, or handing leadership to themselves. |
 | `401` | Not logged in, the login has expired, or the account is suspended or deleted. A suspended account gets the same reply as "not logged in" on purpose, so a stranger cannot tell the cases apart. |
 | `403` | Logged in, but not allowed (for example a student who is not the leader tries to edit a group, or a student calls an admin route) |
 | `404` | Not found. **Also used when a non-member asks for a group's private data** (chat, posts, files, members-only lists). We do not say "it exists but you cannot see it." **Also used** when an id in the address can never be a row id (Section 5), and when someone asks for the public profile of a suspended or deleted person: the reply is the same as for an unknown id. |
-| `409` | Conflict (a duplicate pending join request, the group is full, the person is already a member, a join request that was already answered, a member change in an archived group, a second active leader refused by the database) |
-| `429` | Too many requests (rate limit hit) |
+| `409` | Conflict (a duplicate pending join request, the group is full, the person is already a member, a join request that was already answered, a member change in an archived group, a chat message sent or deleted in an archived group, a second active leader refused by the database) |
+| `413` | The upload is too big (a group file over 10 MB, or a photo over 5 MB) |
+| `429` | Too many requests (rate limit hit). The chat has its own message limit: 10 messages per person in any 10 seconds (Section 10). |
 | `500` | Server problem. The message stays generic. |
 
 **Decision (8 November 2026):** non-members get `404`, not `403`, for private group data. This is safer, because it does not confirm that a private group exists. The cost is that it is a little harder to debug. When debugging, check the server log, not the reply.
@@ -213,6 +224,7 @@ No feature code should change key names by hand.
 | Another person's `email` | Emails are never shown to other users. This includes the student's details in the leader's list of join requests, which show only `id`, `name`, `department`, and `academic_year`. |
 | `user_id` and the writer's name on a **review**, when the reader is the leader or the admin | The leader must not see who wrote a review (decided in week 1). |
 | `stored_name` of a file | The random server name stays private. Downloads go through the membership check route. |
+| `avatar_path` and `cover_path` | The names of the photo files stay private. Profile replies send `avatar_url` and `cover_url`, or `null`. |
 | `deleted_at` rows | Soft-deleted rows are filtered out and never shown. |
 | A suspended person, in any public view | A suspended account is hidden like a deleted one. Its public profile gives the same `404` as an unknown id, so nobody can tell that the account exists. The leader's list of join requests also leaves out requests of a suspended or deleted student. The member list of a group leaves out suspended and deleted members too, and a handover to such a person gives the same `404` as a stranger. |
 | Another person's `email` in the member list | The member list shows only `user_id`, `name`, `department`, `academic_year`, `role` (the role inside the group), and `joined_at`. |
@@ -220,6 +232,8 @@ No feature code should change key names by hand.
 | Hidden subjects (`is_active = false`) | A subject hidden by the admin is not shown on any profile, and adding it gives `404`, the same as an unknown subject. |
 | `reviewed_by` of a join request | The student already knows the leader from the group page. The student's view of a request never holds the leader's id. |
 | `review_note` of a join request that is not rejected | The student sees the leader's reason only on a rejected request. |
+| Chat messages of a suspended or deleted account | Hidden from the history and refused on delete with the same `404` as an unknown id, the same rule as posts. Messages of a person who left or was removed stay visible, with their name. |
+| A token, a password hash, or an email in any chat event | The login travels only in the HttpOnly cookie of the socket handshake. A chat message shows only the author's `id` and `name`. |
 
 **How to enforce it:** every route sends its reply through a response shape (a DTO or serializer) that lists only the safe fields. Never send a raw Prisma object.
 
@@ -238,6 +252,9 @@ The shape of the reply does not decide access. The server checks every request.
 7. Group routes: need a valid login. Any logged-in person may search groups (`GET /groups`) and open a group page (`GET /groups/12`). Search shows only active groups whose exam date has not passed. Only the leader may change a group (`PATCH /groups/12`), as rule 3 says.
 8. Join request routes: need a valid login. Any logged-in student may send a request to an active group (`POST /groups/12/join-requests`) and may list or cancel only their own requests (`GET /users/me/join-requests`, `POST /join-requests/5/cancel`). The student id always comes from the login cookie. Only the leader of the group may list its pending requests (`GET /groups/12/join-requests`) and approve or reject them (`POST /join-requests/5/approve`, `POST /join-requests/5/reject`). On these leader routes, a member who is not the leader gets `403`, and a non-member gets `404`. Only a `pending` request can change.
 9. Member routes: need a valid login. Only an active member may read the member list (`GET /groups/12/members`) and leave (`POST /groups/12/leave`). Only the leader may remove a member (`DELETE /groups/12/members/7`) and hand over leadership (`POST /groups/12/handover` with `{ "new_leader_id": 7 }`). A member who is not the leader gets `403`, and a non-member gets `404`, including a person who left or was removed. A removed member loses access at once, because every check reads the member row on each request. When the leader leaves, the longest-standing active member becomes the leader in the same transaction, and when nobody is left, the group is archived. A group always has exactly one active leader while people are inside it.
+10. Chat routes and the chat gateway: need a valid login. Only an active member may join a group's live room, send a message, and read the history (`GET /groups/12/messages`). A non-member gets `404`, including a person who left or was removed. A removed member loses access at once: every open connection of that person leaves the group room and gets the `removed_from_group` event, and the history route reads the member row on each request. Only the author or the leader may delete a message (`DELETE /messages/9007`). Another member gets `403`. An archived group can be read, but it takes no new messages and no deletes (`409`). The global HTTP guards do not run on socket events, so the gateway checks the login on connect and on every event itself (Section 10).
+11. Group file routes: need a valid login and an active membership. The uploader or the leader may delete a file. A non-member or removed member gets `404`.
+12. Photo routes: need a valid login. A person changes only their own photos (`me` in the address). Any logged-in person may view a photo. A suspended or deleted account's photos give `404`.
 
 ---
 
@@ -257,17 +274,101 @@ The shape of the reply does not decide access. The server checks every request.
 | Safe id pipe | Checks an id in the address (Section 5) and gives `404` with the route's message when it can never be a row id. It runs after the global pipes, which have already turned the text into a number. | `src/common/pipes/parse-id.pipe.ts` |
 | Serializable retry helper | Runs database work in a Serializable transaction and runs it again after a collision (`P2034`), up to 3 tries. Approve and reject use it, so a group can never go over its size. Leave, remove, and handover use it too. | `src/common/database/run-serializable.ts` |
 | Leadership service | Locks the group row (`FOR UPDATE`) during a member change, changes `groups.leader_id` and both member roles together, and runs the auto-promote. The admin code can reuse it when a leader is suspended or deleted. | `src/groups/leadership.service.ts` |
+| Cursor helper and cursor query DTO | Reads `before_id` and `limit`, reads one extra row, and builds `meta` with `next_cursor` as text (Section 4). The response interceptor sends a cursor page as `data` and `meta`. | `src/common/pagination/cursor.ts`, `src/common/pagination/cursor-query.dto.ts` |
+| Safe bigint id pipe | Checks a bigint id in the address (Section 5) and gives `404` with the route's message when it can never be a row id. | `src/common/pipes/parse-big-id.pipe.ts` |
+| Storage service | Saves, opens, and removes private files under random names. Group files and photos both use it. | `src/storage/storage.service.ts` |
+| File content and name checks | Check the real content of an upload and clean its name. | `src/files/file-content.ts`, `src/files/file-name.ts` |
+| Photo cleaner | Turns a PNG or JPEG into a fixed-size JPEG without hidden data. | `src/users/photos/photo-image.ts` |
+| Chat adapter | Lets only `FRONTEND_URL` open a socket connection (a missing `Origin` is refused too), turns off the served client script, and caps one packet at 64 KB. It is set in `configureApp()` with the same origin as CORS. | `src/chat/chat-io.adapter.ts` |
+| Chat payload reader and error replies | Do the jobs of the snake-to-camel pipe, the validation pipe, and the exception filter for socket events, with the same key spelling, the same `errors` list, and the same three keys. | `src/chat/chat-payload.ts`, `src/chat/chat-errors.ts` |
 
 **Open items to confirm after testing:**
 1. Prisma error codes with the PostgreSQL adapter. Break each of the two partial indexes with a real request and check which code comes back. The table in Section 3, rule 8 is the expected result. **Half closed (22 November 2026):** the pending-request index was broken with a real request. The database gave `P2002`, and the join request service answered `409` with the exact message "You already have a pending request for this group". **Closed (16 December 2026):** the one-leader index was broken with a real handover request, after the two leader records were pushed out of step by hand. The database gave `P2002`, and the group members service answered `409` with the exact message "This group already has a leader. Please try again". Nothing was saved.
 2. **Closed (22 November 2026).** The shared `PaginationQueryDto` was built with the group search, the first list route (Section 4).
-3. The cursor helper for chat is not built yet (week 6).
+3. **Closed (22 December 2026).** The cursor helper was built with the chat history (Section 4).
 4. **Closed (19 November 2026).** The `429` reply from the rate limit had the message `ThrottlerException: Too Many Requests`. The exception filter now gives every `429` the plain sentence "Too many requests. Please try again later", with an empty `errors` list. The `Retry-After` header (for example `60`) is still sent, because the filter never touches headers. A unit test and an e2e test check both.
 5. The auth messages were checked in Postman on 17 November 2026 and again by the auth e2e tests on 19 November 2026. They follow the error shape: `409` for a duplicate email, `400` with `property role should not exist`, one general `401` for every login failure, and `401` for a suspended account. **Closed (19 November 2026):** they started with a lowercase letter. They now start with a capital letter, to match Section 3, rule 1: "Email or password is not correct", "Please log in to continue", "The session is not valid. Please log in again", and "This email is already registered".
 
 ---
 
-## 10. Change Log
+## 10. Live Chat Events (Socket.IO)
+
+The live chat is not a REST route, but it follows the same reply rules. Socket events do not pass through the global pipes, the response interceptor, or the exception filter, so the chat code builds the same shapes itself.
+
+| Item | Rule |
+|---|---|
+| Address | `http://localhost:3000/chat` (the Socket.IO namespace `/chat`, client version 4). There is no `/api/v1` prefix, because it is not a REST route. |
+| Who may connect | Only from `FRONTEND_URL` (the `Origin` header must match exactly, and a missing one is refused), and only with a valid HttpOnly `access_token` cookie of an active account. |
+| A refused connection | `connect_error` with the message `Please log in to continue` and `data` holding `{ "status_code": 401, "message": "...", "errors": [] }`. A wrong origin is refused before the login is read. |
+| Keys | snake_case, the same as the REST replies (Section 5). |
+| Message ids | Text, like `"9007"`, because they are bigint (Section 5). |
+| Times | UTC text with milliseconds (Section 5). |
+| A reply to a client event (an "ack") | Success: `{ "data": ... }`. An error: the three keys of Section 3, with the same sentences as the HTTP routes (for example `404` with `This group does not exist`). Unknown keys are refused with `400` and `property ... should not exist`. |
+| The login on an open connection | Checked again on every event (the token expiry and the account state). A `401` closes the connection. At the token's expiry time the server sends `session_expired` and closes the connection, and the frontend refreshes the login over HTTP and connects again. |
+
+**Client events** (each one may pass an ack function as its last argument):
+
+| Event | Data | Success reply |
+|---|---|---|
+| `join_group` | `{ "group_id": 26 }` | `{ "data": { "group_id": 26 } }` |
+| `leave_group` | `{ "group_id": 26 }` | `{ "data": { "group_id": 26 } }` |
+| `send_message` | `{ "group_id": 26, "body": "Hi" }` (1 to 2,000 characters after trimming) | `{ "data": <the message> }` |
+
+**Server events:**
+
+| Event | Who gets it | Data |
+|---|---|---|
+| `new_message` | Every connection in the group room, the sender's too | `{ "id": "9007", "group_id": 26, "body": "Hi", "author": { "id": 2, "name": "Anika Rahman" }, "created_at": "2026-12-22T13:20:00.000Z" }` |
+| `message_deleted` | Every connection in the group room | `{ "id": "9007", "group_id": 26 }` |
+| `removed_from_group` | Every connection of the removed person | `{ "group_id": 26 }` |
+| `session_expired` | One connection whose token ran out | `{ "status_code": 401, "message": "Please log in to continue", "errors": [] }` |
+
+A message in the history (`GET /groups/12/messages`) has exactly the same keys as `new_message`, so the frontend shows both with one piece of code.
+
+**The message rate limit:** 10 `send_message` attempts per person in any 10 seconds, counted by user id, refused attempts included. The 11th gets `{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }`, and the connection stays open.
+
+---
+
+## 11. Files and Photos
+
+**Uploads** are `form-data`, not JSON. The file is in the field `file`. Keys are still `snake_case`.
+
+| Route | Success |
+|---|---|
+| `POST /groups/12/files` (`file`, optional `title` up to 150, `description` up to 500) | `201` with the file |
+| `GET /groups/12/files` | `200`, newest first, pages with `meta` |
+| `GET /files/5/download` | `200`, the file itself as an attachment |
+| `DELETE /files/5` | `200` with `{ "data": { "id": 5, "deleted": true } }` |
+| `PUT /users/me/avatar`, `PUT /users/me/cover` | `200` with `avatar_url` or `cover_url` |
+| `DELETE /users/me/avatar`, `DELETE /users/me/cover` | `200` with `{ "data": null }` |
+| `GET /users/12/avatar`, `GET /users/12/cover` | `200`, a JPEG picture |
+
+**A file in a reply:** `id`, `group_id`, `title`, `description`, `original_name`, `mime_type`, `size_bytes`, `uploader` (`id`, `name`), `can_delete`, `created_at`.
+
+**Errors**
+
+| Status | Message |
+|---|---|
+| `400` | Please choose a file to upload |
+| `400` | The file is empty |
+| `400` | Only PDF, PNG, JPEG, DOCX, PPTX and TXT files are allowed |
+| `400` | The file content does not match its name ending |
+| `403` | Only the uploader or the group leader can delete this file |
+| `404` | This file does not exist |
+| `409` | Files cannot be changed in an archived group |
+| `400` | Please choose a photo to upload |
+| `400` | Only PNG and JPEG photos are allowed |
+| `400` | This photo could not be read. It may be damaged or too large in pixels |
+| `404` | This photo does not exist |
+| `413` | File too large |
+
+**Limits per minute:** 10 file uploads, 20 file deletes, 5 uploads for each photo route, 300 photo views.
+
+**Headers:** downloads and photos are sent with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`.
+
+---
+
+## 12. Change Log
 
 | Version | Date | Change |
 |---|---|---|

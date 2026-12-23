@@ -1,10 +1,10 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 18 December 2026
+**Last updated:** 23 December 2026
 
 ## What Changed in This Version
 
-This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database. Part 20 (Step 87) adds the password strength rule for register: an uppercase letter, a lowercase letter, a number, and an English keyboard symbol, and only English keyboard characters.
+This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 51 to 56): the profile routes, with the first separate update DTO, a safe id pipe, 49 new unit tests, and 24 new e2e tests. The v10 changes (Part 9: the plain `429` message and the capital-letter auth messages) are still described in Part 9. A small fix on 21 November 2026 adds Step 57: `@CurrentUser()` now uses the shared login message. Part 11 (Step 58) adds the read routes for the active subjects and levels. Part 12 (Step 59) adds creating, viewing, and editing study groups. Step 60 clears the 19 old lint warnings, so `npm run lint` now reports 0 warnings and 0 errors. Part 13 (Step 61) adds the group search (`GET /groups`) with filters, two sorts, pages, the shared `PaginationQueryDto`, and the first unit tests for the group service. Part 14 (Steps 62 to 68) adds join requests: send, cancel, list, approve, and reject, the shared `runSerializable` retry helper, and a small notification service. The approve step is the multi-table transaction with a rollback that the course asks for, and the real pending-request index was broken with a real request. Part 15 (Steps 69 to 73) adds the member routes: the member list, leave, remove a member, and hand over leadership, with one shared `LeadershipService` that locks the group row, changes both leader records together, and runs the auto-promote (or archives a group when nobody is left). The real one-leader index was broken with a real request, and a race test runs a handover and a "leader leaves" at the same moment. Part 16 (Steps 74 to 78) adds study sessions: create, edit, cancel, "Mark as completed", "I will attend", the attendance record, the group's session list, the dashboard list of upcoming sessions, and the "my groups" list for the home page, with a new `createMany()` in the notification service. Part 17 (Steps 79 to 82) adds group posts with pins and the "members can post" rule. Part 18 (Steps 83 to 85) adds the notification bell: the list, the unread count, and "mark as read". With Parts 16 and 17, all 7 notification types are saved. Part 19 (Step 86) runs every database connection on UTC, because Postman round 7 showed that every stored time was 6 hours early, and repairs the old rows of the development database. Part 20 (Step 87) adds the password strength rule for register: an uppercase letter, a lowercase letter, a number, and an English keyboard symbol, and only English keyboard characters. Part 21 (Steps 88 to 93) adds the real-time group chat: a Socket.IO gateway on `/chat` with its own login check and origin rule, rooms, live messages, the removed-member cut-off on an open connection, the history with cursor pages, the message delete, and a message rate limit.
 
 | Type | What | Where in this file |
 |---|---|---|
@@ -57,9 +57,15 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | ADDED | Part 20: the password strength rule for register, the two shared rules and messages in `auth.constants.ts`, the two `@Matches()` checks, the decisions, the tests, and Postman test 99 | Part 20, Step 87 |
 | REMOVED | The known-limit row "Password length counts characters, but bcrypt reads only 72 bytes", because register now allows only English keyboard characters, which are one byte each | Known Limits of the Auth Layer |
 | ADDED | Rules for the password rule | Rules to Never Forget |
-| UPDATED | The unit test count is now 477 in 43 suites (it was 427 in 42 after Step 86, 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 155 in 13 suites (it was 152 in 13 after Step 86, 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 20 |
+| ADDED | Part 21: the chat decisions, the four chat packages, the origin adapter and the login check, the gateway with its events and replies, the removed-member cut-off, the history with the shared cursor helper, the message delete with the bigint id pipe, the message rate limit, the tests, Postman tests 100 to 116, and the known limits | Part 21, Steps 88 to 93 |
+| CHANGED | `configureApp()` sets the chat adapter with the same allowed origin as CORS. `TokenService` gets `verifyAccessTokenWithExpiry()`, `AuthModule` exports `TokenService`, and the response interceptor sends a cursor page as `data` and `meta` | Part 21, Steps 90 and 92 |
+| CHANGED | The chat note of the auth layer and its troubleshooting row now point to the built gateway | Known Limits of the Auth Layer, Troubleshooting |
+| ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for the chat | Final Folder Structure (After the Real-Time Chat), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
+| UPDATED | The unit test count is now 569 in 56 suites (it was 477 in 43 after Step 87, 427 in 42 after Step 86, 114 in 12, 163 in 16 after Step 56, 165 in 17 after Step 57, 171 in 19 after Step 58, 185 in 21 after Step 59, 214 in 22 after Step 61, 267 in 27 after Step 68, 305 in 31 after Step 73, 378 in 36 after Step 78, 414 in 39 after Step 82, and 425 in 41 after Step 85). The e2e count is now 176 in 14 suites (it was 155 in 13 after Step 87, 152 in 13 after Step 86, 20 in 3, 44 in 4 after Step 56, 48 in 5 after Step 58, 62 in 6 after Step 59, 67 in 6 after Step 61, 85 in 7 after Step 68, 104 in 8 after Step 73, 130 in 10 after Step 78, 143 in 11 after Step 82, and 149 in 12 after Step 85) | Parts 10 to 21 |
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
+| ADDED | Part 22: the shared file service, the group files routes, and the profile and cover photos, with `sharp` and one migration | Part 22, Steps 94 to 97 |
+| ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for files and photos | Final Folder Structure (After Files and Photos), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 
 ## What This Setup Produces
 
@@ -67,11 +73,11 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 
 | Location | Purpose | Final state |
 |---|---|---|
-| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, the member routes (member list, leave, remove, handover, and the auto-promote), the study session routes with attendance and the dashboard list, the "my groups" list, the group post routes, the notification bell, six feature modules and the `lookups`, `notifications`, `join-requests`, and `posts` modules, a seed script, and a test database setup for e2e tests |
-| `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 2 migrations, and `seed.ts` with 11 helper files in `seed/` |
-| `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 23 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, and 2 from Part 14: the retry helper `run-serializable.ts` and its spec) |
+| `backend/` | NestJS and TypeScript backend | Scaffolded, installed, runnable, connected to PostgreSQL through Prisma, with the shared API layer, one shared app setup function, the auth layer, the profile routes, the subject and level lists, the group create, view, edit, and search routes, the join request routes, the member routes (member list, leave, remove, handover, and the auto-promote), the study session routes with attendance and the dashboard list, the "my groups" list, the group post routes, the notification bell, the real-time group chat (a Socket.IO gateway, the history with cursor pages, the message delete, and a message rate limit), six feature modules and the `lookups`, `notifications`, `join-requests`, and `posts` modules, a seed script, and a test database setup for e2e tests |
+| `backend/prisma/` | Prisma schema, migrations, and the seed script | 17 tables, 10 enums, 3 migrations, and `seed.ts` with 11 helper files in `seed/` |
+| `backend/src/common/` | Shared fixed words, helpers, pipes, interceptor, and filter | 30 files that apply the API shape rules (15 from Part 3, 5 from Part 10: `database-limits.ts`, the text helpers, and the safe id pipe, each with its spec where it has one, 1 from Part 13: the shared `PaginationQueryDto`, 2 from Part 14: the retry helper `run-serializable.ts` and its spec, and 7 from Part 21: the cursor helper, the cursor query DTO, and the bigint id pipe, each with its spec, and the cursor test of the interceptor) |
 | `backend/src/app.setup.ts` | The shared app setup | One function, `configureApp()`, used by `main.ts` and the e2e tests |
-| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, 1 time zone test file, and 6 support files in `support/` |
+| `backend/test/` | End-to-end tests and the test database setup | 1 app setup test file, 1 database check test file, 1 auth test file, 1 users test file, 1 lookups test file, 1 groups test file, 1 join requests test file, 1 group members test file, 1 sessions test file, 1 my groups test file, 1 posts test file, 1 notifications test file, 1 time zone test file, 1 chat test file, and 6 support files in `support/` |
 | `frontend/` | Planned Next.js frontend with React 19, TypeScript, and Tailwind CSS | Empty placeholder folder |
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
@@ -1463,7 +1469,7 @@ These are known and accepted for the MVP. Write the important ones in the README
 2. Behind a proxy or a load balancer, set Express `trust proxy`. Without it, every caller looks like the same address and shares one rate limit count.
 3. If the frontend is ever on a different **site** than the API (not just a different port), `SameSite=lax` blocks the cookie on `POST` calls. Then use `SameSite=none` with `Secure`, or put both on one shared domain.
 
-**Chat note (weeks 6 and 7):** the global guards are built for HTTP. A WebSocket call has no cookies object in the same place, so the login guard would answer `401`. The throttler docs also say not to use its guard through `APP_GUARD` for WebSockets. The chat gateway needs its **own** login check on connect and on every message, and its own message rate limit.
+**Chat note (weeks 6 and 7):** the global guards are built for HTTP. A WebSocket call has no cookies object in the same place, so the login guard would answer `401`. The throttler docs also say not to use its guard through `APP_GUARD` for WebSockets. The chat gateway needs its **own** login check on connect and on every message, and its own message rate limit. **Built in Part 21:** the gateway reads the access cookie from the handshake, checks the token expiry and the account state on every event, and handles its events with `socket.on()`, so the HTTP guards never run on chat.
 
 ---
 
@@ -3062,6 +3068,313 @@ Postman test 04 (`Ab@12`) still gives only the length message, because that pass
 
 ---
 
+# Part 21 — The Real-Time Group Chat (ADDED)
+
+**What problem this solves:** today a study group talks in a messy outside chat app, where a removed member or a stranger can still read along. Now each StudyCircle group has its own live chat. Only active members can read or send. A removed member is cut off at once, even with a browser tab still open. Members can scroll back to earlier advice, the author or the leader can delete a wrong message, and one account cannot flood the group.
+
+> **Status (22 December 2026):** the work in this part is written, committed, and checked. `npx tsc --noEmit` prints nothing. `npm run lint` shows 0 warnings and 0 errors (on 178 files). `npm test` passes 569 tests in 56 suites (it was 477 in 43). `npm run test:e2e` passes 176 tests in 14 suites (it was 155 in 13), and the output names `studycircle_test`. Postman tests 100 to 116 passed.
+
+**Part 21 did not change the schema or any migration.** The `messages` table with its `(group_id, id)` index already existed (schema v4). `package.json` and `package-lock.json` changed: four packages were added (Step 89).
+
+The chat was built in two parts:
+1. **Part A (Steps 88 to 91):** the connection, its login check, the origin rule, rooms, sending, receiving, and the removed-member cut-off.
+2. **Part B (Step 92):** message history with cursor pages, deleting a message, and the message rate limit.
+
+## Step 88 — The Chat Decisions
+
+**Part A (the live connection):**
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Socket.IO or plain WebSocket | Socket.IO, through `@nestjs/websockets` and `@nestjs/platform-socket.io` | Rooms are built in (one room per group), the client reconnects by itself, and every event can get a reply (an "ack"), like an HTTP reply. Postman supports it. |
+| 2 | How the login reaches the gateway | The gateway reads the HttpOnly `access_token` cookie from the handshake headers and checks it with the same `TokenService` and account check as `JwtAuthGuard` | Ports 3000 and 3001 count as the same site, and the cookie path is `/`, so the browser sends the cookie by itself (`withCredentials: true`). Page JavaScript never sees the token. |
+| 3 | The origin rule | A custom Socket.IO adapter, `ChatIoAdapter`, set up in `configureApp()`. A handshake whose `Origin` is not exactly `FRONTEND_URL` is refused, and a missing `Origin` counts as wrong. | The Socket.IO `cors` option only guides browsers. It does not stop a script. Because the adapter lives in `configureApp()`, the e2e tests get the same rule. |
+| 4 | When the 15-minute token runs out | The connection notes the token's expiry time and closes itself at that moment, after sending `session_expired`. Every event also checks the expiry. | The frontend then calls `/auth/refresh` over HTTP and connects again with the new cookie. A logged-out person never keeps receiving messages. |
+| 5 | Address and rooms | Port 3000, namespace `/chat` (`http://localhost:3000/chat`). Rooms `group:26` and a private room per person, `user:34`. One connection may join several groups. | No second port and no second CORS rule. The private room lets the server find every open tab of one person. |
+| 6 | An archived group | Joining still works, so its history stays readable. Sending and deleting are refused with `409`. | An archived group is kept only for history. |
+| 7 | How a removed member's open connection is cut | The member routes call `ChatRoomsService` after the transaction commits. It pulls every socket of `user:34` out of `group:26` and sends `removed_from_group`. A leave pulls the sockets out with no event. | `ChatModule` exports the service and `GroupsModule` imports it, so there is no circular import. The per-message database check stays as a second safety net. |
+| 8 | Event names and payloads | `join_group`, `leave_group`, `send_message` (client to server), and `new_message`, `removed_from_group`, `message_deleted`, `session_expired` (server to client). Keys in snake_case, the message id as text. | The same rules as the API shape file (Sections 5 and 7). |
+| 9 | Replies to client events | Every client event gets an ack. Success is `{ "data": ... }`. An error has the same three keys as an HTTP error. A refused connection gives `connect_error` with the error in `data`. | The frontend reads one shape everywhere and can match each error to the message that caused it. |
+| 10 | Message length | 1 to 2,000 characters after trimming the spaces at both ends. A message of only spaces is refused. | The schema's example, and the same limit as a post body. |
+| 11 | The e2e tests | A new helper, `createListeningTestApp()`, starts the app on a free local port, and a real `socket.io-client` connects with the `Cookie` and `Origin` headers. | `supertest` talks to an app in memory, but a socket needs a real port. The other suites keep using `createTestApp()`. |
+
+**Part B (history, delete, and the rate limit):**
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | History: a route or a socket event | A REST route, `GET /groups/:id/messages?before_id=9007&limit=30` | The schema says old messages are loaded through a normal API call. The route gets the login guard, the `data` and `meta` wrapper, and the error shape for free. |
+| 2 | The shared cursor helper | `src/common/pagination/cursor.ts`, next to the page helper. It reads one extra row to know whether older items exist, and gives `meta: { limit, next_cursor }`. | Any later fast-growing list can reuse it. One extra row saves a second query. |
+| 3 | Bad cursor input | `limit` is lenient like the page style (a bad value uses 30, a big value is cut down to 50). `before_id` is strict: anything that is not plain digits inside the bigint range gives `400`. | A wrong cursor is a bug in the caller, and quietly ignoring it would show the wrong messages. |
+| 4 | Order inside one page | Oldest first. `next_cursor` is the oldest id on the page, as text, or `null` at the end. | The frontend shows each page top to bottom as it is, and puts older pages above it. |
+| 5 | Who can delete | The author or the group leader, with `DELETE /messages/:id`. A soft delete (`deleted_at`), then `message_deleted` goes to the group room. The reply is `{ "id": "9007", "deleted": true }`, the same shape as a deleted post. | The schema says "the sender, the leader, or an admin". The admin part comes with the admin weeks. |
+| 6 | A deleted message | It disappears from the history and from open screens. There is no "This message was deleted" line. | API shape Section 7: soft-deleted rows are never shown. |
+| 7 | Suspended, deleted, and former members | Messages of suspended or deleted accounts are hidden, the same as posts. Messages of people who left or were removed stay, with their name. | The same visibility rule as posts. |
+| 8 | A removed member and the history | Every history request checks the active member row, so a removed member gets `404` at once with their own login. A member approved again later sees the whole history. | The same check as posts and sessions. The leader chose to let them back in. |
+| 9 | The message rate limit | 10 messages per person in any 10 seconds, counted by user id. Every `send_message` attempt counts, even a refused one. The 11th gets `429`. The history route keeps the default of 100 per minute, and delete has 20 per minute. | Counting by user id avoids the campus problem of one shared address, and a second tab does not double the limit. |
+| 10 | A "can delete" flag | No flag on the messages | The live `new_message` goes to the whole room, so it cannot carry a flag per person. The frontend works it out from the author and its own role, and the server checks every delete. |
+
+**Why the gateway uses `socket.on()` and not `@SubscribeMessage()`:** the app-wide guards, pipes, interceptor, and exception filter are written for HTTP. On a `@SubscribeMessage()` handler they would run too and fail (the login guard looks for the express cookie object, and the filter calls `response.status()`). Handling the three client events with `socket.on()` inside `handleConnection()` keeps those HTTP pieces away from chat. The gateway does its own login check, input check (with the same class-validator DTOs), and error replies, in the same shapes as HTTP.
+
+## Step 89 — Install the Chat Packages
+
+Run these from the `backend/` folder, one at a time:
+
+```powershell
+npm install --save-exact @nestjs/websockets@12.3.2 @nestjs/platform-socket.io@12.3.2 cookie@2.0.2
+```
+
+```powershell
+npm install --save-exact --save-dev socket.io-client@4.8.4
+```
+
+| Package | Plain-English job |
+|---|---|
+| `@nestjs/websockets` (`12.3.2`) | The NestJS gateway tools (`@WebSocketGateway()` and the connection hooks). It must match the installed `@nestjs/core` version (`npm ls @nestjs/core`). |
+| `@nestjs/platform-socket.io` (`12.3.2`) | Connects NestJS to Socket.IO. It brings `socket.io` 4.8.4. |
+| `cookie` (`2.0.2`) | Reads the `Cookie` header of a socket handshake. `cookie-parser` works only on express requests. |
+| `socket.io-client` (`4.8.4`, dev only) | The real socket client of the e2e tests, the same version as the server. |
+
+`--save-exact` writes the version with no `^`, so a later install cannot move it. Check `git --no-pager diff package.json`: it must show only these 4 added lines.
+
+**The audit on 22 December 2026.** `npm audit --omit=dev` reported 4 findings (`cross-spawn` and `effect`), none of them from the chat packages. `npm explain` showed where they come from: `cross-spawn` from `jest` and the `prisma` command-line tool, and `effect` from the `prisma` command-line tool. They are development tools that never run inside the server. npm still lists them, because `@prisma/client` names `prisma` as an optional partner package. **Never run `npm audit fix --force`**: it would downgrade Prisma 7 to Prisma 6 and break the backend. The safe update of `cross-spawn` is a separate small step, and any finding left after it goes into the README "Known issues" table.
+
+**The blocked `esbuild` script.** npm skipped esbuild's own setup script (`esbuild` comes from `tsx`, which runs the seed). That script only checks the program file, which arrives in a separate package. `npx tsx --version` still prints the versions, so nothing broke.
+
+## Step 90 — The Origin Rule and the Login Check
+
+| File | What it does |
+|---|---|
+| `src/chat/chat-io.adapter.ts` (NEW, + spec) | `ChatIoAdapter` extends the standard `IoAdapter`. It sets `cors` to the one exact frontend address with credentials, checks every handshake with `allowRequest` and `isAllowedOrigin()`, turns off the served client script (`serveClient: false`), and caps one packet at 64 KB (`maxHttpBufferSize`). |
+| `src/app.setup.ts` (CHANGED) | Works out `allowedOrigin` once (without a trailing slash), uses it for `enableCors()`, and calls `app.useWebSocketAdapter(new ChatIoAdapter(app, allowedOrigin))`. The HTTP rule and the chat rule can never disagree. |
+| `src/chat/chat-auth.service.ts` (NEW, + spec) | `authenticate(cookieHeader)` reads `access_token` with `parseCookie()`, checks it, and refuses a suspended or deleted account. `isAccountActive(userId)` is the per-event account check. Both reuse `UsersService.findAuthStateById()`, like the HTTP login guard. |
+| `src/auth/token.service.ts` (CHANGED) | Adds `verifyAccessTokenWithExpiry(token)`. It runs the full `verifyAccessToken()` check first, then reads `exp`, and gives the expiry time as a date. |
+| `src/auth/auth.module.ts` (CHANGED) | Exports `TokenService`, so the chat module can use it. |
+
+How a refused connection looks:
+
+| Case | What the client sees |
+|---|---|
+| A wrong or missing `Origin` | The handshake is refused before the login is read. The client gets `connect_error`. Postman shows `400 Bad Request`. |
+| No cookie, a bad token, a suspended or deleted account | `connect_error` with the message `Please log in to continue` and `data` holding `{ status_code: 401, message, errors: [] }` |
+| The check itself fails (for example the database is down) | `connect_error` with `Something went wrong on our side`. The details go only to the server log. |
+
+## Step 91 — The Gateway, the Events, and the Removed-Member Cut-Off
+
+| File | What it does |
+|---|---|
+| `src/chat/chat.constants.ts` (NEW) | The namespace, the event names, the room name helpers (`groupRoom()`, `userRoom()`), the limits, and every chat message. |
+| `src/chat/chat.gateway.ts` (NEW, + spec) | `@WebSocketGateway({ namespace: '/chat' })`. `afterInit()` adds the login middleware and hands the namespace to `ChatRoomsService`. `handleConnection()` joins the person's private room, starts the expiry timer, and adds the three `socket.on()` handlers. `handleDisconnect()` stops the timer. |
+| `src/chat/chat-payload.ts` (NEW, + spec) | `parseChatPayload()`: the socket twin of the global snake-to-camel pipe and validation pipe. It refuses data that is not an object, drops `__proto__`, `constructor`, and `prototype`, changes snake_case keys to camelCase, runs the DTO rules with unknown keys refused, and names each field in snake_case. |
+| `src/chat/chat-errors.ts` (NEW, + spec) | `toChatErrorReply()` turns any error into the three-key reply. A service rule keeps its status and sentence. An unknown error is logged and gives the generic `500` sentence. |
+| `src/chat/dto/chat-group.dto.ts` (NEW) | `group_id`: a whole number from 1 to `MAX_INT_ID`. Text like `"26"` is refused, the same as a JSON body. |
+| `src/chat/dto/send-message.dto.ts` (NEW) | Extends `ChatGroupDto` and adds `body`: trimmed with the shared `trimText`, then 1 to 2,000 characters. |
+| `src/chat/messages.service.ts` (NEW, + spec) | `findReadableGroup()` (an active member of a group that is not removed or deleted) and `createMessage()` (`404` for a non-member, `409` in an archived group). `toMessagePayload()` builds the socket shape by hand: the id as text and the time as UTC text. |
+| `src/chat/chat-rooms.service.ts` (NEW, + spec) | `removeUserFromGroup()` sends `removed_from_group` and pulls every socket of the person out of the group room. `removeLeaverFromGroup()` does the same with no event. A socket problem is only logged, because the member change is already saved. |
+| `src/chat/chat.module.ts` (CHANGED) | Imports `AuthModule` and `UsersModule`, lists the gateway and the services, and exports `ChatRoomsService`. |
+| `src/groups/groups.module.ts` (CHANGED) | Imports `ChatModule`. |
+| `src/groups/group-members.service.ts` (CHANGED) | Calls `removeUserFromGroup()` after a removal and `removeLeaverFromGroup()` after a leave, both after the transaction, so a rolled-back change never touches the chat. |
+
+**One event, step by step:**
+1. A client may send only an ack function and no data. The two arguments are swapped back, so every event can get a reply.
+2. (Part B, `send_message` only) The rate limit is checked first, before any database work.
+3. The login is checked again: the token's expiry time, then the account state from the database. A failure replies `401` and closes the connection.
+4. The data is read and checked with `parseChatPayload()`.
+5. The work runs: join (checked before and after joining, to catch a removal at the same moment), leave (no check needed), or send (saved first, then sent to the whole group room, the sender's own connection too).
+6. The reply goes to the ack function: `{ data }` or the three-key error.
+
+**Event payloads:**
+
+| Event | Direction | Data |
+|---|---|---|
+| `join_group`, `leave_group` | client to server | `{ "group_id": 26 }`, reply `{ "data": { "group_id": 26 } }` |
+| `send_message` | client to server | `{ "group_id": 26, "body": "Hi" }`, reply `{ "data": <the message> }` |
+| `new_message` | server to the group room | `{ "id": "9007", "group_id": 26, "body": "Hi", "author": { "id": 2, "name": "Anika Rahman" }, "created_at": "...Z" }` |
+| `removed_from_group` | server to one person | `{ "group_id": 26 }` |
+| `message_deleted` | server to the group room | `{ "id": "9007", "group_id": 26 }` |
+| `session_expired` | server to one connection | `{ "status_code": 401, "message": "Please log in to continue", "errors": [] }`, then the connection closes |
+
+**The chat messages:**
+
+| Status | Message | When |
+|---|---|---|
+| `400` | `Validation failed` | A field failed its check (the field is named in `errors`) |
+| `400` | `The request could not be understood` | The event data is not an object |
+| `401` | `Please log in to continue` | No login, the token ran out, or the account is suspended or deleted |
+| `403` | `Only the author or the group leader can delete this message` | Part B, delete |
+| `404` | `This group does not exist` | A non-member, a removed member, an unknown, removed, or deleted group |
+| `404` | `This message does not exist` | Part B, every hidden case of a message |
+| `409` | `Messages cannot be sent in an archived group` | Sending in an archived group |
+| `409` | `Messages cannot be deleted in an archived group` | Part B, deleting in an archived group |
+| `429` | `Too many requests. Please try again later` | Part B, the 11th message in 10 seconds |
+| `500` | `Something went wrong on our side` | Any unexpected problem |
+
+## Step 92 — History, Delete, and the Rate Limit
+
+| File | What it does |
+|---|---|
+| `src/common/pagination/cursor.ts` (NEW, + spec) | `isCursorIdText()`, `getCursorParams()` (limit default 30, maximum 50, `take` is one more), `cursorPage()` (drops the extra row and sets `nextCursor`), and the `CursorPage` box. |
+| `src/common/pagination/cursor-query.dto.ts` (NEW, + spec) | `before_id` (checked with `@ValidateBy()`, kept as text) and `limit` (only `@IsOptional()`). Any other key is refused. |
+| `src/common/interceptors/response.interceptor.ts` (CHANGED) | A `CursorPage` reply is sent as `{ data, meta }`, the same way as a `PaginatedResult`. |
+| `src/common/interceptors/response.interceptor.cursor.spec.ts` (NEW) | The cursor reply: snake_case keys, bigint ids as text, and `next_cursor` kept as text or `null`. |
+| `src/common/constants/database-limits.ts` (CHANGED) | Adds `MAX_BIGINT_ID` (9,223,372,036,854,775,807, written as a JavaScript bigint). |
+| `src/common/pipes/parse-big-id.pipe.ts` (NEW, + spec) | The bigint twin of `ParseIdPipe`. It gives a real bigint, or `404` with the route's message for anything that can never be a row id. It accepts text and a bigint, because the global validation pipe runs first. |
+| `src/chat/messages.controller.ts` (NEW, + spec) | `GET /groups/:id/messages` and `DELETE /messages/:id` (20 per minute). |
+| `src/chat/messages.service.ts` (CHANGED) | Adds `listHistory()` and `deleteMessage()`, the shared `VISIBLE_AUTHOR` filter, and `leaderId` in the group select. The delete runs in `runSerializable`, then calls `announceMessageDeleted()`. |
+| `src/chat/chat-rooms.service.ts` (CHANGED) | Adds `announceMessageDeleted()`. |
+| `src/chat/chat-rate-limiter.ts` (NEW, + spec) | A sliding window per user id: the times of the last attempts inside the last 10 seconds. A refused attempt is not stored, so clicking again never makes the wait longer. |
+| `src/chat/chat.gateway.ts` (CHANGED) | `send_message` checks the rate limit before the login check and any database work. |
+| `src/chat/chat.constants.ts` and `src/chat/chat.module.ts` (CHANGED) | The new event, messages, and limits, and the controller and the limiter in the module. |
+
+| Route | Success reply | Errors |
+|---|---|---|
+| `GET /groups/:id/messages` | `200`, one page oldest first, with `meta: { limit, next_cursor }` | `400` (a bad `before_id` or an unknown key), `401`, `404` |
+| `DELETE /messages/:id` | `200`, `{ "id": "9007", "deleted": true }`, and `message_deleted` to the group room | `401`, `403`, `404`, `409`, `429` (20 per minute) |
+
+## Step 93 — Tests and Verify Part 21
+
+**Unit tests** (`npm test`): 569 tests in 56 suites. 13 new suites: the adapter, the login check (which also tests `verifyAccessTokenWithExpiry()`), the payload reader, the error replies, the messages service, the rooms service, the gateway, the rate limiter, the messages controller, the cursor helper, the cursor query DTO, the bigint id pipe, and the cursor reply of the interceptor. `group-members.service.spec.ts` now checks that a removal and a leave call the chat rooms service after the transaction, and never on a refused change.
+
+**E2E tests** (`npm run test:e2e`): 176 tests in 14 suites. `test/chat.e2e-spec.ts` (NEW) holds 21 tests over real connections on the real test database:
+
+| Group | What is proved |
+|---|---|
+| Connecting | No cookie is refused with the `401` data, a wrong and a missing origin are refused even with a good cookie, and a suspended and a deleted account cannot connect. |
+| Sending and receiving | Two members join, one sends, both get the same saved and trimmed message with exactly 5 keys and no email, and the row is in PostgreSQL. A stranger gets `404` on join and send, bad data gets `400` with the field named, and an archived group can be joined but refuses new messages with `409`. |
+| Losing access while connected | The leader removes a member through the real route: the member's own connection gets `removed_from_group`, receives nothing after that, and gets `404` on send and join. A member who left receives nothing, with no event. An account suspended while connected gets `401` and is disconnected. |
+| The rate limit | 10 messages in a burst pass, the 11th gets `429`, only 10 rows are saved, and the connection stays open. |
+| History | 35 messages in two cursor pages, a fixed limit, a refused `before_id` and unknown key, hidden deleted messages and suspended authors, kept messages of a member who left, a stranger and a removed member refused with `404`, and an archived group's readable history. |
+| Delete | The author's soft delete with the live `message_deleted` and the history update, a member refused with `403`, the leader allowed, the same `404` for every hidden or impossible id, and `409` in an archived group. |
+
+**Postman tests 100 to 116** (in `postman_manual_api_tests.md`). Postman does not send its cookie jar with a Socket.IO request, so a small post-response script on the login request copies the cookie into a Postman global variable, and the Socket.IO request sends it as a `Cookie` header. The variable and the script are removed after the tests.
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (569 in 56 suites), and `npm run test:e2e` (176 in 14 suites, or only `npm run test:e2e -- chat`). `npm run start:dev` lists `Mapped {/api/v1/groups/:id/messages, GET}` and `Mapped {/api/v1/messages/:id, DELETE}`.
+
+## Known Limits of the Chat
+
+| Limit | Plain-English explanation |
+|---|---|
+| One server only | The rooms and the rate limit counts live in the memory of one server. More servers would need a shared Socket.IO adapter (for example Redis) and a shared counter. |
+| A suspension does not close an open connection by itself | A suspended account is refused on its next event and closes then, and every connection closes when its 15-minute token runs out. The admin suspend route can call the chat rooms service later. |
+| `join_group` and `leave_group` have no rate limit | Only `send_message` is counted. Each join reads the database, so a flood of joins costs a little. A small limit can be added later. |
+| No edit, reply, mention, or unread count | Planned for later (schema v4). |
+| No live typing or "who is online" | Not in the MVP. |
+| Deleted messages stay in the table | On purpose, for reports later. A clean-up job can come later. |
+| The bell is still not live | The chat gateway could push notifications later. |
+
+---
+
+# Part 22 — Group Files and Profile Photos (ADDED)
+
+**What problem this solves:** study material gets lost in outside chat apps, and a removed member keeps a copy of the link. Now files live inside the group and only active members can get them. Profile and cover photos help students see who they may study with, without leaking where a photo was taken.
+
+> **Status (23 December 2026):** the work in this part is written and checked. `npx tsc --noEmit` prints no errors. `npm run lint` shows 0 warnings and 0 errors (on 200 files). `npm test` passes 620 tests in 61 suites (it was 569 in 56). `npm run test:e2e` passes 211 tests in 16 suites (it was 176 in 14). Postman tests 117 to 138 were run.
+
+## Step 94 — The File and Photo Decisions
+
+| Question | Decision |
+|---|---|
+| Where are files saved? | On the server disk, in a private folder, under a random name. One small storage service does all reading and writing. |
+| Which group file types? | PDF, PNG, JPEG, DOCX, PPTX, and TXT. The name ending **and** the real content are checked. Office files with macros are refused. |
+| Group file size | 10 MB. |
+| Who can do what with group files? | Active members upload, list, and download. The uploader or the leader deletes. An archived group refuses upload and delete. |
+| Deleting a group file | A soft delete (`deleted_at`). The bytes stay on disk for now. |
+| Which photo types? | PNG and JPEG only, checked by content. No WebP for now. |
+| Photo size limit | 5 MB for both photos. |
+| Saved photo | Always a JPEG. Profile 512×512, cover 1500×500, cut from the centre. See-through parts become white. |
+| Hidden photo data | Removed by saving the picture again. |
+| Who sees photos? | Any logged-in person. Photos of a suspended or deleted account give `404`. |
+| Changing or removing a photo | The old file is deleted from disk. |
+| Folders for group files | Not now. `file_folders` is a later release. |
+
+## Step 95 — Install the Packages
+
+Run from `backend/`:
+
+```powershell
+npm install -D @types/multer
+```
+
+```powershell
+npm install --save-exact sharp@0.35.6
+```
+
+`multer` (reads an uploaded file) already comes with `@nestjs/platform-express`. `sharp` (reads, resizes, and saves pictures) is pinned to the exact version `0.35.6`.
+
+**Optional setting:** `UPLOAD_DIR` in `backend/.env` changes the private upload folder. When it is missing, the folder is `backend/uploads/`. The line is listed in `backend/.env.example`. The root `.gitignore` already blocks `backend/uploads/`.
+
+## Step 96 — The Storage Service, Group Files, and Photos
+
+**The storage service** (`src/storage/`): `save()`, `open()`, and `remove()`. It knows three folders: `group-files`, `profile-photos`, and `cover-photos`. It makes the random name itself and refuses any other name shape, so a name can never point outside the folder.
+
+**Group files** (`src/files/`):
+
+| Route | Who | Limit per minute |
+|---|---|---|
+| `POST /groups/:id/files` (form-data: `file`, optional `title`, `description`) | Active member | 10 |
+| `GET /groups/:id/files` | Active member | Default 100 |
+| `GET /files/:id/download` | Active member | Default 100 |
+| `DELETE /files/:id` | Uploader or leader | 20 |
+
+The membership check reads the database on every request, so a removed member loses access at once. Upload saves the bytes first, then writes the row inside a Serializable transaction that checks the membership again. When the row cannot be saved, the bytes are removed.
+
+**Photos** (`src/users/photos/`):
+
+| Route | Who | Limit per minute |
+|---|---|---|
+| `PUT /users/me/avatar` and `PUT /users/me/cover` (form-data: `file`) | The logged-in person | 5 each |
+| `DELETE /users/me/avatar` and `DELETE /users/me/cover` | The logged-in person | Default 100 |
+| `GET /users/:id/avatar` and `GET /users/:id/cover` | Any logged-in person | 300 |
+
+Both profile replies now show `avatar_url` and `cover_url`, or `null`.
+
+**The migration.** `20261223152000_add_profile_photo_columns` adds two optional columns to `users`: `avatar_path` and `cover_path`. They hold only the random file name and are never sent. This is schema **v5**. Password reset will be v6 with the migration `add_password_reset_tokens`.
+
+On your own database, run from `backend/`:
+
+```powershell
+npx prisma migrate deploy
+```
+
+```powershell
+npx prisma generate
+```
+
+After a new migration, check that the two hand-written indexes are still there (DBeaver, database `studycircle`, expect 2 rows):
+
+```sql
+SELECT indexname FROM pg_indexes
+WHERE indexname IN (
+  'group_members_one_active_leader_per_group',
+  'join_requests_one_pending_per_user_group'
+);
+```
+
+## Step 97 — Tests and Verify Part 22
+
+| Test file | What it proves |
+|---|---|
+| `src/storage/storage.service.spec.ts` | Saving, opening, removing, and refusing a bad name. |
+| `src/files/file-content.spec.ts`, `file-name.spec.ts`, `files.service.spec.ts` | The content checks, the safe file names, and the group file rules. |
+| `src/users/photos/photo-image.spec.ts` | GPS data is removed, the fixed sizes, and refused content. |
+| `test/group-files.e2e-spec.ts` | The four routes, blocked types, a wrong name ending, the 10 MB limit, non-members, removed members, archived groups, and the rate limit. |
+| `test/profile-photos.e2e-spec.ts` | Upload, view, change, remove, the GPS data, blocked types, the 5 MB limit, hidden accounts, and the rate limit. |
+
+The e2e tests save files under `backend/uploads/test`.
+
+**Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run test:e2e`.
+
+## Known Limits of Files and Photos
+
+| Limit | Plain-English explanation |
+|---|---|
+| Server disk only | More than one server would need cloud storage. Only the storage service changes. |
+| Deleted group files stay on disk | A clean-up job can come later. |
+| No virus scan | The type and content are checked, but the file is not scanned. |
+| No folders for group files | Later release. |
+| No WebP photos | Can be added later. |
+
+---
+
 ## Final Folder Structure (Just After NestJS Setup)
 
 This is the exact folder and file structure immediately after running the NestJS setup commands (Steps 1 to 7). A zipped copy of this repository matches this state. The tree represents the project state **just after the NestJS setup is complete**. Dependency contents are collapsed because `node_modules/` contains thousands of generated files. Git internals are also collapsed to keep the verification tree readable.
@@ -3597,6 +3910,101 @@ backend/
         └── clean-database.ts             (CHANGED: uses createPostgresAdapter)
 ```
 
+## Final Folder Structure (After the Real-Time Chat) (ADDED)
+
+This shows only what is **new or changed** after Part 21. `package.json` and `package-lock.json` changed (four packages, Step 89).
+
+```text
+backend/
+├── package.json                                   (CHANGED: the four chat packages, exact versions)
+├── package-lock.json                              (CHANGED)
+├── src/
+│   ├── app.setup.ts                               (CHANGED: the chat adapter with the CORS origin)
+│   ├── auth/
+│   │   ├── auth.module.ts                         (CHANGED: exports TokenService)
+│   │   └── token.service.ts                       (CHANGED: verifyAccessTokenWithExpiry)
+│   ├── chat/
+│   │   ├── chat.constants.ts                      (NEW: events, rooms, limits, messages)
+│   │   ├── chat.gateway.ts                        (NEW: the /chat gateway, + spec)
+│   │   ├── chat.module.ts                         (CHANGED: gateway, services, controller, exports the rooms service)
+│   │   ├── chat-auth.service.ts                   (NEW: the cookie login check, + spec)
+│   │   ├── chat-errors.ts                         (NEW: the three-key error replies, + spec)
+│   │   ├── chat-io.adapter.ts                     (NEW: the origin rule and the packet cap, + spec)
+│   │   ├── chat-payload.ts                        (NEW: the event data reader, + spec)
+│   │   ├── chat-rate-limiter.ts                   (NEW: 10 messages per 10 seconds, + spec)
+│   │   ├── chat-rooms.service.ts                  (NEW: the removed-member cut-off and the delete event, + spec)
+│   │   ├── messages.controller.ts                 (NEW: history and delete routes, + spec)
+│   │   ├── messages.service.ts                    (NEW: send, history, delete, + spec)
+│   │   └── dto/
+│   │       ├── chat-group.dto.ts                  (NEW)
+│   │       └── send-message.dto.ts                (NEW)
+│   ├── common/
+│   │   ├── constants/
+│   │   │   └── database-limits.ts                 (CHANGED: MAX_BIGINT_ID)
+│   │   ├── interceptors/
+│   │   │   ├── response.interceptor.ts            (CHANGED: the cursor page reply)
+│   │   │   └── response.interceptor.cursor.spec.ts (NEW)
+│   │   ├── pagination/
+│   │   │   ├── cursor.ts                          (NEW: the shared cursor helper, + spec)
+│   │   │   └── cursor-query.dto.ts                (NEW: before_id and limit, + spec)
+│   │   └── pipes/
+│   │       └── parse-big-id.pipe.ts               (NEW: bigint ids in the address, + spec)
+│   └── groups/
+│       ├── groups.module.ts                       (CHANGED: imports ChatModule)
+│       ├── group-members.service.ts               (CHANGED: cuts the chat after a removal or a leave)
+│       └── group-members.service.spec.ts          (CHANGED)
+└── test/
+    ├── chat.e2e-spec.ts                           (NEW: 21 tests over real connections)
+    └── support/
+        └── create-test-app.ts                     (CHANGED: createListeningTestApp)
+```
+
+## Final Folder Structure (After Files and Photos) (ADDED)
+
+This shows only what is **new or changed** after Part 22.
+
+```text
+backend/
+├── .env.example                                   (CHANGED: optional UPLOAD_DIR)
+├── package.json                                   (CHANGED: sharp, @types/multer)
+├── package-lock.json                              (CHANGED)
+├── prisma/
+│   ├── schema.prisma                              (CHANGED: avatarPath, coverPath)
+│   └── migrations/
+│       └── 20261223152000_add_profile_photo_columns/
+│           └── migration.sql                      (NEW)
+├── src/
+│   ├── app.module.ts                              (CHANGED: FilesModule)
+│   ├── storage/
+│   │   ├── storage.module.ts                      (NEW)
+│   │   └── storage.service.ts                     (NEW, + spec)
+│   ├── files/
+│   │   ├── files.constants.ts                     (NEW)
+│   │   ├── file-content.ts                        (NEW, + spec)
+│   │   ├── file-name.ts                           (NEW, + spec)
+│   │   ├── files.service.ts                       (NEW, + spec)
+│   │   ├── files.controller.ts                    (NEW)
+│   │   ├── files.module.ts                        (CHANGED)
+│   │   └── dto/
+│   │       └── upload-file.dto.ts                 (NEW)
+│   └── users/
+│       ├── users.module.ts                        (CHANGED)
+│       ├── users.service.ts                       (CHANGED: photo addresses, + spec)
+│       └── photos/
+│           ├── photo-kinds.ts                     (NEW)
+│           ├── photo-image.ts                     (NEW, + spec)
+│           ├── photos.service.ts                  (NEW)
+│           └── photos.controller.ts               (NEW)
+└── test/
+    ├── group-files.e2e-spec.ts                    (NEW)
+    ├── profile-photos.e2e-spec.ts                 (NEW)
+    ├── users.e2e-spec.ts                          (CHANGED: the two new reply keys)
+    └── support/
+        ├── sample-files.ts                        (NEW)
+        ├── sample-photos.ts                       (NEW)
+        └── test-env.ts                            (CHANGED: the test upload folder)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -3657,7 +4065,7 @@ backend/
 | `@nestjs/throttler` does not work with Nest 12 | An old version is installed. | Use `6.6.0` or newer (`^6.7.1` was used). |
 | A `429` reply shows `ThrottlerException` again | The 429 check in `all-exceptions.filter.ts` was removed, or the app was started without `configureApp()`. | Put the check back (Part 9, Step 49) and run `npm test`. The filter unit tests and the e2e 429 test catch this. |
 | An e2e test fails on a `message` right after a wording change | The e2e tests write every message out in full, on purpose. | If the change was deliberate, update the constant at the top of `test/auth.e2e-spec.ts` in the same commit. If not, fix the code. |
-| A WebSocket call gives `401` | The global HTTP guards do not fit WebSockets. | The chat gateway needs its own login check (Part 7, chat note). |
+| A chat connection gives `connect_error` with `Please log in to continue` | No `access_token` cookie reached the handshake, the token is older than 15 minutes, or the account is suspended or deleted. | Log in again. In Postman, send the cookie as a `Cookie` header, because Postman does not use its cookie jar for Socket.IO (Part 21, Step 93). The HTTP guards never run on chat (Part 21, Step 88). |
 | An e2e test gets `404` on every `/api/v1` route, or replies have no `data` wrapper | The test built its app without `configureApp()`. | Build the app with `createTestApp()` from `test/support/create-test-app.ts` (Step 46). |
 | An e2e test gets `401` on `/auth/me` right after a login | The test did not send the cookie back, or the app was built without the cookie reader. | Send the cookie in a `Cookie` header, and build the app with `createTestApp()`. |
 | An e2e test gets `429` by accident | One test calls login or register more than 5 times, or one app is shared by many tests. | Build a fresh app in `beforeEach` (Step 47). Never raise or turn off a rate limit for tests. |
@@ -3737,6 +4145,21 @@ backend/
 | The bell list has no notification for the person's own action | The person who acts is never told (for example, the leader who created a session). | This is on purpose. Log in as another member to see it. |
 | A time written in DBeaver is read 6 hours late or early by the app | The app connection is not on UTC. Before Part 19, it used the time zone of the database server (`Asia/Dhaka`), and Prisma sends times without their zone. | Check that `prisma.service.ts`, `prisma/seed/client.ts`, and `test/support/clean-database.ts` all build the adapter with `createPostgresAdapter()`. Run `npm run test:e2e -- time-zone`. In DBeaver, write times with plain `now()`, never with `now() AT TIME ZONE 'UTC'`. |
 | A list route gives `400` with `property ... should not exist` | The address has a key that the route does not list. | Session list: `when`, `page`, `limit`. Bell list: `unread`, `page`, `limit`. Post list, "my groups", and the dashboard: `page` and `limit` only. |
+| A chat connection fails with `400 Bad Request` in the handshake | The `Origin` header is missing or is not exactly `FRONTEND_URL`. The chat adapter refuses the handshake before it reads the login. | In the browser, open the frontend at `http://localhost:3001`. In Postman, add the header `Origin: http://localhost:3001`. |
+| A chat event gives `404`, `This group does not exist`, for a group in the database | The person is not an active member (a stranger, or someone who left or was removed), or the group is removed or deleted. | Log in as an active member. This is on purpose. |
+| A member stops receiving messages right after a removal | The member routes pull every connection of the removed person out of the group room and send `removed_from_group`. | This is on purpose. The person can come back only through a new join request. |
+| A chat connection closes by itself after about 15 minutes, with `session_expired` | The access token ran out. The gateway closes the connection at the token's expiry time. | Call `POST /auth/refresh` (or log in again), then connect again. |
+| Sending gives `429`, `Too many requests. Please try again later` | The person sent more than 10 messages in 10 seconds. Refused attempts count too. | Wait a few seconds. The counts are in memory and reset when the server restarts. |
+| The history gives `400` for `before_id` | The cursor is not plain digits inside the bigint range, or the key appears twice. | Send the `next_cursor` text from the last page exactly as it came. |
+| A chat message is in the database but not in the history | `deleted_at` is filled (a soft delete), or the author's account is suspended or deleted. | Check `deleted_at` in `messages` and `status` in `users` in DBeaver. This is on purpose. |
+| Postman's Socket.IO tab connects as the wrong person | The tab connected again after a new login, and the `Cookie` header read the newest login. | Give each person their own Socket.IO tab, and after a new login never connect a tab that belongs to someone else. |
+| A chat gateway change makes every event fail, or the HTTP filter logs `response.status is not a function` | An event was moved to `@SubscribeMessage()`, so the HTTP guards, pipes, interceptor, and filter ran on it. | Keep the chat events in `socket.on()` inside `handleConnection()` (Part 21, Step 88). |
+| A file or photo upload gives `413`, `File too large` | A group file is over 10 MB, or a photo is over 5 MB. | Use a smaller file. |
+| An upload gives `400`, `Please choose a file to upload` or `Please choose a photo to upload` | The form-data row is missing, is not named `file`, or its type is **Text**. | Name the key `file` and set its type to **File**. |
+| An upload gives `400`, `The file content does not match its name ending` | The file was renamed. | Use the real file with its real ending. |
+| A download gives `404`, `This file does not exist`, but the row exists | The person is not an active member, the file is soft deleted, or the bytes are missing from the upload folder. | Check the membership, `deleted_at`, and the server terminal. |
+| A photo view gives `404`, `This photo does not exist` | No photo, or the account is suspended or deleted. | Check `status`, `avatar_path`, and `cover_path` in DBeaver. |
+| TypeScript says `avatarPath` does not exist | The Prisma client is old. | Run `npx prisma generate` in `backend/`. |
 
 ## Quick Cheat Sheet
 
@@ -3831,6 +4254,19 @@ backend/
 | See my unread count (Postman) | `GET http://localhost:3000/api/v1/users/me/notifications/unread-count` |
 | Run only the time zone e2e tests | `npm run test:e2e -- time-zone` |
 | Mark one or all as read (Postman) | `POST http://localhost:3000/api/v1/notifications/31/read` or `POST http://localhost:3000/api/v1/users/me/notifications/read-all` |
+| Run only the chat unit tests | `npm run test -- chat` |
+| Run only the chat e2e tests | `npm run test:e2e -- chat` |
+| Open a live chat connection (Postman, Socket.IO, client v4) | `http://localhost:3000/chat` with the headers `Origin: http://localhost:3001` and `Cookie` |
+| Join a group room (Postman, event with Ack) | `join_group` with `{ "group_id": 26 }` |
+| Send a chat message (Postman, event with Ack) | `send_message` with `{ "group_id": 26, "body": "Hi" }` |
+| Read the chat history (Postman) | `GET http://localhost:3000/api/v1/groups/26/messages?limit=30`, then `?before_id=<next_cursor>` |
+| Delete a chat message (Postman, as the author or the leader) | `DELETE http://localhost:3000/api/v1/messages/9007` |
+| Check which package brings in an audit finding | `npm explain cross-spawn` |
+| Apply pending migrations to your own database | `npx prisma migrate deploy` |
+| Upload a group file (Postman, as a member) | `POST http://localhost:3000/api/v1/groups/27/files`, form-data `file` |
+| List or download group files | `GET /api/v1/groups/27/files`, `GET /api/v1/files/1/download` |
+| Upload a profile or cover photo (Postman) | `PUT http://localhost:3000/api/v1/users/me/avatar` or `/cover`, form-data `file` |
+| Run only the file and photo e2e tests | `npm run test:e2e -- group-files profile-photos` |
 
 ## Rules to Never Forget
 
@@ -3892,7 +4328,7 @@ backend/
 - CORS allows only `FRONTEND_URL`, with credentials. Never use `*` with cookies.
 - Set `NODE_ENV=production` in deployment (it turns on the `Secure` cookie flag), and set Express `trust proxy` behind a proxy.
 - The rate limit is per address and in memory. Raise the login limit to 10 per minute before a classroom demo.
-- WebSocket chat needs its own login check on connect and on every message. The HTTP guards do not cover it.
+- WebSocket chat needs its own login check on connect and on every message. The HTTP guards do not cover it. The gateway handles its events with `socket.on()`, never with `@SubscribeMessage()`, so the HTTP guards, pipes, interceptor, and filter never run on chat.
 - Never show cookie values, `.env`, or real passwords in a screenshot. Click **Decline** on Postman helper bars before a screenshot.
 - App-wide setup (the prefix, the pipes, the interceptor, the filter, the cookie reader, and CORS) goes only in `configureApp()` in `src/app.setup.ts`. `main.ts` and the e2e tests both call it. Never add an app-wide setting to `main.ts` alone.
 - Every e2e test that starts the app builds it with `createTestApp()`. Never build a bare app in a test.
@@ -3965,3 +4401,16 @@ backend/
 - A test that builds a DTO with `plainToInstance()` and uses `@Type()` imports `reflect-metadata` at the top.
 - Every database connection (the app, the seed, and the e2e tests) is built with `createPostgresAdapter()`, so it runs on UTC. Never build a `PrismaPg` adapter by hand.
 - In DBeaver, write a time with plain `now()` or with a full time and its zone (like `2026-12-20 18:00+06`). Never write a time with no zone.
+- The chat accepts a connection only from `FRONTEND_URL`, through `ChatIoAdapter` in `configureApp()`. A missing `Origin` is refused too. Never set the chat `cors` to `*`.
+- The chat reads the login only from the HttpOnly `access_token` cookie. Never send a token, a password hash, or an email in any chat event or ack.
+- Every chat event checks the token expiry and the account state again, and every chat read or send checks the active member row. Never cache membership in the socket.
+- Every removal or leave calls the chat rooms service after its transaction, so an open connection loses the group at once. Never call it inside the transaction.
+- The sender of a message comes only from the connection's session, never from the event data. Unknown keys in event data are refused.
+- A message id is a bigint. It travels as text in every reply and event, uses `ParseBigIdPipe` in the address, and `MAX_BIGINT_ID` as its limit.
+- Deleting a message is a soft delete. Every read of messages uses `deleted_at` empty and the `VISIBLE_AUTHOR` filter.
+- The chat history uses the shared cursor helper (`before_id`, `limit`, `next_cursor` as text). A later fast-growing list reuses it, never a second copy.
+- The message rate limit counts by user id and runs before any database work. Never raise it or turn it off to make a test pass.
+- Pin the chat packages to exact versions that match the installed `@nestjs/core`. Never run `npm audit fix --force`, because it downgrades Prisma.
+- Never put uploaded files in a public folder, and never save a file under the name the person sent.
+- Check the real content of an upload, not only its name ending.
+- Send a group file only after the membership check.

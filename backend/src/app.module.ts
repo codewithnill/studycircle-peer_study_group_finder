@@ -22,6 +22,8 @@ import { LookupsModule } from './lookups/lookups.module';
 import { JoinRequestsModule } from './join-requests/join-requests.module';
 // imports the posts module, which holds the posts inside a group (there is no global feed).
 import { PostsModule } from './posts/posts.module';
+// imports the files module, which holds the files section of a group.
+import { FilesModule } from './files/files.module';
 
 // @Module() is the decorator that tells nestjs this is a module.
 @Module({
@@ -51,6 +53,8 @@ import { PostsModule } from './posts/posts.module';
     JoinRequestsModule,
     // group posts: write, read, edit, delete, pin, and unpin. it brings in the notifications module itself.
     PostsModule,
+    // group files: upload, list, download, and delete.
+    FilesModule,
   ],
   // controllers handle incoming http requests.
   controllers: [AppController],
