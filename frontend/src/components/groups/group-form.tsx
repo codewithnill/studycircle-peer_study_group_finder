@@ -1,0 +1,294 @@
+// "use client" must be the very first line. the form runs in the browser,
+// because it remembers what is typed and reacts to clicks.
+"use client";
+
+// useState remembers a value between draws. FormEvent describes the "send" event of a form.
+import { useState, type FormEvent } from "react";
+// borrows the shared button look.
+import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared date field, text boxes, and dropdown, so this form matches every other form.
+import { DatePicker } from "@/components/ui/date-picker";
+import { FieldMessages, FormField, TextAreaField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
+// borrows the helpers that read the server's error replies.
+import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
+// borrows "today" in bangladesh. no earlier exam day can be picked.
+import { todayInBangladesh } from "@/lib/exam-date";
+// borrows the limits, the checks, and the type of the form values.
+import {
+  checkGroupForm,
+  EXAM_DATE_IN_PAST_MESSAGE,
+  GROUP_DESCRIPTION_MAX_LENGTH,
+  GROUP_FIELD_ORDER,
+  GROUP_LOCATION_MAX_LENGTH,
+  GROUP_SIZE_MAX,
+  GROUP_SIZE_MIN,
+  GROUP_TITLE_MAX_LENGTH,
+  GROUP_TOPIC_MAX_LENGTH,
+  LOCATION_REQUIRED_MESSAGE,
+  type GroupFormValues,
+} from "@/lib/group-form";
+// borrows the shape of one subject or level row.
+import type { LookupOption } from "@/types/group";
+
+// the two modes. the values are the exact words of the fixed values file.
+const MODE_OPTIONS = [
+  { value: "online", label: "Online" },
+  { value: "in_person", label: "In person" },
+];
+
+// the id of each control is this word plus the field name, so no id clashes with another part of the page.
+const ID_PREFIX = "group-";
+
+// turns the rows of the api into dropdown choices. a dropdown value is always text.
+function toOptions(rows: LookupOption[]) {
+  return rows.map((row) => ({ value: String(row.id), label: row.name }));
+}
+
+// moves the cursor to the first box on the screen that has an error.
+function focusFirstError(errors: FieldErrors) {
+  const first = GROUP_FIELD_ORDER.find((field) => errors[field]);
+  if (first) document.getElementById(`${ID_PREFIX}${first}`)?.focus();
+}
+
+// the props of the form.
+type GroupFormProps = {
+  // the values the form starts with.
+  initialValues: GroupFormValues;
+  subjects: LookupOption[];
+  levels: LookupOption[];
+  submitLabel: string;
+  busyLabel: string;
+  // runs after every change, for example to save a draft.
+  onChange?: (values: GroupFormValues) => void;
+  // sends the values. it throws the request error, and the form shows it.
+  // after a good send, the parent moves to another page.
+  onSubmit: (values: GroupFormValues) => Promise<void>;
+};
+
+/**
+ * the form of a study group. it knows nothing about "create" or "edit":
+ * the parent gives the starting values, the button words, and the send function.
+ */
+export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLabel, onChange, onSubmit }: GroupFormProps) {
+  // what is in the boxes now.
+  const [values, setValues] = useState(initialValues);
+  // the messages under the boxes.
+  const [errors, setErrors] = useState<FieldErrors>({});
+  // the message of the red box above the button, or null.
+  const [formError, setFormError] = useState<string | null>(null);
+  // true while the request runs.
+  const [isBusy, setIsBusy] = useState(false);
+
+  // true when the group meets in person, so the location is required.
+  const isInPerson = values.mode === "in_person";
+
+  // saves one value and removes the old error of that box.
+  function change<Key extends keyof GroupFormValues>(key: Key, value: GroupFormValues[Key]) {
+    const next = { ...values, [key]: value };
+    setValues(next);
+    onChange?.(next);
+    setErrors((previous) => {
+      const rest = { ...previous };
+      delete rest[key];
+      // the location rule depends on the mode, so a new mode also removes the location error.
+      if (key === "mode") delete rest.location;
+      return rest;
+    });
+  }
+
+  // puts the reply of a failed send in the right place.
+  function showError(error: unknown) {
+    const status = getErrorStatus(error);
+    const message = getErrorMessage(error);
+    // starts with the field list of a 400 reply.
+    let fields = status === 400 ? getFieldErrors(error) : {};
+
+    // some replies name no field, so the message itself tells which box is wrong.
+    if (Object.keys(fields).length === 0) {
+      if (message === LOCATION_REQUIRED_MESSAGE) fields = { location: [message] };
+      else if (message === EXAM_DATE_IN_PAST_MESSAGE) fields = { exam_date: [message] };
+      else if (message === "This subject does not exist") fields = { subject_id: [message] };
+      else if (message === "This level does not exist") fields = { level_id: [message] };
+    }
+
+    // at least one message must belong to a box that is on the screen.
+    if (GROUP_FIELD_ORDER.some((field) => fields[field])) {
+      setErrors(fields);
+      focusFirstError(fields);
+      return;
+    }
+
+    // 429, a server error, no reply, and anything else: one red box.
+    setFormError(message);
+  }
+
+  // runs when the button or the enter key sends the form.
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // stops the browser from reloading the page.
+    event.preventDefault();
+    // a second press during a request does nothing, so one group is not made twice.
+    if (isBusy) return;
+
+    setFormError(null);
+    const found = checkGroupForm(values, subjects, levels);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      focusFirstError(found);
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      await onSubmit(values);
+      // the button stays busy on purpose, because the page is about to change.
+    } catch (error) {
+      setIsBusy(false);
+      showError(error);
+    }
+  }
+
+  return (
+    // "noValidate" turns off the browser's own popup messages, so only the messages of the site show.
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-2xl border border-line bg-surface/70 p-4 sm:p-8">
+      <FormField
+        id="group-title"
+        label="Title"
+        type="text"
+        placeholder="For example: Data Structures exam prep"
+        maxLength={GROUP_TITLE_MAX_LENGTH}
+        value={values.title}
+        onChange={(event) => change("title", event.target.value)}
+        errors={errors.title}
+        aria-required
+      />
+
+      {/* two columns from 640px, one on a phone. "items-start" keeps each box at the top when one has an error. */}
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <Select
+          id="group-subject_id"
+          label="Subject"
+          placeholder="Choose a subject"
+          options={toOptions(subjects)}
+          value={values.subject_id}
+          onChange={(value) => change("subject_id", value)}
+          errors={errors.subject_id}
+        />
+        <Select
+          id="group-level_id"
+          label="Level"
+          optional
+          placeholder="None"
+          emptyOptionLabel="None"
+          options={toOptions(levels)}
+          value={values.level_id}
+          onChange={(value) => change("level_id", value)}
+          errors={errors.level_id}
+        />
+      </div>
+
+      <FormField
+        id="group-topic"
+        label="Topic"
+        optional
+        type="text"
+        placeholder="For example: trees and graphs"
+        maxLength={GROUP_TOPIC_MAX_LENGTH}
+        value={values.topic}
+        onChange={(event) => change("topic", event.target.value)}
+        errors={errors.topic}
+      />
+
+      <TextAreaField
+        id="group-description"
+        label="Description"
+        placeholder="What will the group study, and how often will it meet?"
+        rows={5}
+        maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+        value={values.description}
+        onChange={(event) => change("description", event.target.value)}
+        errors={errors.description}
+        aria-required
+      />
+
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <Select
+          id="group-mode"
+          label="Mode"
+          placeholder="Choose a mode"
+          options={MODE_OPTIONS}
+          value={values.mode}
+          onChange={(value) => change("mode", value)}
+          errors={errors.mode}
+        />
+        {/* the location box always shows. only its label, hint, and rule follow the mode. */}
+        <FormField
+          id="group-location"
+          label={isInPerson ? "Location" : "Area"}
+          optional={!isInPerson}
+          type="text"
+          placeholder={isInPerson ? "For example: Boston Public Library" : "For example: Boston"}
+          hint={isInPerson ? "Required for an in-person group." : "Needed only for an in-person group."}
+          maxLength={GROUP_LOCATION_MAX_LENGTH}
+          value={values.location}
+          onChange={(event) => change("location", event.target.value)}
+          errors={errors.location}
+          aria-required={isInPerson}
+        />
+        <div className="flex flex-col gap-1.5">
+          <DatePicker
+            id="group-exam_date"
+            label="Exam date"
+            optional
+            placeholder="No exam date"
+            min={todayInBangladesh(new Date())}
+            value={values.exam_date}
+            onChange={(value) => change("exam_date", value)}
+            errors={errors.exam_date}
+          />
+          <p className="text-xs text-muted">Today or a later day.</p>
+        </div>
+        <FormField
+          id="group-max_size"
+          label="Maximum size"
+          // a text box with a number keypad on phones. a "number" box would change its value on mouse scroll.
+          type="text"
+          inputMode="numeric"
+          placeholder="For example: 6"
+          hint={`${GROUP_SIZE_MIN} to ${GROUP_SIZE_MAX} people, including you.`}
+          maxLength={2}
+          value={values.max_size}
+          onChange={(event) => change("max_size", event.target.value)}
+          errors={errors.max_size}
+          aria-required
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        {/* the whole line is a label, so a click on the words also ticks the box. */}
+        <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground">
+          <input
+            id="group-members_can_post"
+            type="checkbox"
+            checked={values.members_can_post}
+            onChange={(event) => change("members_can_post", event.target.checked)}
+            className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
+          />
+          Members can write posts (otherwise only the leader can)
+        </label>
+        <FieldMessages id="group-members_can_post" errors={errors.members_can_post} />
+      </div>
+
+      {formError && (
+        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
+          {formError}
+        </div>
+      )}
+
+      {/* full width on a phone, on the right from 640px. */}
+      <button type="submit" disabled={isBusy} className={`${buttonStyles()} w-full sm:w-auto sm:self-end`}>
+        {isBusy ? busyLabel : submitLabel}
+      </button>
+    </form>
+  );
+}

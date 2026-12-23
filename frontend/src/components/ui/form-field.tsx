@@ -1,6 +1,7 @@
 // borrows only types from react (nothing runs in the browser from this line):
 // InputHTMLAttributes describes every normal setting of an <input>, and ReactNode is "anything react can draw".
-import type { InputHTMLAttributes, ReactNode } from "react";
+// TextareaHTMLAttributes does the same for a <textarea> (a box with many lines).
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 
 // note: this file has no "use client" line. it has no hooks, and only client components import it,
 // so it already runs in the browser as part of those forms.
@@ -174,6 +175,51 @@ export function FormField({
         errors={errors}
         errorExtra={errorExtra}
       />
+    </div>
+  );
+}
+
+// the props of a text area: its own settings, plus every normal <textarea> setting.
+// "value" and "maxLength" must be given, because the letter counter needs both.
+type TextAreaFieldProps = {
+  id: string;
+  label: string;
+  optional?: boolean;
+  errors?: string[];
+  value: string;
+  maxLength: number;
+} & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id" | "className" | "value" | "maxLength">;
+
+/**
+ * a labelled box for longer text, with a counter like "120 / 2000" and its error lines.
+ */
+export function TextAreaField({
+  id,
+  label,
+  optional = false,
+  errors = [],
+  value,
+  maxLength,
+  ...textAreaProps
+}: TextAreaFieldProps) {
+  // true when the field has at least one error message.
+  const hasError = errors.length > 0;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel id={id} label={label} optional={optional} />
+      <textarea
+        id={id}
+        {...textAreaProps}
+        value={value}
+        // the browser stops the typing at this length.
+        maxLength={maxLength}
+        aria-invalid={hasError || undefined}
+        aria-describedby={describedBy(id, true, hasError)}
+        // the same look as a text box. "h-auto!" lets the "rows" setting decide the height.
+        className={`${inputClasses(hasError)} h-auto! resize-y py-2.5`}
+      />
+      <FieldMessages id={id} hint={`${value.length} / ${maxLength}`} errors={errors} />
     </div>
   );
 }

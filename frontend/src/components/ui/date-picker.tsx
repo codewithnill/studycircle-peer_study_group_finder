@@ -101,6 +101,12 @@ type DatePickerProps = {
   value: string;
   onChange: (value: string) => void;
   errors?: string[];
+  // adds "(optional)" to the label.
+  optional?: boolean;
+  // the grey words while no day is chosen.
+  placeholder?: string;
+  // the earliest day that can be picked, like "2027-01-05". without it, every day can be picked.
+  min?: string;
 };
 
 /**
@@ -109,7 +115,7 @@ type DatePickerProps = {
  * keyboard: arrows move by day and week, home and end go to the start and end of the week,
  * page up and page down move by month (with shift: by year), enter picks, and escape closes.
  */
-export function DatePicker({ id, label, value, onChange, errors = [] }: DatePickerProps) {
+export function DatePicker({ id, label, value, onChange, errors = [], optional = false, placeholder = "Any day", min }: DatePickerProps) {
   // the chosen day, or "" when the value is empty or not a real day.
   const selected = isRealDate(value) ? value : "";
   // where the calendar is drawn. null means closed.
@@ -140,6 +146,8 @@ export function DatePicker({ id, label, value, onChange, errors = [] }: DatePick
 
   // saves a day and closes.
   function choose(day: string) {
+    // a day before the earliest one is ignored. "" (clear) always works.
+    if (day && min && day < min) return;
     onChange(day);
     close();
   }
@@ -241,7 +249,7 @@ export function DatePicker({ id, label, value, onChange, errors = [] }: DatePick
 
   return (
     <div className="flex flex-col gap-1.5">
-      <FieldLabel id={id} label={label} />
+      <FieldLabel id={id} label={label} optional={optional} />
 
       {/* the closed box. its name for screen readers is the label and then the chosen day. */}
       <button
@@ -256,7 +264,7 @@ export function DatePicker({ id, label, value, onChange, errors = [] }: DatePick
         className={`${inputClasses(hasError)} flex cursor-pointer items-center justify-between gap-2 text-left`}
       >
         <span id={`${id}-value`} className={`truncate ${selected ? "" : "text-muted/70"}`}>
-          {selected ? formatExamDate(selected) : "Any day"}
+          {selected ? formatExamDate(selected) : placeholder}
         </span>
         {/* a small calendar picture. screen readers skip it. */}
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-accent">
@@ -299,8 +307,12 @@ export function DatePicker({ id, label, value, onChange, errors = [] }: DatePick
                   {week.map((day) => {
                     const isSelected = day === selected;
                     const isToday = day === today;
+                    // true for a day before the earliest one.
+                    const isBlocked = min !== undefined && day < min;
                     // one look per state. days of the next or last month are faded.
-                    const look = isSelected
+                    const look = isBlocked
+                      ? "cursor-not-allowed! text-muted/30 line-through"
+                      : isSelected
                       ? "bg-linear-to-br from-primary-strong to-electric font-bold text-white"
                       : `hover:bg-surface-raised ${day.startsWith(month) ? "text-foreground" : "text-muted/50"} ${isToday ? "border border-accent text-accent!" : ""}`;
                     return (
@@ -312,6 +324,8 @@ export function DatePicker({ id, label, value, onChange, errors = [] }: DatePick
                           tabIndex={day === focused ? 0 : -1}
                           aria-label={formatExamDate(day)}
                           aria-current={isToday ? "date" : undefined}
+                          // "aria-disabled" (not "disabled") keeps the day reachable with the arrow keys.
+                          aria-disabled={isBlocked || undefined}
                           onClick={() => choose(day)}
                           className={`h-9 w-full max-w-9 cursor-pointer rounded-lg text-sm transition ${look}`}
                         >

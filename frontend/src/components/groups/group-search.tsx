@@ -28,6 +28,8 @@ import {
   type GroupSearch as Search,
   type GroupSort,
 } from "@/lib/group-search";
+// borrows the helper that carries the search choices to the create form.
+import { newGroupHref } from "@/lib/group-form";
 // borrows the shapes of the api replies. "import type" loads no running code.
 import type { GroupSearchReply, LookupOption } from "@/types/group";
 
@@ -257,7 +259,7 @@ export function GroupSearch() {
                 ? "Try fewer filters, or start the group you are looking for."
                 : "There are no open groups yet. Start the first one."
             }
-            action={{ label: "Create your own group", href: "/groups/new" }}
+            action={{ label: "Create your own group", href: newGroupHref(search.filters) }}
           />
           {hasFilters && (
             <button type="button" onClick={clearFilters} className={`${buttonStyles({ variant: "outline" })} self-center`}>
