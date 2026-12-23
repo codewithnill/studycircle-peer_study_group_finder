@@ -6,6 +6,10 @@ import { config as loadEnvFile } from 'dotenv';
 // the "node:" start means this tool is built into node, not downloaded from npm.
 import { resolve } from 'node:path';
 
+// the folder where test uploads go. the tests empty it, so it must never be the real upload folder.
+// it sits inside backend/uploads/, which git ignores.
+export const TEST_UPLOAD_DIR = resolve(__dirname, '../../uploads/test');
+
 // this function makes the whole test run use the test database.
 // the app code reads DATABASE_URL. the tests keep their own link in TEST_DATABASE_URL.
 // this function copies the test link into DATABASE_URL, inside the test process only.
@@ -32,9 +36,12 @@ export function pointDatabaseUrlToTestDatabase(): void {
   // replaces DATABASE_URL with the test link, for this test process and the child processes it starts.
   // the app and prisma both read DATABASE_URL, so from now on they talk to the test database.
   process.env['DATABASE_URL'] = testDatabaseUrl;
+  // sends every upload of a test run to the test folder.
+  // safety: this line comes after the .env load, so it wins over any value in .env.
+  process.env['UPLOAD_DIR'] = TEST_UPLOAD_DIR;
 }
 
 // runs the function as soon as this file is loaded.
-// jest loads this file through "setupFiles" (added in a later change), so the link is switched before any test code runs.
+// jest loads this file through "setupFiles", so the link is switched before any test code runs.
 // the global setup file can also import the function above, and running it twice does no harm.
 pointDatabaseUrlToTestDatabase();
