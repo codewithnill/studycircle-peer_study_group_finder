@@ -2,8 +2,8 @@
 // because it remembers what is typed and reacts to clicks.
 "use client";
 
-// useState remembers a value between draws. FormEvent describes the "send" action of a form.
-import { useState, type FormEvent } from "react";
+// useEffect runs code after a draw. useState remembers a value between draws.
+import { useEffect, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared date field, text box, and dropdown, so this form matches every other form.
@@ -33,6 +33,27 @@ function toOptions(rows: LookupOption[]) {
   return rows.map((row) => ({ value: String(row.id), label: row.name }));
 }
 
+// how long typing must pause before the search runs, in milliseconds.
+// without this pause, every letter would ask the server once.
+const TYPING_PAUSE_MS = 400;
+
+// one typed box. "value" is what the box shows, "sent" is the last text given to the search,
+// and "seen" is the last text read from the page address.
+type TextBox = { value: string; sent: string; seen: string };
+
+// makes a box that starts with the text of the address.
+function newTextBox(text: string): TextBox {
+  return { value: text, sent: text, seen: text };
+}
+
+// brings a box up to date after the address changed.
+function followAddress(box: TextBox, address: string): TextBox {
+  // the address holds the text that was just sent: the box stays as typed, so no newer letter is lost.
+  if (address === box.sent.trim()) return { ...box, seen: address };
+  // the change came from somewhere else (for example the back button), so the box takes the new text.
+  return newTextBox(address);
+}
+
 // the props of the form.
 type GroupSearchFiltersProps = {
   // the filters that are in the page address now.
@@ -43,14 +64,14 @@ type GroupSearchFiltersProps = {
   errors: FieldErrors;
   // the message for a bad exam day range, or null.
   rangeError: string | null;
-  // runs when "search" is pressed.
-  onSearch: (filters: GroupFilters) => void;
+  // runs on every change. "isTyping" is true when the change came from a typed box.
+  onSearch: (filters: GroupFilters, isTyping: boolean) => void;
   onClear: () => void;
 };
 
 /**
- * the search box and the filters. typing changes only a "draft" copy.
- * the search runs on the "search" button or the enter key, so several filters can be set before one search.
+ * the search box and the filters. the search runs by itself:
+ * at once for a dropdown or a date, and after a short pause for typed text.
  */
 export function GroupSearchFilters({
   applied,
@@ -61,87 +82,104 @@ export function GroupSearchFilters({
   onSearch,
   onClear,
 }: GroupSearchFiltersProps) {
-  // the applied filters written as one text, to notice when the address changes.
-  const appliedKey = JSON.stringify(applied);
-  // the draft, together with the address text it was copied from.
-  const [form, setForm] = useState({ key: appliedKey, draft: applied });
+  // the two typed boxes.
+  const [q, setQ] = useState(() => newTextBox(applied.q));
+  const [location, setLocation] = useState(() => newTextBox(applied.location));
   // true while the filter panel is open on a phone.
   const [isOpen, setIsOpen] = useState(false);
 
-  // when the address changes (back button, "clear filters"), the boxes are filled again.
-  // react allows this update during a draw, and it keeps the keyboard focus where it is.
-  if (form.key !== appliedKey) {
-    setForm({ key: appliedKey, draft: applied });
-  }
-  const { draft } = form;
+  // when the address changes, the boxes are checked. react allows this update during a draw.
+  if (q.seen !== applied.q) setQ(followAddress(q, applied.q));
+  if (location.seen !== applied.location)
+    setLocation(followAddress(location, applied.location));
 
-  // changes one value of the draft.
-  function update(key: FilterKey, value: string) {
-    setForm((current) => ({ ...current, draft: { ...current.draft, [key]: value } }));
+  // runs the search once typing pauses. each new letter cancels the earlier timer.
+  useEffect(() => {
+    // nothing new was typed.
+    if (
+      q.value.trim() === q.sent.trim() &&
+      location.value.trim() === location.sent.trim()
+    )
+      return;
+
+    const timer = window.setTimeout(() => {
+      // remembers what is being sent, then searches.
+      setQ((box) => ({ ...box, sent: q.value }));
+      setLocation((box) => ({ ...box, sent: location.value }));
+      onSearch({ ...applied, q: q.value, location: location.value }, true);
+    }, TYPING_PAUSE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [q, location, applied, onSearch]);
+
+  // runs at once for a dropdown or a date. text that is still waiting goes along.
+  function choose(key: FilterKey, value: string) {
+    setQ((box) => ({ ...box, sent: box.value }));
+    setLocation((box) => ({ ...box, sent: box.value }));
+    onSearch(
+      { ...applied, q: q.value, location: location.value, [key]: value },
+      false,
+    );
   }
 
-  // runs when the form is sent.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    // stops the browser from reloading the whole page.
-    event.preventDefault();
-    onSearch(draft);
+  // empties the boxes too, so waiting text is not searched after the clear.
+  function clear() {
+    setQ((box) => ({ ...box, value: "", sent: "" }));
+    setLocation((box) => ({ ...box, value: "", sent: "" }));
+    onClear();
   }
 
   // how many filters are on, for the phone button.
   const count = countFilters(applied);
   // true when anything at all is applied.
-  const hasFilters = count > 0 || applied.q !== "";
+  const hasFilters = count > 0 || q.value !== "" || location.value !== "";
 
   return (
     // role="search" tells screen readers that this form searches.
     <form
       role="search"
       aria-label="Study groups"
-      onSubmit={handleSubmit}
+      // the search runs by itself, so the enter key must not reload the page.
+      onSubmit={(event) => event.preventDefault()}
       className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-4 sm:p-6"
     >
-      {/* the search box and its buttons. stacked on a phone, one row from 640px. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1">
-          <FormField
-            id="q"
-            label="Search by title or topic"
-            type="search"
-            placeholder="For example: graph theory"
-            maxLength={SEARCH_TEXT_MAX_LENGTH}
-            value={draft.q}
-            onChange={(event) => update("q", event.target.value)}
-            errors={errors.q}
-          />
-        </div>
-        <div className="flex gap-3">
-          {/* type="submit" makes this button send the form. */}
-          <button type="submit" className={`${buttonStyles()} flex-1 sm:flex-none`}>
-            Search
-          </button>
-          {/* the phone only button that opens and closes the filters. "md:hidden" removes it on wide screens. */}
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            aria-controls="group-filters"
-            onClick={() => setIsOpen((open) => !open)}
-            className={`${buttonStyles({ variant: "outline" })} flex-1 sm:flex-none md:hidden!`}
-          >
-            {count > 0 ? `Filters (${count})` : "Filters"}
-          </button>
-        </div>
+      {/* the search box. on a phone the "filters" button sits under it. */}
+      <div className="flex flex-col gap-3">
+        <FormField
+          id="q"
+          label="Search by title or topic"
+          type="search"
+          placeholder="For example: graph theory"
+          maxLength={SEARCH_TEXT_MAX_LENGTH}
+          value={q.value}
+          onChange={(event) => setQ({ ...q, value: event.target.value })}
+          errors={errors.q}
+        />
+        {/* the phone only button that opens and closes the filters. "md:hidden" removes it on wide screens. */}
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls="group-filters"
+          onClick={() => setIsOpen((open) => !open)}
+          className={`${buttonStyles({ variant: "outline" })} md:hidden!`}
+        >
+          {count > 0 ? `Filters (${count})` : "Filters"}
+        </button>
       </div>
 
       {/* the filters. on a phone they show only when opened. from 768px they always show, in three columns. */}
-      <div id="group-filters" className={`${isOpen ? "grid" : "hidden"} gap-4 sm:grid-cols-2 md:grid md:grid-cols-3`}>
+      <div
+        id="group-filters"
+        className={`${isOpen ? "grid" : "hidden"} gap-4 sm:grid-cols-2 md:grid md:grid-cols-3`}
+      >
         <Select
           id="subject_id"
           label="Subject"
           placeholder="Any subject"
           emptyOptionLabel="Any subject"
           options={toOptions(subjects)}
-          value={draft.subject_id}
-          onChange={(value) => update("subject_id", value)}
+          value={applied.subject_id}
+          onChange={(value) => choose("subject_id", value)}
           errors={errors.subject_id}
         />
         <Select
@@ -150,8 +188,8 @@ export function GroupSearchFilters({
           placeholder="Any level"
           emptyOptionLabel="Any level"
           options={toOptions(levels)}
-          value={draft.level_id}
-          onChange={(value) => update("level_id", value)}
+          value={applied.level_id}
+          onChange={(value) => choose("level_id", value)}
           errors={errors.level_id}
         />
         <Select
@@ -160,39 +198,49 @@ export function GroupSearchFilters({
           placeholder="Any mode"
           emptyOptionLabel="Any mode"
           options={MODE_OPTIONS}
-          value={draft.mode}
-          onChange={(value) => update("mode", value)}
+          value={applied.mode}
+          onChange={(value) => choose("mode", value)}
           errors={errors.mode}
         />
         <FormField
           id="location"
           label="Location"
           type="text"
-          placeholder="For example: Dhaka"
+          placeholder="For example: Boston"
           maxLength={LOCATION_MAX_LENGTH}
-          value={draft.location}
-          onChange={(event) => update("location", event.target.value)}
+          value={location.value}
+          onChange={(event) =>
+            setLocation({ ...location, value: event.target.value })
+          }
           errors={errors.location}
         />
         <DatePicker
           id="exam_from"
           label="Exam from"
-          value={draft.exam_from}
-          onChange={(value) => update("exam_from", value)}
+          value={applied.exam_from}
+          onChange={(value) => choose("exam_from", value)}
           errors={errors.exam_from}
         />
         <DatePicker
           id="exam_to"
           label="Exam to"
-          value={draft.exam_to}
-          onChange={(value) => update("exam_to", value)}
+          value={applied.exam_to}
+          onChange={(value) => choose("exam_to", value)}
           // the range message from the server shows under the second date box.
           errors={rangeError ? [rangeError] : errors.exam_to}
         />
       </div>
 
       {hasFilters && (
-        <button type="button" onClick={onClear} className={`${buttonStyles({ variant: "ghost", size: "sm" })} self-start`}>
+        // the outline look with a cyan tint, so the button is easy to notice on the dark card.
+        // the "!" makes a class win over the shared button classes.
+        <button
+          type="button"
+          onClick={clear}
+          className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end border-accent/50! bg-accent/10! text-accent! hover:border-accent!`}
+        >
+          {/* the cross is only a picture, so screen readers skip it. */}
+          <span aria-hidden="true">✕</span>
           Clear filters
         </button>
       )}

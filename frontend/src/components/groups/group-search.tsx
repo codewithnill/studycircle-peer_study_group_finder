@@ -139,9 +139,15 @@ export function GroupSearch() {
     router.push(nextQuery ? `/groups?${nextQuery}` : "/groups", { scroll });
   }
 
-  // a new search or new filters always start at page 1.
-  function handleSearch(filters: GroupFilters) {
-    go({ filters, sort: search.sort, page: 1 });
+  // runs on every filter change. new filters always start at page 1.
+  function handleSearch(filters: GroupFilters, isTyping: boolean) {
+    const nextQuery = writeSearch({ filters, sort: search.sort, page: 1 });
+    // nothing changed (for example only a space was typed).
+    if (nextQuery === query) return;
+    const address = nextQuery ? `/groups?${nextQuery}` : "/groups";
+    // typing replaces the current step, so the back button does not walk through every letter.
+    if (isTyping) router.replace(address, { scroll: false });
+    else router.push(address, { scroll: false });
   }
 
   // empties every filter. the sort order stays.
@@ -164,8 +170,11 @@ export function GroupSearch() {
     search.filters.exam_from > search.filters.exam_to;
   // true when at least one filter is on.
   const hasFilters = Object.values(search.filters).some((value) => value !== "");
-  // the loaded page, or null.
-  const reply = current?.status === "ready" ? current.reply : null;
+  // true while a newer search is still on the way.
+  const isUpdating = !current;
+  // the earlier results stay on screen during that time, so the page does not jump on every letter.
+  const shown = current ?? (result?.status === "ready" ? result : null);
+  const reply = shown?.status === "ready" ? shown.reply : null;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
@@ -201,7 +210,8 @@ export function GroupSearch() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {/* role="status" makes a screen reader read the new count. tabIndex={-1} lets code move the focus here. */}
         <p ref={countRef} role="status" tabIndex={-1} className="scroll-mt-28 text-sm text-muted">
-          {reply ? `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found` : ""}
+          {/* a count shows only after a search or filter. without one, the list is simply every open group. */}
+          {!reply ? "" : !hasFilters ? "All open groups" : `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found`}
         </p>
         <div className="sm:w-52">
           <Select
@@ -217,8 +227,8 @@ export function GroupSearch() {
         </div>
       </div>
 
-      {/* state 1: waiting. */}
-      {!current && <LoadingState label="Searching for groups..." />}
+      {/* state 1: waiting for the first results. */}
+      {!shown && <LoadingState label="Searching for groups..." />}
 
       {/* state 2: the search failed. */}
       {current?.status === "error" && (
@@ -269,7 +279,8 @@ export function GroupSearch() {
       {/* state 4: the results. one column on a phone, two from 640px, three from 1024px. */}
       {reply && reply.data.length > 0 && (
         <>
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {/* the earlier cards fade a little while newer ones load. */}
+          <ul aria-busy={isUpdating} className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${isUpdating ? "opacity-60" : ""}`}>
             {reply.data.map((group) => (
               // "key" helps react tell the cards apart.
               <li key={group.id} className="min-w-0">
@@ -283,7 +294,7 @@ export function GroupSearch() {
             <nav aria-label="Pages" className="flex items-center justify-center gap-4">
               <button
                 type="button"
-                disabled={search.page <= 1}
+                disabled={isUpdating || search.page <= 1}
                 onClick={() => goToPage(search.page - 1)}
                 className={buttonStyles({ variant: "outline" })}
               >
@@ -294,7 +305,7 @@ export function GroupSearch() {
               </span>
               <button
                 type="button"
-                disabled={search.page >= reply.meta.total_pages}
+                disabled={isUpdating || search.page >= reply.meta.total_pages}
                 onClick={() => goToPage(search.page + 1)}
                 className={buttonStyles({ variant: "outline" })}
               >
