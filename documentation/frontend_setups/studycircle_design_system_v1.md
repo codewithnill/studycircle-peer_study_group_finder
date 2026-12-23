@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12) and the search page (Part 16) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -336,6 +336,7 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 |---|---|---|
 | `FormField` | `ui/form-field.tsx` | A labelled text box with its hint and error lines |
 | `Select` | `ui/select.tsx` | **Every dropdown of the site.** Never the browser's own `<select>`. |
+| `DatePicker` | `ui/date-picker.tsx` | **Every date field of the site.** Never the browser's own date box. |
 | `FieldLabel`, `FieldMessages`, `inputClasses()`, `describedBy()`, `toSentence()` | `ui/form-field.tsx` | Building a new kind of field that still matches the others (for example the password box) |
 
 ### The text box
@@ -359,6 +360,17 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 | Choices | At least 40px tall (easy to tap). The highlighted one gets `bg-surface-raised`, and the saved one has a cyan ✓. |
 | Optional fields | Pass `emptyOptionLabel` (for example "None"), so a student can take a choice back. |
 | Keyboard | The select-only combobox pattern of the W3C ARIA guide: arrows, Home, End, Enter, Space, Escape, Tab, and jump by typing. |
+
+### The date field (`DatePicker`)
+
+| Part | Look and behavior |
+|---|---|
+| Closed box | The same look as a text box, with a cyan calendar picture on the right. "Any day" in grey while nothing is chosen, otherwise the day like "5 January 2027". |
+| Calendar | `rounded-2xl border border-primary/50 bg-surface shadow-glow`, 304px wide, drawn at the end of `<body>`. Under the box, or above it when there is no room, and always inside the window. |
+| Top row | Previous year, previous month, the month title, next month, next year |
+| Days | 6 weeks from Sunday. The chosen day has the violet to blue gradient, today (Bangladesh time) has a cyan border, and days of other months are faded. |
+| Bottom row | "Clear" and "Today" |
+| Keyboard | Arrows move by day and week, Home and End go to the start and end of the week, Page Up and Page Down move by month (with Shift, by year), Enter picks, Escape closes. Tab stays inside the calendar. |
 
 ### The password box
 
@@ -437,6 +449,21 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 
 ---
 
+## Part 16. The Search Page (Find groups)
+
+| Part | Rule |
+|---|---|
+| Search card | `rounded-2xl border border-line bg-surface/70`. The search box on top, then subject, level, mode, location, and the two exam dates: three columns from 768px. |
+| Phones | A "Filters" button (with the number of filters that are on) opens and closes the filters |
+| Live search | No Search button. Dropdowns and dates run at once, typed text after a 0.4 second pause. Earlier cards stay on screen, faded to 60%, while newer ones load. |
+| Result line | "All open groups" with no search or filter, otherwise the number, like "2 groups found". "Sort by" is on the right. |
+| Cards | One column on phones, two from 640px, three from 1024px. The whole card is one link. |
+| Group card | Chips, title, one line of topic, location, up to 3 lines of description (`line-clamp-3`), then the exam and seats boxes at the bottom. A full group says "Full" in red. |
+| Pages | "Previous", "Page 2 of 5", "Next". Shown only when there is more than one page. |
+| Placeholders | Place names in examples are American, for example "Boston" |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -444,3 +471,4 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | v1 | 18 December 2026 | First version. The Midnight Neon theme, the Sora and Inter fonts, the shared button helper with hover and press states, the card, chip, and icon styles, layout and spacing, the scroll reveal and motion rules, the shared states, logos and photos, and the accessibility and content rules. |
 | v1 (edit) | 19 December 2026 | Added Part 12 (form fields: the text box with one focus look and the autofill look, the custom `Select` dropdown, the password eye, the strength meter colors, and form messages) and Part 13 (the auth screen frame, slim header, card, and photo panel). Added the auth photos to Part 9, the slide and fade motions and the "relative with overflow-hidden" rule to Part 7, and three accessibility rules to Part 10. No earlier rule changed. |
 | v1 (edit) | 23 December 2026 | Two letter name circles from one helper, the shared menu and chat icons, no footer on pages that need a login, Part 14 (the group page card), and Part 15 (the chat window). The old one letter avatar rule was replaced. |
+| v1 (edit) | 24 December 2026 | The custom date field `DatePicker` (Part 12) and the search page with its group card (Part 16). |

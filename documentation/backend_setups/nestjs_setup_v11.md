@@ -2241,7 +2241,7 @@ A JSON body is different: there, `"5"` written as text is still refused (`Create
 | `subject`, `level`, `leader` | Each as `{ id, name }`. `level` can be `null`. No email. |
 | `member_count`, `seats_left` | The active members (the leader counts), and the free seats, never below 0 |
 
-A card has no `description` (it can be long, and a page can hold 50 cards), no `status` (always `active` here), no `my_role`, and no `is_flagged`. The list reply is `{ "data": [cards], "meta": { "page", "limit", "total", "total_pages" } }`. No match gives `{ "data": [], "meta": { ..., "total": 0, "total_pages": 0 } }`, which is not an error.
+A card holds the `description` (added on 24 December 2026), so a student can tell apart groups with the same subject and topic. It has no `status` (always `active` here), no `my_role`, and no `is_flagged`. The list reply is `{ "data": [cards], "meta": { "page", "limit", "total", "total_pages" } }`. No match gives `{ "data": [], "meta": { ..., "total": 0, "total_pages": 0 } }`, which is not an error.
 
 **The route** (starts with `/api/v1`, needs a login, default limit 100 per minute):
 
