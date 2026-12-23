@@ -45,6 +45,16 @@ function toOptions(rows: LookupOption[]) {
   return rows.map((row) => ({ value: String(row.id), label: row.name }));
 }
 
+// the picture on the button: a team of people. it says that a group is being made.
+// screen readers skip it, because the words say enough.
+function AddGroupIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
+      <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.1.8 3.5 3 3.5 5.6" />
+    </svg>
+  );
+}
+
 // moves the cursor to the first box on the screen that has an error.
 function focusFirstError(errors: FieldErrors) {
   const first = GROUP_FIELD_ORDER.find((field) => errors[field]);
@@ -150,7 +160,12 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
 
   return (
     // "noValidate" turns off the browser's own popup messages, so only the messages of the site show.
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-2xl border border-line bg-surface/70 p-4 sm:p-8">
+    // the same glowing card as the last band of the landing page: a violet border, a soft tint, and the violet glow.
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-5 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-8"
+    >
       <FormField
         id="group-title"
         label="Title"
@@ -264,17 +279,29 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        {/* the whole line is a label, so a click on the words also ticks the box. */}
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-foreground">
-          <input
-            id="group-members_can_post"
-            type="checkbox"
-            checked={values.members_can_post}
-            onChange={(event) => change("members_can_post", event.target.checked)}
-            className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
-          />
-          Members can write posts (otherwise only the leader can)
+            <div className="flex flex-col gap-1.5">
+        {/* the whole row is a label, so a click anywhere on it ticks the box.
+            "has-checked:" colors the row while the box inside it is ticked. */}
+        <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-line bg-background/60 p-4 transition duration-200 hover:border-primary/60 has-checked:border-primary has-checked:bg-primary/10">
+          {/* the tick box. the real checkbox stays, so the keyboard and screen readers work as usual. */}
+          <span className="relative flex h-6 w-6 shrink-0">
+            {/* "appearance-none" removes the browser's own look. "peer" lets the tick react to this box. */}
+            <input
+              id="group-members_can_post"
+              type="checkbox"
+              checked={values.members_can_post}
+              onChange={(event) => change("members_can_post", event.target.checked)}
+              className="peer h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-muted/60 transition duration-200 checked:border-transparent checked:bg-linear-to-br checked:from-primary checked:to-electric checked:shadow-glow"
+            />
+            {/* the tick is one line that draws itself: its dash starts pushed out of sight and slides in. */}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute inset-0 m-auto h-4 w-4 text-white opacity-0 peer-checked:opacity-100 peer-checked:[&>path]:[stroke-dashoffset:0]">
+              <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className="transition-[stroke-dashoffset] duration-300 [stroke-dasharray:1] [stroke-dashoffset:1] motion-reduce:transition-none" />
+            </svg>
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium text-foreground">Members can write posts</span>
+            <span className="text-xs text-muted">When this is off, only the leader can write posts.</span>
+          </span>
         </label>
         <FieldMessages id="group-members_can_post" errors={errors.members_can_post} />
       </div>
@@ -287,6 +314,7 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
 
       {/* full width on a phone, on the right from 640px. */}
       <button type="submit" disabled={isBusy} className={`${buttonStyles()} w-full sm:w-auto sm:self-end`}>
+        <AddGroupIcon />
         {isBusy ? busyLabel : submitLabel}
       </button>
     </form>
