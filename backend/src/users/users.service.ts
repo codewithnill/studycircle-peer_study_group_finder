@@ -24,6 +24,8 @@ import {
   SUBJECT_NOT_FOUND_MESSAGE,
   SUBJECT_NOT_IN_LIST_MESSAGE,
 } from './users.constants';
+// import: the helper that builds the address of a photo.
+import { photoUrl } from './photos/photo-kinds';
 
 // the fields that are safe to show to other people.
 // safety: email and passwordHash are left out on purpose. a new field must be added here by hand, so nothing leaks by accident.
@@ -76,6 +78,9 @@ export const PUBLIC_PROFILE_SELECT = {
   department: true,
   academicYear: true,
   bio: true,
+  // the photo names on disk. they are only turned into addresses, and are never sent out.
+  avatarPath: true,
+  coverPath: true,
   userSubjects: {
     where: { subject: { isActive: true } },
     orderBy: { subject: { name: 'asc' } },
@@ -113,6 +118,9 @@ export interface PublicProfile {
   department: string | null;
   academicYear: number | null;
   bio: string | null;
+  // the address of each photo, or null when there is none.
+  avatarUrl: string | null;
+  coverUrl: string | null;
   subjects: SubjectSummary[];
 }
 
@@ -132,6 +140,8 @@ function toPublicProfile(row: PublicProfileRow): PublicProfile {
     department: row.department,
     academicYear: row.academicYear,
     bio: row.bio,
+    avatarUrl: photoUrl(row.id, 'avatar', row.avatarPath),
+    coverUrl: photoUrl(row.id, 'cover', row.coverPath),
     subjects: row.userSubjects.map((link) => link.subject),
   };
 }

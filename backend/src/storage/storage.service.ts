@@ -14,7 +14,7 @@ import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 // the folder names inside the upload folder. each kind of file has its own folder.
-export type StorageArea = 'group-files';
+export type StorageArea = 'group-files' | 'profile-photos' | 'cover-photos';
 
 // the upload folder used when UPLOAD_DIR is not set. it is inside backend/ and ignored by git.
 export const DEFAULT_UPLOAD_DIR = 'uploads';

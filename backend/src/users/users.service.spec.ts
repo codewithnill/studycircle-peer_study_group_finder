@@ -36,6 +36,8 @@ const ownRow = {
   bio: null,
   email: 'ana@example.com',
   role: Role.student,
+  avatarPath: null,
+  coverPath: null,
   userSubjects: [{ subject: { id: 3, name: 'Calculus' } }, { subject: { id: 1, name: 'Data Structures' } }],
 };
 
@@ -104,7 +106,9 @@ describe('UsersService', () => {
     it('keeps the public profile to safe fields and active subjects only', () => {
       expect(Object.keys(PUBLIC_PROFILE_SELECT).sort()).toEqual([
         'academicYear',
+        'avatarPath',
         'bio',
+        'coverPath',
         'department',
         'id',
         'name',
@@ -250,6 +254,8 @@ describe('UsersService', () => {
         bio: null,
         email: 'ana@example.com',
         role: Role.student,
+        avatarUrl: null,
+        coverUrl: null,
         subjects: [
           { id: 3, name: 'Calculus' },
           { id: 1, name: 'Data Structures' },
