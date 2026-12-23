@@ -116,11 +116,11 @@ export function GroupView({ groupId }: GroupViewProps) {
   if (state.status === "not-found") {
     return (
       <div className={COLUMN}>
-        {/* the search page is not built yet, so the button goes to the home page. */}
+        {/* the button leads to the search page, where another group can be found. */}
         <EmptyState
           title="This group does not exist"
           message="The address may be wrong, or the group was removed."
-          action={{ label: "Go to the home page", href: "/" }}
+          action={{ label: "Find groups", href: "/groups" }}
         />
       </div>
     );

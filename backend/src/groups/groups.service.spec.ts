@@ -19,6 +19,7 @@ const ROW = {
   id: 26,
   title: 'Trees and graphs exam prep',
   topic: null,
+  description: 'We practise tree and graph questions together.',
   examDate: new Date('2026-12-20T00:00:00.000Z'),
   mode: Mode.online,
   location: null,
@@ -250,6 +251,7 @@ describe('GroupsService.searchGroups', () => {
         id: 26,
         title: 'Trees and graphs exam prep',
         topic: null,
+        description: ROW.description,
         examDate: '2026-12-20',
         mode: Mode.online,
         location: null,
@@ -286,11 +288,12 @@ describe('GroupsService.searchGroups', () => {
   });
 
   // safety: the card select list must hold only the safe card fields.
-  // if someone adds a field later (like description or is_flagged), this test fails and forces a decision.
+  // if someone adds a field later (like is_flagged), this test fails and forces a decision.
   it('asks the database only for the safe card fields', () => {
     expect(Object.keys(GROUP_CARD_SELECT).sort()).toEqual([
       '_count',
       'createdAt',
+      'description',
       'examDate',
       'id',
       'leader',

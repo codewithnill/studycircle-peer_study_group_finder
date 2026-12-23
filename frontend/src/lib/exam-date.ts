@@ -9,7 +9,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /**
  * gives today's date in bangladesh as text like "2026-12-22".
  */
-function todayInBangladesh(now: Date): string {
+export function todayInBangladesh(now: Date): string {
   // the "en-CA" format writes a date as year-month-day, which is the same shape the api uses.
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: BANGLADESH_TIME_ZONE,
