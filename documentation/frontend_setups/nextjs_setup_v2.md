@@ -1,10 +1,10 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page and the custom date field were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
-**Update (24 December 2026):** The search page (`/groups`) is built, with a live search and a custom date field. No package was added.
+**Update (24 December 2026):** The search page (`/groups`) is built, with a live search and a custom date field. The create group form (`/groups/new`) is built too. No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -102,7 +102,7 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/login` | Built (19 December 2026) | Log in (the shared auth screen). `?next=` holds the "come back to" page (Decision 21). |
 | `/dev/protected-test` | Built (19 December 2026), development only | The test page of the protected pages |
 | `/groups` | Built (24 December 2026), needs a login | Find groups, the search page (Decision 25) |
-| `/groups/new` | A "Coming soon" page (24 December 2026), needs a login | Will become the create group form |
+| `/groups/new` | Built (24 December 2026), needs a login | The create group form (Decision 27) |
 | `/groups/[id]` | Built (23 December 2026), needs a login | The group page (Decision 22). `?chat=open` opens the chat window (Decision 23). |
 | `/dashboard` | Planned | My groups (the home page after login) |
 
@@ -255,12 +255,29 @@ It helps a student find a fitting group by subject, level, place, and exam date,
 | Phones | A "Filters" button opens the filters | The results stay near the top |
 | Cards | With up to 3 lines of the description, and no hover popup | Phones have no hover, and a popup would cover other cards |
 | Errors | A `400` shows "Check your filters" with the server message. A bad date range also shows under "Exam to". | The student sees what to fix |
-| No result | "Create your own group", which opens `/groups/new` | The create form is built later |
+| No result | "Create your own group", which opens `/groups/new` with the same subject, level, mode, and location | The student does not choose them twice (Decision 27) |
 | Days to the exam | The same helper as the group page, in Bangladesh time | The server hides past exams by the UTC date, so from midnight to 6 AM yesterday's exam can still show, marked "Exam date passed" |
 
 ### Decision 26 — the custom date field (24 December 2026)
 
 Every date field uses `src/components/ui/date-picker.tsx`, never the browser's own date box, which does not match the theme. The value is text like `2027-01-05`, and the day math is done in UTC so a time zone cannot move a day. No package was used. See the design system, Part 12. The pattern follows the W3C ARIA date picker dialog: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/
+
+### Decision 27 — the create group form (24 December 2026)
+
+A student who finds no fitting group can start one, so study partners can find it in one place.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| One form for create and later edit | `components/groups/group-form.tsx` knows nothing about "create". The page gives the starting values, the button words, and the send function. | The edit page can reuse it |
+| Choices from the search | Subject, level, mode, and location come in the address. The search words do not. The address is cleaned after they are read. | A reload does not put old choices over newer changes |
+| Draft | Saved in `sessionStorage` under `studycircle-group-draft:<user id>`, removed after a good create | A reload keeps the typed values. One person's draft never shows to the next login. |
+| Location box | Always shown. "Location" and required for in person, "Area" and optional for online. | The form does not jump when the mode changes |
+| Maximum size | A text box with a number keypad | A number box changes its value on mouse scroll |
+| Exam date | Days before today (Bangladesh time) cannot be picked | The server refuses past days |
+| Errors | Checked in the browser first. A `400` shows under its box, and `429`, server errors, and no reply show in one red box. | The student sees what to fix |
+| After a create | `router.replace()` to `/groups/[id]` | Back does not return to the used form, so no second group by mistake |
+
+The server checks every rule again. The leader comes from the login cookie, never from the form.
 
 ---
 
@@ -667,7 +684,7 @@ Expected: one added line, `"socket.io-client": "4.8.4"`.
 | File | What it does |
 |---|---|
 | `app/(site)/(protected)/groups/page.tsx` | The `/groups` page |
-| `app/(site)/(protected)/groups/new/page.tsx` | The "Coming soon" page |
+| `app/(site)/(protected)/groups/new/page.tsx` | A "Coming soon" page, replaced in Step 26 |
 | `components/groups/group-search.tsx` | Reads the address, asks the API, draws the results and pages |
 | `components/groups/group-search-filters.tsx` | The search box and filters |
 | `components/groups/group-card.tsx` | One result |
@@ -680,6 +697,20 @@ Expected: one added line, `"socket.io-client": "4.8.4"`.
 The backend group search now sends `description` in each card (`nestjs_setup_v11.md`, Part 13).
 
 Checks that passed: `npm run lint`, `npm run build`, `npm run test` in `backend/` (620 tests), and the browser tests (each filter, both sorts, the pages, no result, a bad date range, a full group, a narrow phone width, and the API stopped).
+
+### Step 26 — The create group form (24 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/groups/new/page.tsx` | The `/groups/new` page, with `Suspense` (the form reads the address) |
+| `components/groups/group-create.tsx` | Loads subjects and levels, sends the new group, and opens its page |
+| `components/groups/group-form.tsx` | The form, its error places, the custom checkbox, and the button |
+| `lib/group-form.ts` | The limits, the checks, the request body, the draft, and the choices from the search |
+| `components/ui/form-field.tsx` | New `TextAreaField`, with a character counter |
+| `components/ui/date-picker.tsx` | New `optional`, `placeholder`, and `min` settings |
+| `components/groups/group-search.tsx` | The "Create your own group" button carries the search choices |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`/groups/new` is `○ (Static)`), and the browser tests (empty form, size 1 and 31, in person without a location, a past exam date, the draft after a reload, choices from the search, a good create checked in the database, `429`, a 360px width, keyboard only, the API stopped, and a logged-out visit).
 
 ---
 
@@ -778,7 +809,7 @@ studycircle-peer_study_group_finder/
     │   │   │   ├── (protected)/                 (NEW: the pages that need a login)
     │   │   │   │   ├── layout.tsx               (wraps every page inside it in RequireAuth)
     │   │   │   │   ├── groups/page.tsx          (NEW: the search page)
-│   │   │   │   ├── groups/new/page.tsx      (NEW: "Coming soon")
+│   │   │   │   ├── groups/new/page.tsx      (NEW: the create group form)
 │   │   │   │   ├── groups/[id]/page.tsx     (NEW: the group page)
     │   │   │   │   └── dev/
     │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
@@ -811,7 +842,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── logout-button.tsx                (NEW)
     │   │   ├── require-auth.tsx                 (NEW: the guard of the protected pages)
     │   │   ├── hide-on-protected.tsx            (NEW: hides the footer inside the app)
-    │   │   ├── groups/                          (NEW: the group page, chat, and search, Steps 24 and 25)
+    │   │   ├── groups/                          (NEW: the group page, chat, search, and form, Steps 24 to 26)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -836,6 +867,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── chat-socket.ts                   (NEW)
     │   │   ├── exam-date.ts                     (NEW)
 │   │   ├── group-search.ts                  (NEW)
+    │   │   ├── group-form.ts                    (NEW)
     │   │   └── initials.ts                      (NEW)
     │   └── types/
     │       ├── chat.ts                          (NEW)
@@ -973,3 +1005,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 23 December 2026 | The group page at `/groups/[id]` (Decision 22), the live group chat (Decision 23), no footer on protected pages (Decision 24), `socket.io-client` 4.8.4 (Step 23), the files and checks (Step 24), a new trap, the npm audit note, and the new files in the folder tree. |
 | v2 (edit) | 19 December 2026 | The automatic refresh after a `401` (Decision 20, Step 21): one shared refresh, a Web Lock between tabs, the no-refresh list, only a `401` from the refresh ends the session, and the "session ended" slot in `AuthProvider`. The protected pages (Decision 21, Step 22): the `(protected)` route group with the `RequireAuth` guard, the "come back to" page in `?next=` with the open redirect check in `src/lib/safe-redirect.ts` (where `AFTER_AUTH_PATH` now lives), and the dev-only `/dev/protected-test` page. The cookie test page got the Two at once button. The browser tests of both parts, new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | The search page at `/groups` (Decision 25, Step 25), the custom date field (Decision 26), the `/groups/new` stand-in, a new troubleshooting row, and the new files in the folder tree. No package added. |
+| v2 (edit) | 24 December 2026 | The create group form at `/groups/new` (Decision 27, Step 26), the text area with a counter, new date field settings, and the new files in the folder tree. No package added. |

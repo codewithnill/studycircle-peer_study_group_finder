@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12) and the search page (Part 16) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -149,6 +149,7 @@ All cards share clearly rounded corners, a thin border, and the dark card color.
 | **Error card** | `rounded-2xl border border-danger/40 bg-danger/5 px-4 py-12 text-center` | Shared error state |
 | **Team card** | `rounded-2xl border border-line bg-surface p-8 text-center shadow-glow` | About section |
 | **Call-to-action band** | `rounded-3xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 px-6 py-14 text-center shadow-glow` | The last section of a page |
+| **Form card** (the group form) | `rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-8` | `/groups/new` |
 | **Inner box** (facts inside a card) | `rounded-xl border border-line bg-background/60`, with `grid grid-cols-2 divide-x divide-line` for two facts | Exam and seats, next session |
 
 **Rules:**
@@ -336,6 +337,7 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 |---|---|---|
 | `FormField` | `ui/form-field.tsx` | A labelled text box with its hint and error lines |
 | `Select` | `ui/select.tsx` | **Every dropdown of the site.** Never the browser's own `<select>`. |
+| `TextAreaField` | `ui/form-field.tsx` | A labelled box for longer text, with a counter like "120 / 2000". It can be made taller by dragging. |
 | `DatePicker` | `ui/date-picker.tsx` | **Every date field of the site.** Never the browser's own date box. |
 | `FieldLabel`, `FieldMessages`, `inputClasses()`, `describedBy()`, `toSentence()` | `ui/form-field.tsx` | Building a new kind of field that still matches the others (for example the password box) |
 
@@ -370,7 +372,23 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 | Top row | Previous year, previous month, the month title, next month, next year |
 | Days | 6 weeks from Sunday. The chosen day has the violet to blue gradient, today (Bangladesh time) has a cyan border, and days of other months are faded. |
 | Bottom row | "Clear" and "Today" |
+| Settings | `optional` shows "(optional)" on the label. `placeholder` changes the grey words (default "Any day"). `min` blocks earlier days: they are crossed out and cannot be picked. |
 | Keyboard | Arrows move by day and week, Home and End go to the start and end of the week, Page Up and Page Down move by month (with Shift, by year), Enter picks, Escape closes. Tab stays inside the calendar. |
+
+### The checkbox
+
+A real checkbox with its own look, so the keyboard and screen readers work as usual. Used on the group form ("Members can write posts").
+
+| Part | Look and behavior |
+|---|---|
+| Row | The whole row is the label: `rounded-xl border border-line bg-background/60 p-4`, with a title and one line of `text-muted` help |
+| Row hover and ticked | Hover: violet border, 60%. Ticked: `has-checked:border-primary has-checked:bg-primary/10` |
+| Box | `h-6 w-6 rounded-md border-2 border-muted/60`. Ticked: the violet to blue gradient (`from-primary to-electric`) with `shadow-glow` |
+| Tick | A white line that draws itself in 0.3 seconds. No drawing when reduce motion is on. |
+
+### The group form button
+
+The primary button, full width on phones and on the right from 640px. It holds a small team icon before the words, and shows "Creating group..." while the request runs.
 
 ### The password box
 
@@ -472,3 +490,4 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | v1 (edit) | 19 December 2026 | Added Part 12 (form fields: the text box with one focus look and the autofill look, the custom `Select` dropdown, the password eye, the strength meter colors, and form messages) and Part 13 (the auth screen frame, slim header, card, and photo panel). Added the auth photos to Part 9, the slide and fade motions and the "relative with overflow-hidden" rule to Part 7, and three accessibility rules to Part 10. No earlier rule changed. |
 | v1 (edit) | 23 December 2026 | Two letter name circles from one helper, the shared menu and chat icons, no footer on pages that need a login, Part 14 (the group page card), and Part 15 (the chat window). The old one letter avatar rule was replaced. |
 | v1 (edit) | 24 December 2026 | The custom date field `DatePicker` (Part 12) and the search page with its group card (Part 16). |
+| v1 (edit) | 24 December 2026 | The create group form: the form card (Part 4), `TextAreaField`, the new date field settings, the custom checkbox, and the form button (Part 12). |
