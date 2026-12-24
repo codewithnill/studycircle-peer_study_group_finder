@@ -116,7 +116,7 @@ export function MyRequests() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">My requests</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Join requests</h1>
         <p className="text-muted">The groups you asked to join, and the answers.</p>
       </header>
 
@@ -183,7 +183,7 @@ export function MyRequests() {
               )}
               {request.status === "rejected" && request.review_note && (
                 <p className="rounded-xl border border-line bg-background/60 p-3 text-sm wrap-break-word whitespace-pre-line">
-                  Reason: {request.review_note}
+                  Reply from the leader : {request.review_note}
                 </p>
               )}
 

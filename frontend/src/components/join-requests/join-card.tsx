@@ -52,7 +52,7 @@ export function JoinCard({ group, join }: JoinCardProps) {
           <h2 className="font-display text-base font-semibold">Your last request was not accepted</h2>
           {/* safety: the reason was typed by a person. react shows it as plain text. */}
           {request.review_note && (
-            <p className="mt-1 text-sm wrap-break-word whitespace-pre-line text-muted">Reason: {request.review_note}</p>
+            <p className="mt-1 text-sm wrap-break-word whitespace-pre-line text-muted">Reply from the leader: {request.review_note}</p>
           )}
         </div>
       )}

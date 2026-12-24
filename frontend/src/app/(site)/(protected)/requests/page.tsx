@@ -9,7 +9,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 
 // the browser tab title.
 export const metadata: Metadata = {
-  title: "My requests",
+  title: "Join requests",
 };
 
 /**

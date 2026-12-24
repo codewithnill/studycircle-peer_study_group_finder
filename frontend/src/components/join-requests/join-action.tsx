@@ -68,10 +68,15 @@ export function JoinAction({ group, join }: JoinActionProps) {
   if (group.seats_left <= 0) {
     return (
       <div className="flex flex-col gap-2 sm:items-end">
-        <button type="button" disabled className={buttonStyles({ variant: "outline" })}>
+        {/* a red look of its own, because the faded disabled style was too hard to see. */}
+        <button
+          type="button"
+          disabled
+          className="inline-flex h-11 cursor-not-allowed items-center justify-center rounded-xl border border-danger/60 bg-danger/10 px-5 font-display text-sm font-semibold text-danger"
+        >
           Group is full
         </button>
-        <p className="text-xs text-muted">No seat is free right now. Please check again later.</p>
+        <p className="text-sm text-muted">No seat is free right now. Please check again later.</p>
       </div>
     );
   }

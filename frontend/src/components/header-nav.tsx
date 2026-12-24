@@ -25,7 +25,7 @@ const NAV_LINKS = [
   // "Icon" is the drawing shown before the words in the phone menu.
   { href: "/groups", label: "Find groups", Icon: SearchIcon },
   { href: "/dashboard", label: "My groups", Icon: GroupsIcon },
-  { href: "/requests", label: "My requests", Icon: RequestsIcon },
+  { href: "/requests", label: "Join requests", Icon: RequestsIcon },
 ];
 
 // the main links for a logged-out visitor, shown in the header from 768px wide.
@@ -213,4 +213,4 @@ export function HeaderNav() {
       </div>
     </>
   );
-}
+}
