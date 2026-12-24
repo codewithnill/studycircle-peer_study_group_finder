@@ -10,26 +10,46 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the cancel button with its question.
 import { CancelRequestButton } from "@/components/join-requests/cancel-request-button";
-// borrows the shared button look and states.
-import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+// borrows the shared page buttons.
+import { Pagination } from "@/components/ui/pagination";
 // borrows the hook that notices a return to this tab.
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 // borrows the error helper.
 import { getErrorMessage } from "@/lib/api-error";
 // borrows the api call of the list.
-import { listMyRequests, REQUESTS_PER_PAGE, type MyRequestsReply } from "@/lib/join-requests";
+import {
+  listMyRequests,
+  REQUESTS_PER_PAGE,
+  type MyRequestsReply,
+} from "@/lib/join-requests";
 // borrows the shapes of a request. "import type" loads no running code.
 import type { JoinRequestStatus, MyJoinRequest } from "@/types/join-request";
 
 // the word and the look of each status. the word is always written, so color is never the only sign.
-const STATUS_CHIPS: Record<JoinRequestStatus, { label: string; classes: string }> = {
-  pending: { label: "Pending", classes: "border-accent/40 bg-accent/10 text-accent" },
-  approved: { label: "Approved", classes: "border-primary/40 bg-primary/10 text-foreground" },
-  rejected: { label: "Rejected", classes: "border-danger/40 bg-danger/5 text-danger" },
-  cancelled: { label: "Cancelled", classes: "border-line bg-background/60 text-muted" },
+const STATUS_CHIPS: Record<
+  JoinRequestStatus,
+  { label: string; classes: string }
+> = {
+  pending: {
+    label: "Pending",
+    classes: "border-accent/40 bg-accent/10 text-accent",
+  },
+  approved: {
+    label: "Approved",
+    classes: "border-primary/40 bg-primary/10 text-foreground",
+  },
+  rejected: {
+    label: "Rejected",
+    classes: "border-danger/40 bg-danger/5 text-danger",
+  },
+  cancelled: {
+    label: "Cancelled",
+    classes: "border-line bg-background/60 text-muted",
+  },
 };
 
 // writes a day in bangladesh time, for example "24 December 2026".
@@ -61,7 +81,9 @@ export function MyRequests() {
   // grows on each reload, so the effect below runs again.
   const [attempt, setAttempt] = useState(0);
   // why a cancel did not work, with the page it happened on.
-  const [notice, setNotice] = useState<{ page: number; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ page: number; text: string } | null>(
+    null,
+  );
 
   // loads one page of requests.
   useEffect(() => {
@@ -76,7 +98,9 @@ export function MyRequests() {
         if (ignore) return;
         // a failed quiet refresh keeps the list already on screen.
         setResult((old) =>
-          old?.page === page && old.status === "ready" ? old : { page, status: "error", message: getErrorMessage(error) },
+          old?.page === page && old.status === "ready"
+            ? old
+            : { page, status: "error", message: getErrorMessage(error) },
         );
       });
 
@@ -103,7 +127,12 @@ export function MyRequests() {
       old?.status === "ready"
         ? {
             ...old,
-            reply: { ...old.reply, data: old.reply.data.map((item) => (item.id === changed.id ? changed : item)) },
+            reply: {
+              ...old.reply,
+              data: old.reply.data.map((item) =>
+                item.id === changed.id ? changed : item,
+              ),
+            },
           }
         : old,
     );
@@ -116,12 +145,19 @@ export function MyRequests() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Join requests</h1>
-        <p className="text-muted">The groups you asked to join, and the answers.</p>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          Join requests
+        </h1>
+        <p className="text-muted">
+          The groups you asked to join, and the answers.
+        </p>
       </header>
 
       {notice && notice.page === page && (
-        <p role="alert" className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger"
+        >
           {notice.text}
         </p>
       )}
@@ -160,26 +196,37 @@ export function MyRequests() {
       {reply && reply.data.length > 0 && (
         <ul className="flex flex-col gap-4">
           {reply.data.map((request) => (
-            <li key={request.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+            <li
+              key={request.id}
+              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h2 className="min-w-0 font-display text-lg font-semibold wrap-break-word">
-                  <Link href={`/groups/${request.group_id}`} className="rounded hover:text-accent">
+                  <Link
+                    href={`/groups/${request.group_id}`}
+                    className="rounded hover:text-accent"
+                  >
                     {request.group_title}
                   </Link>
                 </h2>
-                <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_CHIPS[request.status].classes}`}>
+                <span
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_CHIPS[request.status].classes}`}
+                >
                   {STATUS_CHIPS[request.status].label}
                 </span>
               </div>
 
               <p className="text-xs text-muted">
                 Sent {DATE_FORMAT.format(new Date(request.created_at))}
-                {request.reviewed_at && ` · Answered ${DATE_FORMAT.format(new Date(request.reviewed_at))}`}
+                {request.reviewed_at &&
+                  ` · Answered ${DATE_FORMAT.format(new Date(request.reviewed_at))}`}
               </p>
 
               {/* safety: both texts were typed by people. react shows them as plain text. */}
               {request.message && (
-                <p className="text-sm wrap-break-word whitespace-pre-line text-muted">Your message: {request.message}</p>
+                <p className="text-sm wrap-break-word whitespace-pre-line text-muted">
+                  Your message: {request.message}
+                </p>
               )}
               {request.status === "rejected" && request.review_note && (
                 <p className="rounded-xl border border-line bg-background/60 p-3 text-sm wrap-break-word whitespace-pre-line">
@@ -203,23 +250,14 @@ export function MyRequests() {
         </ul>
       )}
 
-      {reply && reply.meta.total_pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-center gap-4">
-          <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className={buttonStyles({ variant: "outline" })}>
-            Previous
-          </button>
-          <span className="text-sm text-muted">
-            Page {page} of {reply.meta.total_pages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= reply.meta.total_pages}
-            onClick={() => goToPage(page + 1)}
-            className={buttonStyles({ variant: "outline" })}
-          >
-            Next
-          </button>
-        </nav>
+      {/* the page buttons. they draw nothing when there is only one page. */}
+      {reply && (
+        <Pagination
+          page={page}
+          totalPages={reply.meta.total_pages}
+          onChange={goToPage}
+          label="Join request pages"
+        />
       )}
     </div>
   );

@@ -38,7 +38,7 @@ export function SearchIcon({ className }: IconProps) {
   );
 }
 
-/** two people, for "My groups". */
+/** two people, for "Study hub". */
 export function GroupsIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
@@ -93,6 +93,18 @@ export function DotsIcon({ className }: IconProps) {
       <path d="M5 12h.01" strokeWidth={3} />
       <path d="M12 12h.01" strokeWidth={3} />
       <path d="M19 12h.01" strokeWidth={3} />
+    </Icon>
+  );
+}
+
+/**
+ * a plus inside a square, for "Create group".
+ */
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="M12 9v6M9 12h6" />
     </Icon>
   );
 }

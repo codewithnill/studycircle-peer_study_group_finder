@@ -17,7 +17,7 @@ type LandingActionsProps = {
 
 /**
  * the landing page buttons. they change with the login state:
- * a visitor sees "Sign up" and "Log in", and a logged-in person sees "Find groups" and "My groups".
+ * a visitor sees "Sign up" and "Log in", and a logged-in person sees "Study hub" and "Find groups".
  * only this small part runs in the browser. the rest of the landing page stays a fast server page.
  */
 export function LandingActions({ placement }: LandingActionsProps) {
@@ -43,16 +43,16 @@ export function LandingActions({ placement }: LandingActionsProps) {
 
   // the hero at the top: the main button with the gradient, the second one with an outline.
   // flex-wrap lets them stack on a very narrow phone.
-  // the pages behind these links are not built yet, so they show the 404 page for now.
+  // a logged-in person gets "study hub" first, the same order as the header.
   return (
     <div className="flex flex-wrap items-center gap-3">
       {isLoggedIn ? (
         <>
-          <Link href="/groups" className={buttonStyles({ variant: "primary" })}>
-            Find groups
+          <Link href="/dashboard" className={buttonStyles({ variant: "primary" })}>
+            Study hub
           </Link>
-          <Link href="/dashboard" className={buttonStyles({ variant: "outline" })}>
-            My groups
+          <Link href="/groups" className={buttonStyles({ variant: "outline" })}>
+            Find groups
           </Link>
         </>
       ) : (

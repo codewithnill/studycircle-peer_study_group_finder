@@ -17,14 +17,15 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { GroupsIcon, LogoutIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
+import { GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
 const NAV_LINKS = [
   // "Icon" is the drawing shown before the words in the phone menu.
-  { href: "/groups", label: "Find groups", Icon: SearchIcon },
   { href: "/dashboard", label: "Study hub", Icon: GroupsIcon },
+  { href: "/groups", label: "Find groups", Icon: SearchIcon },
+  { href: "/groups/new", label: "Create group", Icon: PlusIcon },
   { href: "/requests", label: "Join requests", Icon: RequestsIcon },
 ];
 
@@ -97,7 +98,7 @@ export function HeaderNav() {
   // a name like "<script>" shows as text and never runs as code.
   return (
     <>
-      {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because three links need the room. */}
+      {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because four links need the room. */}
       <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
         <ul className="flex items-center gap-1">
           {NAV_LINKS.map((link) => (

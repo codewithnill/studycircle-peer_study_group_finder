@@ -14,10 +14,17 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+// borrows the shared page buttons.
+import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 // borrows the one shared api client, and the error helpers.
 import { api } from "@/lib/api";
-import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
+import {
+  getErrorMessage,
+  getErrorStatus,
+  getFieldErrors,
+  type FieldErrors,
+} from "@/lib/api-error";
 // borrows the helpers that move the filters between the address and the api.
 import {
   EMPTY_FILTERS,
@@ -42,7 +49,13 @@ const SORT_OPTIONS = [
 // the answer of the last search, with the request it belongs to.
 type Result =
   | { key: string; status: "ready"; reply: GroupSearchReply }
-  | { key: string; status: "error"; code: number | null; message: string; fields: FieldErrors };
+  | {
+      key: string;
+      status: "error";
+      code: number | null;
+      message: string;
+      fields: FieldErrors;
+    };
 
 // the two dropdown lists.
 type Lookups = {
@@ -68,7 +81,11 @@ export function GroupSearch() {
   // the last answer of the search, or null before the first one.
   const [result, setResult] = useState<Result | null>(null);
   // the dropdown lists.
-  const [lookups, setLookups] = useState<Lookups>({ subjects: [], levels: [], failed: false });
+  const [lookups, setLookups] = useState<Lookups>({
+    subjects: [],
+    levels: [],
+    failed: false,
+  });
   // a link to the line with the result count, so the focus can move there after a page change.
   const countRef = useRef<HTMLParagraphElement>(null);
 
@@ -88,7 +105,12 @@ export function GroupSearch() {
       api.get<{ data: LookupOption[] }>("/levels"),
     ])
       .then(([subjects, levels]) => {
-        if (!ignore) setLookups({ subjects: subjects.data.data, levels: levels.data.data, failed: false });
+        if (!ignore)
+          setLookups({
+            subjects: subjects.data.data,
+            levels: levels.data.data,
+            failed: false,
+          });
       })
       .catch(() => {
         // the search still works without the lists, so only a small note is shown.
@@ -109,9 +131,12 @@ export function GroupSearch() {
     params.set("limit", String(GROUPS_PER_PAGE));
 
     api
-      .get<GroupSearchReply>(`/groups?${params.toString()}`, { signal: controller.signal })
+      .get<GroupSearchReply>(`/groups?${params.toString()}`, {
+        signal: controller.signal,
+      })
       .then((response) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, status: "ready", reply: response.data });
+        if (!controller.signal.aborted)
+          setResult({ key: requestKey, status: "ready", reply: response.data });
       })
       .catch((error: unknown) => {
         // a cancelled request is not an error.
@@ -171,7 +196,9 @@ export function GroupSearch() {
     search.filters.exam_to !== "" &&
     search.filters.exam_from > search.filters.exam_to;
   // true when at least one filter is on.
-  const hasFilters = Object.values(search.filters).some((value) => value !== "");
+  const hasFilters = Object.values(search.filters).some(
+    (value) => value !== "",
+  );
   // true while a newer search is still on the way.
   const isUpdating = !current;
   // the earlier results stay on screen during that time, so the page does not jump on every letter.
@@ -181,8 +208,12 @@ export function GroupSearch() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find groups</h1>
-        <p className="text-muted">Search study groups by subject, level, mode, place, and exam date.</p>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          Find groups
+        </h1>
+        <p className="text-muted">
+          Search study groups by subject, level, mode, place, and exam date.
+        </p>
       </header>
 
       <GroupSearchFilters
@@ -196,8 +227,13 @@ export function GroupSearch() {
       />
 
       {lookups.failed && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm">
-          <p className="text-danger">The subject and level lists did not load.</p>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm"
+        >
+          <p className="text-danger">
+            The subject and level lists did not load.
+          </p>
           <button
             type="button"
             onClick={() => setLookupAttempt((value) => value + 1)}
@@ -211,9 +247,18 @@ export function GroupSearch() {
       {/* the count on the left and the sort on the right. stacked on a phone. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {/* role="status" makes a screen reader read the new count. tabIndex={-1} lets code move the focus here. */}
-        <p ref={countRef} role="status" tabIndex={-1} className="scroll-mt-28 text-sm text-muted">
+        <p
+          ref={countRef}
+          role="status"
+          tabIndex={-1}
+          className="scroll-mt-28 text-sm text-muted"
+        >
           {/* a count shows only after a search or filter. without one, the list is simply every open group. */}
-          {!reply ? "" : !hasFilters ? "All open groups" : `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found`}
+          {!reply
+            ? ""
+            : !hasFilters
+              ? "All open groups"
+              : `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found`}
         </p>
         <div className="sm:w-52">
           <Select
@@ -223,7 +268,8 @@ export function GroupSearch() {
             value={search.sort}
             // the sort runs at once and goes back to page 1.
             onChange={(value) => {
-              if (value !== search.sort) go({ ...search, sort: value as GroupSort, page: 1 });
+              if (value !== search.sort)
+                go({ ...search, sort: value as GroupSort, page: 1 });
             }}
           />
         </div>
@@ -236,13 +282,21 @@ export function GroupSearch() {
       {current?.status === "error" && (
         <div className="flex flex-col gap-3">
           <ErrorState
-            title={isBadFilter ? "Check your filters" : "Could not load the groups"}
+            title={
+              isBadFilter ? "Check your filters" : "Could not load the groups"
+            }
             message={current.message}
             // trying again cannot fix a bad filter, so the button is left out then.
-            onRetry={isBadFilter ? undefined : () => setAttempt((value) => value + 1)}
+            onRetry={
+              isBadFilter ? undefined : () => setAttempt((value) => value + 1)
+            }
           />
           {isBadFilter && (
-            <button type="button" onClick={clearFilters} className={`${buttonStyles({ variant: "outline" })} self-center`}>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={`${buttonStyles({ variant: "outline" })} self-center`}
+            >
               Clear filters
             </button>
           )}
@@ -259,10 +313,17 @@ export function GroupSearch() {
                 ? "Try fewer filters, or start the group you are looking for."
                 : "There are no open groups yet. Start the first one."
             }
-            action={{ label: "Create your own group", href: newGroupHref(search.filters) }}
+            action={{
+              label: "Create your own group",
+              href: newGroupHref(search.filters),
+            }}
           />
           {hasFilters && (
-            <button type="button" onClick={clearFilters} className={`${buttonStyles({ variant: "outline" })} self-center`}>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={`${buttonStyles({ variant: "outline" })} self-center`}
+            >
               Clear filters
             </button>
           )}
@@ -282,7 +343,10 @@ export function GroupSearch() {
       {reply && reply.data.length > 0 && (
         <>
           {/* the earlier cards fade a little while newer ones load. */}
-          <ul aria-busy={isUpdating} className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${isUpdating ? "opacity-60" : ""}`}>
+          <ul
+            aria-busy={isUpdating}
+            className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${isUpdating ? "opacity-60" : ""}`}
+          >
             {reply.data.map((group) => (
               // "key" helps react tell the cards apart.
               <li key={group.id} className="min-w-0">
@@ -291,30 +355,13 @@ export function GroupSearch() {
             ))}
           </ul>
 
-          {/* the page controls show only when there is more than one page. */}
-          {reply.meta.total_pages > 1 && (
-            <nav aria-label="Pages" className="flex items-center justify-center gap-4">
-              <button
-                type="button"
-                disabled={isUpdating || search.page <= 1}
-                onClick={() => goToPage(search.page - 1)}
-                className={buttonStyles({ variant: "outline" })}
-              >
-                Previous
-              </button>
-              <span className="text-sm text-muted">
-                Page {search.page} of {reply.meta.total_pages}
-              </span>
-              <button
-                type="button"
-                disabled={isUpdating || search.page >= reply.meta.total_pages}
-                onClick={() => goToPage(search.page + 1)}
-                className={buttonStyles({ variant: "outline" })}
-              >
-                Next
-              </button>
-            </nav>
-          )}
+          {/* the page buttons. they draw nothing when there is only one page. */}
+          <Pagination
+            page={search.page}
+            totalPages={reply.meta.total_pages}
+            onChange={goToPage}
+            label="Search result pages"
+          />
         </>
       )}
     </div>
