@@ -156,6 +156,20 @@ export function GroupEdit({ groupId }: { groupId: string }) {
     );
   }
 
+  // an archived group is kept for history only, so the leader gets no form.
+  // safety: this only hides the form. the server does not yet refuse such a save.
+  if (group.status === "archived") {
+    return (
+      <div className={COLUMN}>
+        <EmptyState
+          title="This group is archived"
+          message="An archived group is kept for history only, so it cannot be edited."
+          action={{ label: "Back to the group", href: `/groups/${group.id}` }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={COLUMN}>
       <header className="flex flex-col gap-2">

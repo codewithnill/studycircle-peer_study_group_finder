@@ -280,7 +280,8 @@ export function GroupView({ groupId }: GroupViewProps) {
               // on a phone the buttons stand under each other, and side by side from 640px.
               <div className="flex flex-col gap-3 sm:flex-row">
                 {/* safety: this only chooses what to show. the server lets only the leader save. */}
-                {isLeader && (
+                {/* an archived group is kept for history only, so it gets no edit button. */}
+                {isLeader && group.status !== "archived" && (
                   <Link href={`/groups/${group.id}/edit`} className={buttonStyles({ variant: "outline" })}>
                     Edit group
                   </Link>
