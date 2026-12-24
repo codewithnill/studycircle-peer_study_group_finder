@@ -3,18 +3,14 @@
 "use client";
 
 // useEffect runs code after a draw. useState remembers a value between draws.
-// useRef keeps a link to an element on the page.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 // borrows the list of the nearest exams.
 import { ExamCountdown } from "@/components/dashboard/exam-countdown";
-// borrows the card of one group.
-import { MyGroupCard } from "@/components/dashboard/my-group-card";
-// borrows the row of one session.
-import { SessionItem } from "@/components/dashboard/session-item";
+// borrows the two parts with filters: the groups and the sessions.
+import { GroupsSection } from "@/components/dashboard/groups-section";
+import { SessionsSection } from "@/components/dashboard/sessions-section";
 // borrows the three small boxes with numbers.
 import { StatBoxes } from "@/components/dashboard/stat-boxes";
-// borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the three shared states: nothing to show, something failed, and still loading.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -23,8 +19,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 // borrows the helper that turns any error into a short safe message.
 import { getErrorMessage } from "@/lib/api-error";
-// borrows the two api calls and the list sizes.
-import { GROUPS_PER_PAGE, listAllMyGroups, listUpcomingSessions, SESSIONS_PREVIEW } from "@/lib/dashboard";
+// borrows the two api calls.
+import { listAllMyGroups, listUpcomingSessions } from "@/lib/dashboard";
 // borrows the shapes of the two lists. "import type" loads no running code.
 import type { MyGroup, UpcomingSession } from "@/types/dashboard";
 
@@ -43,16 +39,10 @@ type SessionsResult =
  * it solves one problem: a student sees all groups and next study times in one place.
  */
 export function StudyHub() {
-  // how many group cards are on screen. "show more" adds 12, "show less" goes back to 12.
-  const [visibleGroups, setVisibleGroups] = useState(GROUPS_PER_PAGE);
-  // a link to the groups section, so "show less" can scroll back to its heading.
-  const groupsSectionRef = useRef<HTMLElement>(null);
   // grows on each reload, so the effects below run again.
   const [attempt, setAttempt] = useState(0);
   const [groupsResult, setGroupsResult] = useState<GroupsResult | null>(null);
   const [sessionsResult, setSessionsResult] = useState<SessionsResult | null>(null);
-  // true after "show all" was pressed.
-  const [showAllSessions, setShowAllSessions] = useState(false);
 
   // loads every group of the person.
   useEffect(() => {
@@ -113,12 +103,6 @@ export function StudyHub() {
   // true when the person is in no group at all.
   const hasNoGroups = groups?.groups.length === 0;
 
-  // goes back to the first 12 cards, and to the heading, so the person does not lose the place.
-  function showFewerGroups() {
-    setVisibleGroups(GROUPS_PER_PAGE);
-    groupsSectionRef.current?.scrollIntoView();
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
@@ -162,52 +146,13 @@ export function StudyHub() {
               <ErrorState title="Could not load your sessions" message={sessionsResult.message} onRetry={retry} />
             )}
 
-            {sessions && sessions.sessions.length === 0 && (
-              <EmptyState
-                title="No upcoming sessions"
-                message="A session shows here when a group leader plans one."
-              />
-            )}
-
-            {sessions && sessions.sessions.length > 0 && (
-              <ul id="session-list" className="flex flex-col gap-3">
-                {/* only the first 3, until "show all" is pressed. */}
-                {sessions.sessions
-                  .slice(0, showAllSessions ? undefined : SESSIONS_PREVIEW)
-                  .map((session) => (
-                    <li key={session.id}>
-                      <SessionItem session={session} now={sessions.loadedAt} />
-                    </li>
-                  ))}
-              </ul>
-            )}
-
-            {sessions && sessions.sessions.length > SESSIONS_PREVIEW && (
-              <button
-                type="button"
-                // tells screen readers whether the full list is open.
-                aria-expanded={showAllSessions}
-                aria-controls="session-list"
-                onClick={() => setShowAllSessions((value) => !value)}
-                className={`${buttonStyles({ variant: "outline", size: "sm" })} self-center`}
-              >
-                {showAllSessions ? "Show less" : "Show all"}
-              </button>
-            )}
-
-            {/* said only when the server holds more than one request can bring. */}
-            {sessions && showAllSessions && sessions.total > sessions.sessions.length && (
-              <p className="text-center text-sm text-muted">
-                Showing the next {sessions.sessions.length} sessions.
-              </p>
-            )}
+            {sessions && <SessionsSection sessions={sessions.sessions} now={sessions.loadedAt} />}
           </section>
 
           {/* it draws nothing when no group has a coming exam. */}
           {groups && <ExamCountdown groups={groups.groups} now={groups.loadedAt} />}
 
-          {/* "scroll-mt-28" leaves room for the sticky header when the page scrolls back here. */}
-          <section ref={groupsSectionRef} aria-labelledby="groups-title" className="flex scroll-mt-28 flex-col gap-4">
+          <section aria-labelledby="groups-title" className="flex flex-col gap-4">
             <h2 id="groups-title" className="font-display text-2xl font-bold tracking-tight">
               Your groups
             </h2>
@@ -216,42 +161,7 @@ export function StudyHub() {
               <ErrorState title="Could not load your groups" message={groupsResult.message} onRetry={retry} />
             )}
 
-            {groups && (
-              // one column on phones, two from 640px, three from 1024px.
-              <ul id="group-list" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {groups.groups.slice(0, visibleGroups).map((group) => (
-                  <li key={group.id} className="min-w-0">
-                    <MyGroupCard group={group} now={groups.loadedAt} />
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {/* the two buttons sit together. each shows only when it has something to do. */}
-            {groups && groups.groups.length > GROUPS_PER_PAGE && (
-              <div className="flex flex-wrap justify-center gap-3">
-                {visibleGroups < groups.groups.length && (
-                  <button
-                    type="button"
-                    aria-controls="group-list"
-                    onClick={() => setVisibleGroups((count) => count + GROUPS_PER_PAGE)}
-                    className={buttonStyles({ variant: "outline", size: "sm" })}
-                  >
-                    Show more
-                  </button>
-                )}
-                {visibleGroups > GROUPS_PER_PAGE && (
-                  <button
-                    type="button"
-                    aria-controls="group-list"
-                    onClick={showFewerGroups}
-                    className={buttonStyles({ variant: "outline", size: "sm" })}
-                  >
-                    Show less
-                  </button>
-                )}
-              </div>
-            )}
+            {groups && <GroupsSection groups={groups.groups} now={groups.loadedAt} />}
           </section>
         </>
       )}
