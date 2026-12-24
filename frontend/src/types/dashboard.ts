@@ -13,6 +13,8 @@ export type MyGroup = {
   status: GroupStatus;
   max_size: number;
   member_count: number;
+  // a plain date like "2026-12-30", or null when the group has no exam date.
+  exam_date: string | null;
   // the role of the logged-in person in this group.
   my_role: GroupRole;
   // the start of the next session in utc, or null when nothing is planned.

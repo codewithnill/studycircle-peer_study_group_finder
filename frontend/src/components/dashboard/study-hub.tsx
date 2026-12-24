@@ -3,11 +3,16 @@
 "use client";
 
 // useEffect runs code after a draw. useState remembers a value between draws.
-import { useEffect, useState } from "react";
+// useRef keeps a link to an element on the page.
+import { useEffect, useRef, useState } from "react";
+// borrows the list of the nearest exams.
+import { ExamCountdown } from "@/components/dashboard/exam-countdown";
 // borrows the card of one group.
 import { MyGroupCard } from "@/components/dashboard/my-group-card";
 // borrows the row of one session.
 import { SessionItem } from "@/components/dashboard/session-item";
+// borrows the three small boxes with numbers.
+import { StatBoxes } from "@/components/dashboard/stat-boxes";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the three shared states: nothing to show, something failed, and still loading.
@@ -19,13 +24,13 @@ import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 // borrows the helper that turns any error into a short safe message.
 import { getErrorMessage } from "@/lib/api-error";
 // borrows the two api calls and the list sizes.
-import { listMyGroups, listUpcomingSessions, SESSIONS_PREVIEW } from "@/lib/dashboard";
+import { GROUPS_PER_PAGE, listAllMyGroups, listUpcomingSessions, SESSIONS_PREVIEW } from "@/lib/dashboard";
 // borrows the shapes of the two lists. "import type" loads no running code.
 import type { MyGroup, UpcomingSession } from "@/types/dashboard";
 
-// the answer of the last load of the groups. "pages" says how many pages are inside it.
+// the answer of the last load of the groups.
 type GroupsResult =
-  | { status: "ready"; groups: MyGroup[]; total: number; pages: number; loadedAt: Date }
+  | { status: "ready"; groups: MyGroup[]; loadedAt: Date }
   | { status: "error"; message: string };
 
 // the answer of the last load of the sessions.
@@ -38,49 +43,38 @@ type SessionsResult =
  * it solves one problem: a student sees all groups and next study times in one place.
  */
 export function StudyHub() {
-  // how many pages of groups are wanted. "show more" adds one.
-  const [pages, setPages] = useState(1);
+  // how many group cards are on screen. "show more" adds 12, "show less" goes back to 12.
+  const [visibleGroups, setVisibleGroups] = useState(GROUPS_PER_PAGE);
+  // a link to the groups section, so "show less" can scroll back to its heading.
+  const groupsSectionRef = useRef<HTMLElement>(null);
   // grows on each reload, so the effects below run again.
   const [attempt, setAttempt] = useState(0);
   const [groupsResult, setGroupsResult] = useState<GroupsResult | null>(null);
   const [sessionsResult, setSessionsResult] = useState<SessionsResult | null>(null);
   // true after "show all" was pressed.
   const [showAllSessions, setShowAllSessions] = useState(false);
-  // the message of a failed "show more" or quiet refresh. the cards stay on screen.
-  const [groupsNotice, setGroupsNotice] = useState<string | null>(null);
 
-  // loads every wanted page of groups.
+  // loads every group of the person.
   useEffect(() => {
     // turns true when the page is left or a newer load starts, so a late reply is ignored.
     let ignore = false;
 
-    // one request for each page: [1], then [1, 2], and so on.
-    Promise.all(Array.from({ length: pages }, (_, index) => listMyGroups(index + 1)))
-      .then((replies) => {
-        if (ignore) return;
-        // a map keeps one card per id, in case a new join moved a group to the next page.
-        const byId = new Map(replies.flatMap((reply) => reply.data).map((group) => [group.id, group]));
-        setGroupsNotice(null);
-        setGroupsResult({
-          status: "ready",
-          groups: [...byId.values()],
-          total: replies[0].meta.total,
-          pages,
-          loadedAt: new Date(),
-        });
+    listAllMyGroups()
+      .then((list) => {
+        if (!ignore) setGroupsResult({ status: "ready", groups: list, loadedAt: new Date() });
       })
       .catch((error: unknown) => {
         if (ignore) return;
-        const message = getErrorMessage(error);
-        setGroupsNotice(message);
-        // cards already on screen are kept. the full error card shows only when there is nothing else.
-        setGroupsResult((old) => (old?.status === "ready" ? old : { status: "error", message }));
+        // a failed quiet refresh keeps the cards already on screen.
+        setGroupsResult((old) =>
+          old?.status === "ready" ? old : { status: "error", message: getErrorMessage(error) },
+        );
       });
 
     return () => {
       ignore = true;
     };
-  }, [pages, attempt]);
+  }, [attempt]);
 
   // loads the coming sessions.
   useEffect(() => {
@@ -111,16 +105,19 @@ export function StudyHub() {
   function retry() {
     setGroupsResult((old) => (old?.status === "error" ? null : old));
     setSessionsResult((old) => (old?.status === "error" ? null : old));
-    setGroupsNotice(null);
     setAttempt((value) => value + 1);
   }
 
   const groups = groupsResult?.status === "ready" ? groupsResult : null;
   const sessions = sessionsResult?.status === "ready" ? sessionsResult : null;
   // true when the person is in no group at all.
-  const hasNoGroups = groups?.total === 0;
-  // true while the next page of groups is on the way.
-  const isLoadingMore = groups !== null && groups.pages < pages && !groupsNotice;
+  const hasNoGroups = groups?.groups.length === 0;
+
+  // goes back to the first 12 cards, and to the heading, so the person does not lose the place.
+  function showFewerGroups() {
+    setVisibleGroups(GROUPS_PER_PAGE);
+    groupsSectionRef.current?.scrollIntoView();
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
@@ -144,10 +141,19 @@ export function StudyHub() {
 
       {groupsResult && !hasNoGroups && (
         <>
+          {groups && (
+            <StatBoxes
+              groups={groups.groups}
+              sessions={sessions?.sessions ?? null}
+              sessionTotal={sessions?.total ?? null}
+              now={sessions?.loadedAt ?? groups.loadedAt}
+            />
+          )}
+
           {/* "aria-labelledby" gives the section the name of its heading. */}
           <section aria-labelledby="sessions-title" className="flex flex-col gap-4">
             <h2 id="sessions-title" className="font-display text-2xl font-bold tracking-tight">
-              Upcoming sessions{sessions ? ` (${sessions.total})` : ""}
+              Upcoming sessions
             </h2>
 
             {!sessionsResult && <LoadingState label="Loading your sessions..." />}
@@ -197,9 +203,13 @@ export function StudyHub() {
             )}
           </section>
 
-          <section aria-labelledby="groups-title" className="flex flex-col gap-4">
+          {/* it draws nothing when no group has a coming exam. */}
+          {groups && <ExamCountdown groups={groups.groups} now={groups.loadedAt} />}
+
+          {/* "scroll-mt-28" leaves room for the sticky header when the page scrolls back here. */}
+          <section ref={groupsSectionRef} aria-labelledby="groups-title" className="flex scroll-mt-28 flex-col gap-4">
             <h2 id="groups-title" className="font-display text-2xl font-bold tracking-tight">
-              Your groups{groups ? ` (${groups.total})` : ""}
+              Your groups
             </h2>
 
             {groupsResult.status === "error" && (
@@ -208,8 +218,8 @@ export function StudyHub() {
 
             {groups && (
               // one column on phones, two from 640px, three from 1024px.
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {groups.groups.map((group) => (
+              <ul id="group-list" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {groups.groups.slice(0, visibleGroups).map((group) => (
                   <li key={group.id} className="min-w-0">
                     <MyGroupCard group={group} now={groups.loadedAt} />
                   </li>
@@ -217,28 +227,30 @@ export function StudyHub() {
               </ul>
             )}
 
-            {groups && groupsNotice && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger"
-              >
-                <p>{groupsNotice}</p>
-                <button type="button" onClick={retry} className={buttonStyles({ variant: "outline", size: "sm" })}>
-                  Try again
-                </button>
+            {/* the two buttons sit together. each shows only when it has something to do. */}
+            {groups && groups.groups.length > GROUPS_PER_PAGE && (
+              <div className="flex flex-wrap justify-center gap-3">
+                {visibleGroups < groups.groups.length && (
+                  <button
+                    type="button"
+                    aria-controls="group-list"
+                    onClick={() => setVisibleGroups((count) => count + GROUPS_PER_PAGE)}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    Show more
+                  </button>
+                )}
+                {visibleGroups > GROUPS_PER_PAGE && (
+                  <button
+                    type="button"
+                    aria-controls="group-list"
+                    onClick={showFewerGroups}
+                    className={buttonStyles({ variant: "outline", size: "sm" })}
+                  >
+                    Show less
+                  </button>
+                )}
               </div>
-            )}
-
-            {groups && groups.groups.length < groups.total && !groupsNotice && (
-              <button
-                type="button"
-                // one press at a time.
-                disabled={isLoadingMore}
-                onClick={() => setPages(groups.pages + 1)}
-                className={`${buttonStyles({ variant: "outline" })} self-center`}
-              >
-                {isLoadingMore ? "Loading..." : "Show more"}
-              </button>
             )}
           </section>
         </>

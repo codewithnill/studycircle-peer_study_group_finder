@@ -5,8 +5,11 @@ import type { MyGroup, UpcomingSession } from "@/types/dashboard";
 // borrows the shape of the "meta" block, which holds the page numbers and the total.
 import type { PageMeta } from "@/types/group";
 
-// how many groups one "show more" step loads.
+// how many group cards one "show more" step adds.
 export const GROUPS_PER_PAGE = 12;
+
+// the biggest page the server gives, used while reading every group.
+const GROUPS_REQUEST_SIZE = 50;
 
 // how many sessions show before "show all" is pressed.
 export const SESSIONS_PREVIEW = 3;
@@ -15,15 +18,28 @@ export const SESSIONS_PREVIEW = 3;
 export const SESSIONS_MAX = 50;
 
 /**
- * gives one page of the groups of the logged-in person, newest joined first.
+ * gives every group of the logged-in person, newest joined first.
+ * the counts and the exam countdown need the full list, so it is read page by page until the last one.
+ * most students have few groups, so this is one request almost every time.
  * safety: the server takes the person from the login cookie, so no user id is sent.
  */
-export async function listMyGroups(page: number) {
-  // "params" adds "?page=1&limit=12" to the address.
-  const response = await api.get<{ data: MyGroup[]; meta: PageMeta }>("/users/me/groups", {
-    params: { page, limit: GROUPS_PER_PAGE },
-  });
-  return response.data;
+export async function listAllMyGroups(): Promise<MyGroup[]> {
+  // a map keeps one entry per id, in case a new join moves a group onto the next page while reading.
+  const byId = new Map<number, MyGroup>();
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    // "params" adds "?page=1&limit=50" to the address.
+    const response = await api.get<{ data: MyGroup[]; meta: PageMeta }>("/users/me/groups", {
+      params: { page, limit: GROUPS_REQUEST_SIZE },
+    });
+    response.data.data.forEach((group) => byId.set(group.id, group));
+    totalPages = response.data.meta.total_pages;
+    page += 1;
+  } while (page <= totalPages);
+
+  return [...byId.values()];
 }
 
 /**
