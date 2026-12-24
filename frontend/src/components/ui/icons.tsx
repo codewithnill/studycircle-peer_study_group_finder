@@ -71,3 +71,15 @@ export function ChatIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a sheet with a tick, for "My requests".
+ */
+export function RequestsIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+      <path d="m9 12 2 2 4-4" />
+    </Icon>
+  );
+}

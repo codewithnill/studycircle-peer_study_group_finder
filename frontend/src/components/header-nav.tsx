@@ -17,7 +17,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { GroupsIcon, LogoutIcon, SearchIcon } from "@/components/ui/icons";
+import { GroupsIcon, LogoutIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is planned but not built yet, so that link shows the 404 page for now.
@@ -25,6 +25,7 @@ const NAV_LINKS = [
   // "Icon" is the drawing shown before the words in the phone menu.
   { href: "/groups", label: "Find groups", Icon: SearchIcon },
   { href: "/dashboard", label: "My groups", Icon: GroupsIcon },
+  { href: "/requests", label: "My requests", Icon: RequestsIcon },
 ];
 
 // the main links for a logged-out visitor, shown in the header from 768px wide.
@@ -96,8 +97,8 @@ export function HeaderNav() {
   // a name like "<script>" shows as text and never runs as code.
   return (
     <>
-      {/* the wide-screen version. "hidden md:flex" hides it on phones and shows it from 768px wide and up. */}
-      <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+      {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because three links need the room. */}
+      <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
         <ul className="flex items-center gap-1">
           {NAV_LINKS.map((link) => (
             <li key={link.href}>
@@ -133,8 +134,8 @@ export function HeaderNav() {
         <LogoutButton className="ml-1" />
       </nav>
 
-      {/* the phone version. "md:hidden" shows it only on screens narrower than 768px. */}
-      <div className="md:hidden">
+      {/* the menu version. "lg:hidden" shows it only on screens narrower than 1024px. */}
+      <div className="lg:hidden">
         {/* the ☰ button. it shows ✕ while the menu is open. */}
         <button
           type="button"

@@ -12,6 +12,9 @@ import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the top card and the members card of this page.
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
+// borrows the join button and the message card, for a person who is not a member.
+import { JoinAction } from "@/components/join-requests/join-action";
+import { JoinCard } from "@/components/join-requests/join-card";
 // borrows the shared button look and the chat picture.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ChatIcon } from "@/components/ui/icons";
@@ -19,6 +22,9 @@ import { ChatIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+// borrows the join request logic, and the hook that notices a return to this tab.
+import { useJoinRequest } from "@/hooks/use-join-request";
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 // borrows the one shared api client, and the error helpers.
 import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
@@ -77,7 +83,10 @@ export function GroupView({ groupId }: GroupViewProps) {
           setState({ status: "not-found" });
           return;
         }
-        setState({ status: "error", message: getErrorMessage(error) });
+        // a failed quiet reload keeps the page already on screen.
+        setState((current) =>
+          current.status === "ready" ? current : { status: "error", message: getErrorMessage(error) },
+        );
       });
 
     return () => {
@@ -104,6 +113,23 @@ export function GroupView({ groupId }: GroupViewProps) {
     // no spinner here, so the explanation stays on screen.
     setAttempt((value) => value + 1);
   }
+
+  // loads the group again without the spinner.
+  function refreshGroup() {
+    setAttempt((value) => value + 1);
+  }
+
+  // true only for a loaded group where the person is not inside.
+  const isOutsider = state.status === "ready" && state.group.my_role === null;
+  // hooks must run on every draw, so this stays above the early returns below.
+  const join = useJoinRequest(state.status === "ready" && isOutsider ? state.group.id : null, refreshGroup);
+
+  // coming back to the tab checks for an approval. after one, the member view shows by itself.
+  useRefreshOnReturn(() => {
+    if (!isOutsider) return;
+    join.refresh();
+    refreshGroup();
+  });
 
   if (state.status === "loading") {
     return (
@@ -152,15 +178,19 @@ export function GroupView({ groupId }: GroupViewProps) {
         <GroupHeaderCard
           group={group}
           action={
-            // only members get the button.
-            isMember && (
+            // members get the chat button. everyone else gets the join controls.
+            isMember ? (
               <button type="button" onClick={() => setChatOpen(!isChatOpen)} aria-expanded={isChatOpen} className={buttonStyles()}>
                 <ChatIcon />
                 Open chat
               </button>
+            ) : (
+              <JoinAction group={group} join={join} />
             )
           }
         />
+
+        {!isMember && <JoinCard group={group} join={join} />}
 
         {/* the place for the leader actions (edit, join requests, members). they are built later,
             so nothing is drawn here yet. */}
