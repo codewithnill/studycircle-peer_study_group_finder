@@ -2,7 +2,7 @@
 import { api } from "@/lib/api";
 // borrows the shape of the "meta" block of a list, and the shape of one request. "import type" loads no running code.
 import type { PageMeta } from "@/types/group";
-import type { MyJoinRequest } from "@/types/join-request";
+import type { LeaderJoinRequest, MyJoinRequest } from "@/types/join-request";
 
 // the longest message the server accepts. it must stay the same as the backend limit.
 export const JOIN_MESSAGE_MAX_LENGTH = 500;
@@ -62,4 +62,37 @@ export async function sendJoinRequest(groupId: number, message: string): Promise
 export async function cancelJoinRequest(requestId: number): Promise<MyJoinRequest> {
   const response = await api.post<{ data: MyJoinRequest }>(`/join-requests/${requestId}/cancel`);
   return response.data.data;
+}
+
+// the shortest and longest reason for a rejection. they must stay the same as the backend limits.
+export const REJECT_REASON_MIN_LENGTH = 3;
+export const REJECT_REASON_MAX_LENGTH = 500;
+
+// how many pending requests the leader gets with each "show more".
+export const PENDING_PER_PAGE = 10;
+
+/**
+ * gives one page of the waiting requests of a group, oldest first.
+ * safety: the server answers only the leader of the group.
+ */
+export async function listPendingRequests(groupId: number, page: number) {
+  const response = await api.get<{ data: LeaderJoinRequest[]; meta: PageMeta }>(`/groups/${groupId}/join-requests`, {
+    params: { page, limit: PENDING_PER_PAGE },
+  });
+  return response.data;
+}
+
+/**
+ * accepts a request. the server adds the student to the group in the same step.
+ */
+export async function approveJoinRequest(requestId: number): Promise<void> {
+  await api.post(`/join-requests/${requestId}/approve`);
+}
+
+/**
+ * turns a request down. the student can read the reason.
+ */
+export async function rejectJoinRequest(requestId: number, reason: string): Promise<void> {
+  // "trim" removes spaces at the start and end.
+  await api.post(`/join-requests/${requestId}/reject`, { reason: reason.trim() });
 }

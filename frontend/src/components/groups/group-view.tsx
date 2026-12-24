@@ -3,8 +3,8 @@
 "use client";
 
 // useEffect runs code after a draw. useState remembers a value between draws.
-import { useEffect, useState } from "react";
-// useRouter changes the address from code. useSearchParams reads the "?chat=open" part of it.
+import { type KeyboardEvent, useEffect, useState } from "react";
+// useRouter changes the address from code. useSearchParams reads the "?chat=open" and "?tab=requests" parts of it.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the chat side panel, and the type that says why the chat closed.
 import { ChatDrawer } from "@/components/groups/chat-drawer";
@@ -12,6 +12,8 @@ import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the top card and the members card of this page.
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
+// borrows the panel where the leader answers join requests.
+import { GroupRequests } from "@/components/join-requests/group-requests";
 // borrows the join button and the message card, for a person who is not a member.
 import { JoinAction } from "@/components/join-requests/join-action";
 import { JoinCard } from "@/components/join-requests/join-card";
@@ -22,6 +24,8 @@ import { ChatIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+// borrows the list logic of the leader.
+import { useGroupRequests } from "@/hooks/use-group-requests";
 // borrows the join request logic, and the hook that notices a return to this tab.
 import { useJoinRequest } from "@/hooks/use-join-request";
 import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
@@ -44,6 +48,14 @@ const GROUP_ID_PATTERN = /^[1-9][0-9]*$/;
 // the page column, shared by every state, so nothing jumps sideways.
 const COLUMN = "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6";
 
+// the tabs of this page. only the leader has the second one.
+type Tab = "overview" | "requests";
+
+// the look of one tab button, and the extra look of the open and closed ones.
+const TAB_BASE = "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 font-display text-sm font-semibold";
+const TAB_ON = "border-accent";
+const TAB_OFF = "border-transparent text-muted hover:text-foreground";
+
 // the props: the id text taken from the address.
 type GroupViewProps = {
   groupId: string;
@@ -62,8 +74,12 @@ export function GroupView({ groupId }: GroupViewProps) {
   // why the chat was closed for this person, or null while everything is fine.
   const [lostReason, setLostReason] = useState<ChatLostReason | null>(null);
   const router = useRouter();
+  // the part of the address after "?".
+  const searchParams = useSearchParams();
   // "chat is open" is kept in the address, so a reload keeps the chat open.
-  const wantsChat = useSearchParams().get("chat") === "open";
+  const wantsChat = searchParams.get("chat") === "open";
+  // the open tab is kept in the address too.
+  const wantsRequests = searchParams.get("tab") === "requests";
 
   // asks the api for the group.
   useEffect(() => {
@@ -124,11 +140,24 @@ export function GroupView({ groupId }: GroupViewProps) {
   // hooks must run on every draw, so this stays above the early returns below.
   const join = useJoinRequest(state.status === "ready" && isOutsider ? state.group.id : null, refreshGroup);
 
-  // coming back to the tab checks for an approval. after one, the member view shows by itself.
+  // true only for a loaded group led by this person.
+  const isLeader = state.status === "ready" && state.group.my_role === "leader";
+  // the waiting requests. for everyone else the id is null, so nothing is asked.
+  const requests = useGroupRequests(state.status === "ready" && isLeader ? state.group.id : null, refreshGroup);
+
+  // coming back to the browser tab checks for news.
   useRefreshOnReturn(() => {
-    if (!isOutsider) return;
-    join.refresh();
-    refreshGroup();
+    // the leader may have new requests.
+    if (isLeader) {
+      requests.refresh();
+      refreshGroup();
+      return;
+    }
+    // an outsider may have been approved. then the member view shows by itself.
+    if (isOutsider) {
+      join.refresh();
+      refreshGroup();
+    }
   });
 
   if (state.status === "loading") {
@@ -166,9 +195,37 @@ export function GroupView({ groupId }: GroupViewProps) {
   // safety: a non-member never sees the chat, even with "?chat=open" typed in the address.
   const isChatOpen = wantsChat && isMember;
 
+  // safety: "?tab=requests" typed by another person still shows the overview.
+  const activeTab: Tab = isLeader && wantsRequests ? "requests" : "overview";
+
   // changes the address without adding a new step to the Back button, and without scrolling up.
+  // the tab and the chat are written together, so changing one does not lose the other.
+  function setAddress(tab: Tab, chatOpen: boolean) {
+    const params = new URLSearchParams();
+    if (tab === "requests") params.set("tab", "requests");
+    if (chatOpen) params.set("chat", "open");
+    const query = params.toString();
+    router.replace(query ? `/groups/${group.id}?${query}` : `/groups/${group.id}`, { scroll: false });
+  }
+
+  // opens or closes the chat and keeps the tab.
   function setChatOpen(open: boolean) {
-    router.replace(open ? `/groups/${group.id}?chat=open` : `/groups/${group.id}`, { scroll: false });
+    setAddress(activeTab, open);
+  }
+
+  // shows one tab. opening the requests also checks for new ones.
+  function openTab(tab: Tab) {
+    if (tab === "requests") requests.refresh();
+    setAddress(tab, isChatOpen);
+  }
+
+  // the left and right arrow keys move between the two tabs, as keyboard users expect.
+  function handleTabKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (!isLeader || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    const next: Tab = activeTab === "overview" ? "requests" : "overview";
+    openTab(next);
+    // moves the keyboard focus to the newly opened tab.
+    document.getElementById(`tab-${next}`)?.focus();
   }
 
   return (
@@ -192,9 +249,6 @@ export function GroupView({ groupId }: GroupViewProps) {
 
         {!isMember && <JoinCard group={group} join={join} />}
 
-        {/* the place for the leader actions (edit, join requests, members). they are built later,
-            so nothing is drawn here yet. */}
-
         {/* shown after this person lost access while the page was open. */}
         {lostReason && !isMember && (
           <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/5 px-4 py-4 text-sm">
@@ -207,40 +261,72 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
-        {/* the tab bar. later tabs (sessions, posts, files) are added beside "Overview". */}
-        <div role="tablist" aria-label="Group sections" className="flex gap-1 border-b border-line">
+        {/* the tab bar. later tabs (sessions, posts, files) are added beside these. */}
+        <div role="tablist" aria-label="Group sections" onKeyDown={handleTabKeys} className="flex gap-1 border-b border-line">
           <button
             type="button"
             role="tab"
             id="tab-overview"
-            aria-selected="true"
+            aria-selected={activeTab === "overview"}
             aria-controls="panel-overview"
-            className="-mb-px border-b-2 border-accent px-4 py-2.5 font-display text-sm font-semibold"
+            // only the open tab is reached with the "tab" key. the arrows reach the other one.
+            tabIndex={activeTab === "overview" ? 0 : -1}
+            onClick={() => openTab("overview")}
+            className={`${TAB_BASE} ${activeTab === "overview" ? TAB_ON : TAB_OFF}`}
           >
             Overview
           </button>
+          {isLeader && (
+            <button
+              type="button"
+              role="tab"
+              id="tab-requests"
+              aria-selected={activeTab === "requests"}
+              aria-controls="panel-requests"
+              tabIndex={activeTab === "requests" ? 0 : -1}
+              onClick={() => openTab("requests")}
+              className={`${TAB_BASE} ${activeTab === "requests" ? TAB_ON : TAB_OFF}`}
+            >
+              Requests
+              {/* the count of waiting requests. it is hidden when there are none. */}
+              {requests.total !== null && requests.total > 0 && (
+                <span className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent">
+                  {requests.total}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* the content of the "Overview" tab. one column on a phone, and a wide and a narrow column from 768px. */}
-        <div
-          role="tabpanel"
-          id="panel-overview"
-          aria-labelledby="tab-overview"
-          className="grid items-start gap-5 md:grid-cols-3"
-        >
-          <section
-            aria-labelledby="about-title"
-            className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-6 md:col-span-2"
+        {activeTab === "overview" && (
+          <div
+            role="tabpanel"
+            id="panel-overview"
+            aria-labelledby="tab-overview"
+            className="grid items-start gap-5 md:grid-cols-3"
           >
-            <h2 id="about-title" className="font-display text-lg font-semibold">
-              About this group
-            </h2>
-            {/* whitespace-pre-line keeps the line breaks that the leader typed. */}
-            <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{group.description}</p>
-          </section>
+            <section
+              aria-labelledby="about-title"
+              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-6 md:col-span-2"
+            >
+              <h2 id="about-title" className="font-display text-lg font-semibold">
+                About this group
+              </h2>
+              {/* whitespace-pre-line keeps the line breaks that the leader typed. */}
+              <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{group.description}</p>
+            </section>
 
-          <GroupMembersCard groupId={group.id} isMember={group.my_role !== null} onReloadGroup={reload} />
-        </div>
+            <GroupMembersCard groupId={group.id} isMember={group.my_role !== null} onReloadGroup={reload} />
+          </div>
+        )}
+
+        {/* the content of the "Requests" tab, for the leader only. */}
+        {activeTab === "requests" && (
+          <div role="tabpanel" id="panel-requests" aria-labelledby="tab-requests">
+            <GroupRequests group={group} controls={requests} onGroupChanged={refreshGroup} />
+          </div>
+        )}
       </div>
 
       {/* the panel is drawn only while open, so the live connection opens and closes with it. */}
