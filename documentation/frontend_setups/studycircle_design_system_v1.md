@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -192,7 +192,7 @@ Icons are small SVG drawings written in the code, with no icon package. Each one
 </svg>
 ```
 
-The shared icons live in `src/components/ui/icons.tsx` (search, groups, requests, log out, chat, and the three dots). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
+The shared icons live in `src/components/ui/icons.tsx` (search, groups, requests, log out, chat, the three dots, and the plus). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
 
 A large decorative icon sits in a soft violet square: `flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent`. No emoji as icons, because emoji look different on every device.
 
@@ -258,7 +258,7 @@ Every page that loads data uses the three shared states from `src/components/ui/
 | State | Component | Rule |
 |---|---|---|
 | Loading | `<LoadingState />` | A spinning ring and "Loading..." |
-| Empty | `<EmptyState title message action />` | Always say what to do next. The button is a link (`href`) or an action (`onClick`). |
+| Empty | `<EmptyState title message action secondaryAction />` | Always say what to do next. The button is a link (`href`) or an action (`onClick`). `secondaryAction` adds a second, `outline` link beside it, for two ways forward. |
 | Error | `<ErrorState message onRetry />` | The message comes from `getErrorMessage(error)`. "Try again" shows only when `onRetry` is given. |
 
 All three use the same card shape, so a page can switch between them without jumping.
@@ -477,7 +477,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Result line | "All open groups" with no search or filter, otherwise the number, like "2 groups found". "Sort by" is on the right. |
 | Cards | One column on phones, two from 640px, three from 1024px. The whole card is one link. |
 | Group card | Chips, title, one line of topic, location, up to 3 lines of description (`line-clamp-3`), then the exam and seats boxes at the bottom. A full group says "Full" in red. |
-| Pages | "Previous", "Page 2 of 5", "Next". Shown only when there is more than one page. |
+| Pages | The shared pagination (Part 20). Shown only when there is more than one page. |
 | Placeholders | Place names in examples are American, for example "Boston" |
 
 ---
@@ -511,6 +511,37 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 
 ---
 
+## Part 19. The Study Hub (`/dashboard`)
+
+One column, in this order: the page title, the stat boxes, "Upcoming sessions", "Exam countdown", and "Your groups".
+
+| Part | Rule |
+|---|---|
+| Stat boxes | Three in a row from 640px, one below another on phones. `rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-5 shadow-glow`. No hover effect, because they are not links. |
+| Stat icon square | `h-14 w-14 rounded-xl bg-linear-to-br from-primary-strong to-electric text-white`, with an `h-7 w-7` icon |
+| Sessions | The next 3, then "Show all" and "Show less" |
+| Exam countdown | The 3 nearest exam dates, each a link to its group. Hidden when no group has a coming exam. |
+| Groups | 12 cards a page: one column on phones, two from 640px, three from 1024px. A closed group is labelled "Closed". |
+| Filter buttons | A row of small buttons, one choice on. `rounded-lg border px-3.5 py-1.5 text-xs font-semibold`. On: `border-accent/40 bg-accent/10 text-accent`, with `aria-pressed`. |
+| Clear filters | A `ghost` `sm` button with a small cross inside a circle. Shown only when a filter button is on. The search box has its own cross. |
+| Nothing matches | The empty state "No matching ...", with "Clear filters" only when a filter button is on |
+
+---
+
+## Part 20. Pagination
+
+**Every list with pages uses `components/ui/pagination.tsx`.** Never a hand-made "Previous" and "Next".
+
+| Part | Rule |
+|---|---|
+| Row | "Previous", page numbers, "Next", centered. It wraps on narrow screens. Nothing shows for one page. |
+| Numbers | Up to 7 pages all show. Above that: the first, the last, the pages near the current one, and "…" |
+| Current page | Cyan, the same as a filter button that is on, with `aria-current="page"` |
+| "…" | A button. It opens a "Jump to page" box above the row, with the hidden page range and 5 columns of numbers. A long list scrolls inside the box. |
+| Closing the box | Picking a page, pressing Escape, or clicking outside |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -522,3 +553,4 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | v1 (edit) | 24 December 2026 | The create group form: the form card (Part 4), `TextAreaField`, the new date field settings, the custom checkbox, and the form button (Part 12). |
 | v1 (edit) | 24 December 2026 | Part 17 (join requests): the full group button, confirm in place, status chips, the tab count, the request card, and the notice boxes. The requests icon. |
 | v1 (edit) | 24 December 2026 | Part 18 (member actions and the edit page): the shared confirm box, the three dots icon, and the "Edit group" button on the group card. |
+| v1 (edit) | 25 December 2026 | Part 19 (the study hub: stat boxes, filter buttons, clear filters), Part 20 (the shared pagination, also used on the search page and the join requests page), the `secondaryAction` of the empty state, and the plus icon. |
