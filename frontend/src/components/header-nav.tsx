@@ -20,11 +20,11 @@ import { LogoutButton } from "@/components/logout-button";
 import { GroupsIcon, LogoutIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
-// "/dashboard" is planned but not built yet, so that link shows the 404 page for now.
+// "/dashboard" is the "study hub" page.
 const NAV_LINKS = [
   // "Icon" is the drawing shown before the words in the phone menu.
   { href: "/groups", label: "Find groups", Icon: SearchIcon },
-  { href: "/dashboard", label: "My groups", Icon: GroupsIcon },
+  { href: "/dashboard", label: "Study hub", Icon: GroupsIcon },
   { href: "/requests", label: "Join requests", Icon: RequestsIcon },
 ];
 

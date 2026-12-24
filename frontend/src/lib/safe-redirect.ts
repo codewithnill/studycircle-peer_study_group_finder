@@ -3,8 +3,8 @@
 
 // the address a person goes to after a login or a sign up when there is no safe "come back to" page,
 // and when a logged-in person opens /login or /register.
-// /dashboard does not exist yet, so this is the home page for now. change it here when the dashboard is built.
-export const AFTER_AUTH_PATH = "/";
+// /dashboard is the "study hub": the groups and coming sessions of the person.
+export const AFTER_AUTH_PATH = "/dashboard";
 
 // the name of the "come back to" value in the address, for example /login?next=%2Fgroups.
 export const NEXT_PARAM = "next";
