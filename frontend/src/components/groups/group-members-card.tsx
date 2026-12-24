@@ -2,8 +2,13 @@
 // because it asks the api for the members with the login cookie of the browser.
 "use client";
 
-// useEffect runs code after a draw. useState remembers a value between draws.
-import { useEffect, useState } from "react";
+// useEffect runs code after a draw. useRef points at a part of the page. useState remembers a value between draws.
+import { useEffect, useRef, useState } from "react";
+// borrows one row of the list, and the names of the leader's two actions.
+import { type MemberAction, MemberRow } from "@/components/groups/member-row";
+// borrows the shared button look and the "are you sure?" box.
+import { buttonStyles } from "@/components/ui/button-styles";
+import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the shared states, so loading, empty, and errors look the same as everywhere else.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -12,8 +17,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { api } from "@/lib/api";
 // borrows the helpers that read the message and the status code of a failed request.
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
-// borrows the helper that makes the letters of a name circle.
-import { getInitials } from "@/lib/initials";
+// borrows the three member actions and their error words.
+import { getMemberActionError, handOverLeadership, leaveGroup, removeMember } from "@/lib/members";
 // borrows the shape of one member. "import type" loads no running code.
 import type { GroupMember } from "@/types/group";
 
@@ -24,25 +29,62 @@ type MembersState =
   | { status: "lost-access" }
   | { status: "error"; message: string };
 
-// the props: which group, and a way to load the whole page again.
-type MembersListProps = {
+// the message line of the card: good news or a problem.
+type Notice = { tone: "info" | "error"; text: string } | null;
+
+// the question that is open right now. only one can be open.
+type Asking = { type: MemberAction; userId: number } | { type: "leave" } | null;
+
+// the props the page gives to the card.
+type MembersActionsProps = {
   groupId: number;
+  // true when the viewer leads the group.
+  isLeader: boolean;
+  // a number that grows on each quiet reload of the group. the list then reloads too.
+  refreshKey: number;
+  // loads the whole page again, with the spinner.
   onReloadGroup: () => void;
+  // loads the group again quietly.
+  onRefreshGroup: () => void;
+  onRemoved: () => void;
+  onHandedOver: (newLeader: GroupMember) => void;
+  onLeft: () => void;
+};
+
+// the list also needs a way to write into the message line of the card.
+type MembersListProps = MembersActionsProps & {
+  onNotice: (notice: Notice) => void;
 };
 
 /**
- * loads and shows the members of one group. it is used only for a member,
- * so a non-member never even sends this request.
+ * loads and shows the members of one group, and runs the member actions.
+ * it is used only for a member, so a non-member never even sends this request.
  */
-function MembersList({ groupId, onReloadGroup }: MembersListProps) {
+function MembersList({
+  groupId,
+  isLeader,
+  refreshKey,
+  onReloadGroup,
+  onRefreshGroup,
+  onRemoved,
+  onHandedOver,
+  onLeft,
+  onNotice,
+}: MembersListProps) {
   // the current situation of the list. it starts as loading.
   const [state, setState] = useState<MembersState>({ status: "loading" });
-  // a number that grows on "Try again". a change makes the effect below run again.
+  // a number that grows on "try again". a change makes the effect below run again.
   const [attempt, setAttempt] = useState(0);
+  // the row whose two action buttons are showing.
+  const [openId, setOpenId] = useState<number | null>(null);
+  // the open question.
+  const [asking, setAsking] = useState<Asking>(null);
+  // true while an action is on its way to the server.
+  const [isBusy, setIsBusy] = useState(false);
 
-  // asks the api after the first draw, and again when the group or the attempt changes.
+  // asks the api after the first draw, and again when a number in the list below changes.
   useEffect(() => {
-    // turns true when the card leaves the screen, so a late reply is ignored.
+    // turns true when a newer run starts, so a late reply is ignored.
     let ignore = false;
 
     api
@@ -57,14 +99,96 @@ function MembersList({ groupId, onReloadGroup }: MembersListProps) {
           setState({ status: "lost-access" });
           return;
         }
-        setState({ status: "error", message: getErrorMessage(error) });
+        // a failed quiet reload keeps the list already on screen.
+        setState((current) =>
+          current.status === "ready" ? current : { status: "error", message: getErrorMessage(error) },
+        );
       });
 
-    // react runs this before the next run of the effect, and when the card is removed.
+    // react runs this before the next run of the effect, and when the list is removed.
     return () => {
       ignore = true;
     };
-  }, [groupId, attempt]);
+  }, [groupId, attempt, refreshKey]);
+
+  // closes every open row and question.
+  function closeAll() {
+    setOpenId(null);
+    setAsking(null);
+  }
+
+  // handles a refused or failed action.
+  function showFailure(error: unknown) {
+    onNotice({ tone: "error", text: getMemberActionError(error) });
+    setIsBusy(false);
+    closeAll();
+    // these codes mean the screen is old: the role, the person, or the group has changed.
+    const status = getErrorStatus(error);
+    if (status === 403 || status === 404 || status === 409) {
+      setAttempt((value) => value + 1);
+      onRefreshGroup();
+    }
+  }
+
+  // removes a member, or hands over leadership, after the person said yes.
+  async function runAction(action: MemberAction, member: GroupMember) {
+    setIsBusy(true);
+    onNotice(null);
+    try {
+      if (action === "remove") {
+        await removeMember(groupId, member.user_id);
+        // takes the row away at once, without waiting for the reload.
+        setState((current) =>
+          current.status === "ready"
+            ? { status: "ready", members: current.members.filter((item) => item.user_id !== member.user_id) }
+            : current,
+        );
+        onNotice({ tone: "info", text: `${member.name} was removed from the group.` });
+        onRemoved();
+      } else {
+        await handOverLeadership(groupId, member.user_id);
+        // swaps the two roles at once. the reload then puts the new leader first.
+        setState((current) =>
+          current.status === "ready"
+            ? {
+                status: "ready",
+                members: current.members.map((item) => ({
+                  ...item,
+                  role: item.user_id === member.user_id ? "leader" : "member",
+                })),
+              }
+            : current,
+        );
+        onNotice({ tone: "info", text: `${member.name} is now the leader.` });
+        onHandedOver(member);
+      }
+      setIsBusy(false);
+      closeAll();
+    } catch (error) {
+      showFailure(error);
+    }
+  }
+
+  // leaves the group after the person said yes.
+  async function runLeave() {
+    setIsBusy(true);
+    onNotice(null);
+    try {
+      await leaveGroup(groupId);
+      // the buttons stay off, because the page is about to change.
+      onLeft();
+    } catch (error) {
+      showFailure(error);
+    }
+  }
+
+  // opens the leave question, and reloads the list so the named next leader is up to date.
+  function askToLeave() {
+    onNotice(null);
+    setOpenId(null);
+    setAsking({ type: "leave" });
+    setAttempt((value) => value + 1);
+  }
 
   if (state.status === "loading") {
     return <LoadingState label="Loading members..." />;
@@ -99,58 +223,105 @@ function MembersList({ groupId, onReloadGroup }: MembersListProps) {
     return <EmptyState title="No members to show" message="Please check again later." />;
   }
 
-  return (
-    <ul className="flex flex-col divide-y divide-line">
-      {state.members.map((member) => {
-        // joins the department and the year, and leaves out whichever is missing.
-        const details = [member.department, member.academic_year ? `Year ${member.academic_year}` : null]
-          .filter(Boolean)
-          .join(" · ");
+  // the server sends the leader first, then the oldest member. so the first normal member is next in line.
+  const nextLeader = state.members.find((member) => member.role === "member");
 
-        return (
+  // the words of the leave question change with the viewer's role.
+  let leaveDetail = "You lose access to the chat at once. To come back, you must ask to join again.";
+  if (isLeader) {
+    leaveDetail = nextLeader
+      ? `${nextLeader.name} will become the leader, as the longest-standing member. To choose someone else, cancel and use "Make leader" first.`
+      : "No other member can take over, so the group will be archived. Waiting join requests will be rejected.";
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col divide-y divide-line">
+        {state.members.map((member) => (
           // "key" tells react which row is which.
-          <li key={member.user_id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-            {/* the letter avatar. Array.from keeps a letter made of two code units in one piece.
-                it is only decoration, because the full name is written next to it. */}
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display font-bold text-white"
-            >
-            {getInitials(member.name)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold wrap-break-word">{member.name}</p>
-              {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
-            </div>
-            {member.role === "leader" && (
-              <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
-                Leader
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+          <MemberRow
+            key={member.user_id}
+            member={member}
+            // safety: this only chooses what to show. the server lets only the leader act.
+            canManage={isLeader && member.role === "member"}
+            isOpen={openId === member.user_id}
+            asking={asking && asking.type !== "leave" && asking.userId === member.user_id ? asking.type : null}
+            isBusy={isBusy}
+            onToggle={() => {
+              // a second press closes the row again. any other open question closes.
+              onNotice(null);
+              setAsking(null);
+              setOpenId(openId === member.user_id ? null : member.user_id);
+            }}
+            onAsk={(action) => setAsking({ type: action, userId: member.user_id })}
+            onCancel={closeAll}
+            onConfirm={(action) => runAction(action, member)}
+          />
+        ))}
+      </ul>
+
+      {/* leaving sits at the bottom, away from the everyday buttons. */}
+      <div className="border-t border-line pt-4">
+        {asking?.type === "leave" ? (
+          <ConfirmBox
+            question="Leave this group?"
+            detail={leaveDetail}
+            cancelLabel="Stay"
+            confirmLabel="Yes, leave"
+            busyLabel="Leaving..."
+            isBusy={isBusy}
+            onCancel={closeAll}
+            onConfirm={runLeave}
+          />
+        ) : (
+          <button type="button" onClick={askToLeave} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
+            Leave group
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
-// the props of the card: the list props, plus whether the viewer is a member.
-type GroupMembersCardProps = MembersListProps & {
+// the props of the card: the action props, plus whether the viewer is a member.
+type GroupMembersCardProps = MembersActionsProps & {
   isMember: boolean;
 };
 
 /**
  * the members card. a member sees the list. a non-member sees one short note.
  */
-export function GroupMembersCard({ isMember, groupId, onReloadGroup }: GroupMembersCardProps) {
+export function GroupMembersCard({ isMember, ...listProps }: GroupMembersCardProps) {
+  // the message line lives here, so it stays even when the list changes.
+  const [notice, setNotice] = useState<Notice>(null);
+  // points at the message line.
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // scrolls a new message into view, because the pressed button can be far below it on a phone.
+  useEffect(() => {
+    noticeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [notice]);
+
   return (
-    <section aria-labelledby="members-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
+    <section aria-labelledby="members-title" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
       <h2 id="members-title" className="font-display text-lg font-semibold">
         Members
       </h2>
+      {notice && (
+        // "alert" and "status" make a screen reader read the message out.
+        <p
+          ref={noticeRef}
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`rounded-xl border px-4 py-3 text-sm wrap-break-word ${
+            notice.tone === "error" ? "border-danger/40 bg-danger/10" : "border-accent/40 bg-accent/10"
+          }`}
+        >
+          {notice.text}
+        </p>
+      )}
       {/* safety: this only chooses what to show. the server refuses a non-member by itself. */}
       {isMember ? (
-        <MembersList groupId={groupId} onReloadGroup={onReloadGroup} />
+        <MembersList {...listProps} onNotice={setNotice} />
       ) : (
         <p className="text-sm text-muted">Only members can see this list.</p>
       )}

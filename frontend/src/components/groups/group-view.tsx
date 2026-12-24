@@ -33,7 +33,7 @@ import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the shape of a group. "import type" loads no running code.
-import type { GroupDetails } from "@/types/group";
+import type { GroupDetails, GroupMember } from "@/types/group";
 
 // the four situations of the page.
 type GroupState =
@@ -135,6 +135,41 @@ export function GroupView({ groupId }: GroupViewProps) {
     setAttempt((value) => value + 1);
   }
 
+  // updates the counts at once after the leader removed a member, then checks with the server.
+  function handleMemberRemoved() {
+    setState((current) =>
+      current.status === "ready"
+        ? {
+            status: "ready",
+            group: {
+              ...current.group,
+              member_count: current.group.member_count - 1,
+              seats_left: current.group.seats_left + 1,
+            },
+          }
+        : current,
+    );
+    refreshGroup();
+  }
+
+  // after a handover the viewer is a normal member, so the leader tabs and buttons go away at once.
+  function handleHandedOver(newLeader: GroupMember) {
+    setState((current) =>
+      current.status === "ready"
+        ? {
+            status: "ready",
+            group: { ...current.group, my_role: "member", leader: { id: newLeader.user_id, name: newLeader.name } },
+          }
+        : current,
+    );
+    refreshGroup();
+  }
+
+  // a person who left goes to the search page. "replace" keeps the back button from returning to this group.
+  function handleLeft() {
+    router.replace("/groups");
+  }
+
   // true only for a loaded group where the person is not inside.
   const isOutsider = state.status === "ready" && state.group.my_role === null;
   // hooks must run on every draw, so this stays above the early returns below.
@@ -157,7 +192,10 @@ export function GroupView({ groupId }: GroupViewProps) {
     if (isOutsider) {
       join.refresh();
       refreshGroup();
+      return;
     }
+    // a member may have become the leader, or may have been removed.
+    if (state.status === "ready") refreshGroup();
   });
 
   if (state.status === "loading") {
@@ -317,7 +355,17 @@ export function GroupView({ groupId }: GroupViewProps) {
               <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{group.description}</p>
             </section>
 
-            <GroupMembersCard groupId={group.id} isMember={group.my_role !== null} onReloadGroup={reload} />
+            <GroupMembersCard
+              groupId={group.id}
+              isMember={group.my_role !== null}
+              isLeader={isLeader}
+              refreshKey={attempt}
+              onReloadGroup={reload}
+              onRefreshGroup={refreshGroup}
+              onRemoved={handleMemberRemoved}
+              onHandedOver={handleHandedOver}
+              onLeft={handleLeft}
+            />
           </div>
         )}
 

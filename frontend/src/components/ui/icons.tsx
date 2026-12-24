@@ -83,3 +83,16 @@ export function RequestsIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * three dots in a row, for the actions of one member.
+ */
+export function DotsIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 12h.01" strokeWidth={3} />
+      <path d="M12 12h.01" strokeWidth={3} />
+      <path d="M19 12h.01" strokeWidth={3} />
+    </Icon>
+  );
+}

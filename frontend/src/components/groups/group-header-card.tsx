@@ -108,7 +108,8 @@ export function GroupHeaderCard({ group, action }: GroupHeaderCardProps) {
             {/* safety: only members get the circles. */}
             {group.my_role !== null && (
               <dd>
-                <MemberAvatars key={group.member_count} groupId={group.id} />
+                {/* a new "key" loads the circles again after a change of the count or of the leader. */}
+                <MemberAvatars key={`${group.member_count}-${group.leader.id}`} groupId={group.id} />
               </dd>
             )}
           </div>
