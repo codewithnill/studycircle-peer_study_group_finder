@@ -4,6 +4,8 @@
 
 // useEffect runs code after a draw. useState remembers a value between draws.
 import { type KeyboardEvent, useEffect, useState } from "react";
+// Link moves between pages without loading the whole app again.
+import Link from "next/link";
 // useRouter changes the address from code. useSearchParams reads the "?chat=open" and "?tab=requests" parts of it.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the chat side panel, and the type that says why the chat closed.
@@ -275,10 +277,19 @@ export function GroupView({ groupId }: GroupViewProps) {
           action={
             // members get the chat button. everyone else gets the join controls.
             isMember ? (
-              <button type="button" onClick={() => setChatOpen(!isChatOpen)} aria-expanded={isChatOpen} className={buttonStyles()}>
-                <ChatIcon />
-                Open chat
-              </button>
+              // on a phone the buttons stand under each other, and side by side from 640px.
+              <div className="flex flex-col gap-3 sm:flex-row">
+                {/* safety: this only chooses what to show. the server lets only the leader save. */}
+                {isLeader && (
+                  <Link href={`/groups/${group.id}/edit`} className={buttonStyles({ variant: "outline" })}>
+                    Edit group
+                  </Link>
+                )}
+                <button type="button" onClick={() => setChatOpen(!isChatOpen)} aria-expanded={isChatOpen} className={buttonStyles()}>
+                  <ChatIcon />
+                  Open chat
+                </button>
+              </div>
             ) : (
               <JoinAction group={group} join={join} />
             )

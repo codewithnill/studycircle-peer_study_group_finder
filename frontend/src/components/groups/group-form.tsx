@@ -3,7 +3,9 @@
 "use client";
 
 // useState remembers a value between draws. FormEvent describes the "send" event of a form.
-import { useState, type FormEvent } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
+// Link moves between pages without loading the whole app again.
+import Link from "next/link";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared date field, text boxes, and dropdown, so this form matches every other form.
@@ -26,6 +28,7 @@ import {
   GROUP_TITLE_MAX_LENGTH,
   GROUP_TOPIC_MAX_LENGTH,
   LOCATION_REQUIRED_MESSAGE,
+  SIZE_BELOW_MEMBERS_MESSAGE,
   type GroupFormValues,
 } from "@/lib/group-form";
 // borrows the shape of one subject or level row.
@@ -69,6 +72,12 @@ type GroupFormProps = {
   levels: LookupOption[];
   submitLabel: string;
   busyLabel: string;
+  // the picture before the button words. "null" shows none.
+  submitIcon?: ReactNode;
+  // when given, a "cancel" link to this address shows beside the button.
+  cancelHref?: string;
+  // the saved exam date of an existing group. it may stay even after that day has passed.
+  savedExamDate?: string;
   // runs after every change, for example to save a draft.
   onChange?: (values: GroupFormValues) => void;
   // sends the values. it throws the request error, and the form shows it.
@@ -80,7 +89,18 @@ type GroupFormProps = {
  * the form of a study group. it knows nothing about "create" or "edit":
  * the parent gives the starting values, the button words, and the send function.
  */
-export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLabel, onChange, onSubmit }: GroupFormProps) {
+export function GroupForm({
+  initialValues,
+  subjects,
+  levels,
+  submitLabel,
+  busyLabel,
+  submitIcon = <AddGroupIcon />,
+  cancelHref,
+  savedExamDate,
+  onChange,
+  onSubmit,
+}: GroupFormProps) {
   // what is in the boxes now.
   const [values, setValues] = useState(initialValues);
   // the messages under the boxes.
@@ -120,6 +140,8 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
       else if (message === EXAM_DATE_IN_PAST_MESSAGE) fields = { exam_date: [message] };
       else if (message === "This subject does not exist") fields = { subject_id: [message] };
       else if (message === "This level does not exist") fields = { level_id: [message] };
+      // the 409 of a size below the member count belongs under "maximum size".
+      else if (message === SIZE_BELOW_MEMBERS_MESSAGE) fields = { max_size: [message] };
     }
 
     // at least one message must belong to a box that is on the screen.
@@ -130,7 +152,9 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
     }
 
     // 429, a server error, no reply, and anything else: one red box.
-    setFormError(message);
+    if (status === 429) setFormError("Too many tries. Please wait one minute, then try again.");
+    else if (status !== null && status >= 500) setFormError("The server had a problem. Please try again.");
+    else setFormError(message);
   }
 
   // runs when the button or the enter key sends the form.
@@ -141,7 +165,7 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
     if (isBusy) return;
 
     setFormError(null);
-    const found = checkGroupForm(values, subjects, levels);
+    const found = checkGroupForm(values, subjects, levels, savedExamDate);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       focusFirstError(found);
@@ -312,11 +336,19 @@ export function GroupForm({ initialValues, subjects, levels, submitLabel, busyLa
         </div>
       )}
 
-      {/* full width on a phone, on the right from 640px. */}
-      <button type="submit" disabled={isBusy} className={`${buttonStyles()} w-full sm:w-auto sm:self-end`}>
-        <AddGroupIcon />
-        {isBusy ? busyLabel : submitLabel}
-      </button>
+      {/* full width on a phone, on the right from 640px. "col-reverse" puts the main button on top on a phone. */}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {cancelHref && (
+          // "replace" keeps the back button from returning to the form.
+          <Link href={cancelHref} replace className={buttonStyles({ variant: "outline" })}>
+            Cancel
+          </Link>
+        )}
+        <button type="submit" disabled={isBusy} className={buttonStyles()}>
+          {submitIcon}
+          {isBusy ? busyLabel : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

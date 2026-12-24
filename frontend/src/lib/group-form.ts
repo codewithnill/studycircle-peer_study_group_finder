@@ -7,8 +7,8 @@ import type { FieldErrors } from "@/lib/api-error";
 import { todayInBangladesh } from "@/lib/exam-date";
 // borrows the type of the search filters, to read what a student searched for.
 import type { GroupFilters } from "@/lib/group-search";
-// borrows the shape of one subject or level row.
-import type { LookupOption } from "@/types/group";
+// borrows the shapes of a group and of one subject or level row.
+import type { GroupDetails, LookupOption } from "@/types/group";
 
 // the limits, exact copies of backend/src/groups/groups.constants.ts.
 export const GROUP_TITLE_MAX_LENGTH = 150;
@@ -22,6 +22,8 @@ export const GROUP_SIZE_MAX = 30;
 // these exact copies let the form show each one under the right box.
 export const LOCATION_REQUIRED_MESSAGE = "An in-person group needs a location";
 export const EXAM_DATE_IN_PAST_MESSAGE = "The exam date cannot be in the past";
+// the server sends this with a 409 when the new size is smaller than the member count.
+export const SIZE_BELOW_MEMBERS_MESSAGE = "The group already has more members than this size";
 
 // every value of the form. boxes and dropdowns give text, so numbers stay text until the send.
 // the names match the api, so a server error finds its box with no renaming.
@@ -70,7 +72,13 @@ export const GROUP_FIELD_ORDER = [
  * checks the form in the browser before anything is sent.
  * safety: this only saves a request. the server checks every rule again.
  */
-export function checkGroupForm(values: GroupFormValues, subjects: LookupOption[], levels: LookupOption[]): FieldErrors {
+export function checkGroupForm(
+  values: GroupFormValues,
+  subjects: LookupOption[],
+  levels: LookupOption[],
+  // the exam date that is already saved. it is empty for a new group.
+  savedExamDate = "",
+): FieldErrors {
   // starts with no problems.
   const errors: FieldErrors = {};
 
@@ -87,7 +95,8 @@ export function checkGroupForm(values: GroupFormValues, subjects: LookupOption[]
   // a place is needed only for a group that meets in person.
   if (values.mode === "in_person" && values.location.trim() === "") errors.location = [LOCATION_REQUIRED_MESSAGE];
   // dates written as year-month-day can be compared as plain text.
-  if (values.exam_date !== "" && values.exam_date < todayInBangladesh(new Date())) {
+  // an old date that was not changed may stay, the same as on the server.
+  if (values.exam_date !== "" && values.exam_date !== savedExamDate && values.exam_date < todayInBangladesh(new Date())) {
     errors.exam_date = [EXAM_DATE_IN_PAST_MESSAGE];
   }
 
@@ -116,6 +125,41 @@ export function toGroupBody(values: GroupFormValues) {
     location: values.location.trim() || undefined,
     max_size: Number(values.max_size),
     members_can_post: values.members_can_post,
+  };
+}
+
+/**
+ * turns a saved group into the values of the form, for the edit page.
+ */
+export function groupToFormValues(group: GroupDetails): GroupFormValues {
+  return {
+    title: group.title,
+    // dropdowns and boxes work with text, so numbers become text. a missing value becomes "".
+    subject_id: String(group.subject.id),
+    level_id: group.level ? String(group.level.id) : "",
+    topic: group.topic ?? "",
+    description: group.description,
+    exam_date: group.exam_date ?? "",
+    mode: group.mode,
+    location: group.location ?? "",
+    max_size: String(group.max_size),
+    members_can_post: group.members_can_post,
+  };
+}
+
+/**
+ * turns the form into the body of PATCH /groups/:id.
+ * an emptied optional box is sent as "null", which tells the server to clear the value.
+ * "undefined" would not be sent, so the old value would stay.
+ */
+export function toGroupUpdateBody(values: GroupFormValues) {
+  return {
+    // starts with the same body as a new group.
+    ...toGroupBody(values),
+    level_id: values.level_id === "" ? null : Number(values.level_id),
+    topic: values.topic.trim() || null,
+    exam_date: values.exam_date || null,
+    location: values.location.trim() || null,
   };
 }
 
