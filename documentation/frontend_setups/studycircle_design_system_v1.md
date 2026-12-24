@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -192,7 +192,7 @@ Icons are small SVG drawings written in the code, with no icon package. Each one
 </svg>
 ```
 
-The shared icons live in `src/components/ui/icons.tsx` (search, groups, requests, log out, and chat). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
+The shared icons live in `src/components/ui/icons.tsx` (search, groups, requests, log out, chat, and the three dots). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
 
 A large decorative icon sits in a soft violet square: `flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent`. No emoji as icons, because emoji look different on every device.
 
@@ -443,7 +443,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Leader line | "Led by [name]", then "(you)" for the leader or "You're a member" for a member, in `text-accent`. The role is never written a second time. |
 | Fact boxes | `rounded-xl border border-line bg-background/60 p-4`. Exam: the days left, large and in `text-accent`, with the date. Members: "2 of 10", with "(Full)" when no seat is left. There is no separate seats box. |
 | Member circles | Inside the Members box, for members only |
-| Bottom line | Above it a `border-line` divider: "Created [date]" on the left, and the primary "Open chat" button with the chat icon on the right. On phones the button takes the full width. Only members get the button. |
+| Bottom line | Above it a `border-line` divider: "Created [date]" on the left, and the primary "Open chat" button with the chat icon on the right. On phones the button takes the full width. Only members get the button. The leader also gets "Edit group" (`outline`) before it, except on an archived group. |
 
 ---
 
@@ -498,6 +498,17 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Problem notice | `rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm`, with `role="alert"` |
 | Blocked note | `rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm`, to say why a button is off |
 
+## Part 18. Member Actions and the Edit Page
+
+| Part | Rule |
+|---|---|
+| Confirm box | `components/ui/confirm-box.tsx`. A question and two buttons in place, not a popup. The quiet choice comes first and gets the keyboard focus. Use it for new "Are you sure?" steps. |
+| Member actions | A "⋯" button on the row, for the leader only and never on the leader's own row. It opens "Make leader" and "Remove". |
+| Answer words | They say what happens: "Keep member" or "Yes, remove", "Cancel" or "Yes, make leader", "Stay" or "Yes, leave" |
+| "Leave group" | At the bottom of the members card |
+| Notice | One notice at the top of the members card, scrolled into view |
+| Edit page | The same column and form card as `/groups/new`, titled "Edit group". "Save changes" has no icon. "Cancel" stands beside it, and below it on phones. |
+
 ---
 
 ## Change Log
@@ -510,3 +521,4 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | v1 (edit) | 24 December 2026 | The custom date field `DatePicker` (Part 12) and the search page with its group card (Part 16). |
 | v1 (edit) | 24 December 2026 | The create group form: the form card (Part 4), `TextAreaField`, the new date field settings, the custom checkbox, and the form button (Part 12). |
 | v1 (edit) | 24 December 2026 | Part 17 (join requests): the full group button, confirm in place, status chips, the tab count, the request card, and the notice boxes. The requests icon. |
+| v1 (edit) | 24 December 2026 | Part 18 (member actions and the edit page): the shared confirm box, the three dots icon, and the "Edit group" button on the group card. |

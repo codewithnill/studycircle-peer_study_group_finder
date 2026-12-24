@@ -1,11 +1,12 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
 **Update (24 December 2026):** The search page (`/groups`) is built, with a live search and a custom date field. The create group form (`/groups/new`) is built too. No package was added.
 **Join requests (24 December 2026):** A student can ask to join a group, follow the answer on `/requests`, and cancel. The leader answers on the **Requests** tab of the group page. No package was added.
+**Members and editing (24 December 2026):** A member can leave a group. The leader can remove a member, hand over leadership, and edit the group (`/groups/[id]/edit`). No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -218,7 +219,7 @@ It helps a student check a group (topic, exam date, free seats, people) in one p
 | A wrong id or a `404` | One view: "This group does not exist". An id that is not a positive whole number sends no request. | The same answer for every missing group |
 | Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
 | Tabs | "Overview", and "Requests" for the leader | Later tabs (sessions, posts, files) go beside them. No empty tabs are shown. |
-| Leader actions | Join requests are built (Decision 29). Editing the group and managing members are not. | Built later |
+| Leader actions | Join requests (Decision 29), managing members (Decision 30), and editing the group (Decision 31) | Everything a leader needs is on the group page |
 | The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
 
 ### Decision 23 — the group chat (23 December 2026)
@@ -306,13 +307,46 @@ A leader sees everyone who is waiting in one place and answers them.
 |---|---|---|
 | Where | A "Requests" tab with a count, only for the leader, kept in the address as `?tab=requests` | The page stays tidy, and a reload keeps the tab |
 | Each request | Name, department, year, date, and message | Enough to decide. The server sends no email. |
-| Approve | Asks "Add this student to the group?" first | The app has no button to remove a member yet |
+| Approve | Asks "Add this student to the group?" first | An approved student can see the chat at once |
 | Reject | A reason of 3 to 500 characters, the same as the backend. "Send rejection" is the confirm step. | The student learns why |
 | Full or not active group | "Approve" is turned off and a note says why. "Reject" still works. | The backend says "This group is full" for a closed group too |
 | An old screen | A clear message ("already answered", or full), then the list loads again | The student may cancel, or the last seat may fill |
 | More than 10 | "Show more" | Keeps the first view short |
 | After an answer | The list, the count, the member count, and the member circles update | No reload needed |
 | Real protection | The server checks the leader on every call | Hiding the tab only changes what the browser shows |
+
+### Decision 30 — leave, remove, and hand over (24 December 2026)
+
+A group stays usable when people stop studying together, without help from an admin.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where | On the members card of the group page | The people are already listed there |
+| Leader actions | A "⋯" button on each other member, with "Make leader" and "Remove" | The list stays tidy |
+| "Leave group" | At the bottom of the members card, for every member | It is used rarely, so it stays out of the way |
+| Confirm | Every action asks first, in place (`ui/confirm-box.tsx`). The quiet choice comes first and gets the keyboard focus. | No action by mistake |
+| The leader leaves | The box names the next leader, or warns that the group will be archived | The leader knows the result before pressing |
+| After leaving | `router.replace("/groups")` | Back does not return to a group the person left |
+| After a removal or a handover | The list, the count, the role, and the tabs update | No reload needed |
+| Errors | `403`, `404`, and `409` show the server's message and load the group again. `429`, server errors, and no reply show a clear text. | An old screen corrects itself |
+| Real protection | The server checks the role on every call | Hiding a button only changes what the browser shows |
+
+### Decision 31 — the edit group page (24 December 2026)
+
+A leader keeps the group's details right, so students who search see true facts.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Address | `/groups/[id]/edit` inside `(protected)`, with an "Edit group" button on the group page for the leader | Every group route needs a login |
+| Form | The shared group form (Decision 27), filled with the saved values. No draft. | One form to keep correct |
+| Not the leader | "Only the group leader can edit this group", with "Back to the group" | No form to fill in by mistake |
+| Archived group | No "Edit group" button, and the address shows "This group is archived" | An archived group is kept for history only |
+| Emptied fields | Level, topic, exam date, and location are sent as `null` | `null` clears them on the server |
+| Old exam date | A past date that was not changed may stay | The server allows it too |
+| A hidden subject or level | The group's own one is added to the list | The lists hold only active rows |
+| Maximum size below the member count | The server's `409` message shows under "Maximum size" | The leader sees which box to fix |
+| After a save | `router.replace()` to the group page | Back does not return to the used form |
+| Leadership lost while editing | A `403` or `404` loads the page again, so the form goes away | The screen matches the real role |
 
 ---
 
@@ -775,6 +809,32 @@ No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`/requests` is `○ (Static)`), and the browser tests (a short and a good rejection, an approval, a full group from an old screen, a request cancelled before the answer, a member who is not the leader, a closed group, a narrow phone width, and the API stopped). "Show more" was not tried in the browser with the real backend, because it needs more than 10 waiting requests.
 
+### Step 29 — Leave, remove, and hand over (24 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `lib/members.ts` | The three calls (leave, remove, hand over) and their error messages |
+| `components/ui/confirm-box.tsx` | New shared "Are you sure?" box |
+| `components/groups/member-row.tsx` | One member, with the leader's "⋯" actions |
+| `components/groups/group-members-card.tsx` | The list, the notice, and "Leave group" |
+| `components/groups/group-view.tsx` | Updates the count, role, and tabs after an action |
+| `components/groups/group-header-card.tsx` | The member circles reload when the count or leader changes |
+| `components/ui/icons.tsx` | New `DotsIcon` |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and the browser tests (a member leaving, the leader leaving with a new leader picked, the last person leaving so the group is archived, a removal, and a handover).
+
+### Step 30 — The edit group page (24 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/groups/[id]/edit/page.tsx` | The `/groups/[id]/edit` page |
+| `components/groups/group-edit.tsx` | Loads the group and lists, checks the role and status, and saves |
+| `components/groups/group-form.tsx` | New settings for the button icon, "Cancel", and the saved exam date |
+| `lib/group-form.ts` | Fills the form from a group and builds the `PATCH` body |
+| `components/groups/group-view.tsx` | The "Edit group" button |
+
+No package was added. The create form also shows the new `429` and server error texts. **Checks that passed:** `npm run lint`, `npm run build` (`/groups/[id]/edit` is `ƒ (Dynamic)`), and the browser tests (a good save with emptied fields, cancel, wrong values, a size below the member count, an old exam date, a member and a stranger and an unknown group, `429`, a 360px width, the API stopped, leadership lost while editing, and an archived group).
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -875,6 +935,7 @@ studycircle-peer_study_group_finder/
     │   │   │   │   ├── groups/page.tsx          (NEW: the search page)
 │   │   │   │   ├── groups/new/page.tsx      (NEW: the create group form)
 │   │   │   │   ├── groups/[id]/page.tsx     (NEW: the group page)
+│   │   │   │   ├── groups/[id]/edit/page.tsx (NEW: the edit group page)
 │   │   │   │   ├── requests/page.tsx        (NEW: the student's join requests)
     │   │   │   │   └── dev/
     │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
@@ -907,12 +968,13 @@ studycircle-peer_study_group_finder/
     │   │   ├── logout-button.tsx                (NEW)
     │   │   ├── require-auth.tsx                 (NEW: the guard of the protected pages)
     │   │   ├── hide-on-protected.tsx            (NEW: hides the footer inside the app)
-    │   │   ├── groups/                          (NEW: the group page, chat, search, and form, Steps 24 to 26)
+    │   │   ├── groups/                          (NEW: the group page, chat, search, form, members, and editing, Steps 24 to 26, 29, and 30)
     │   │   ├── join-requests/                   (NEW: both sides of join requests, Steps 27 and 28)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
     │   │       ├── button-styles.ts
+    │   │       ├── confirm-box.tsx                  (NEW: the "Are you sure?" box)
 │   │       ├── date-picker.tsx              (NEW: the date field)
     │   │       ├── empty-state.tsx
     │   │       ├── error-state.tsx
@@ -938,6 +1000,7 @@ studycircle-peer_study_group_finder/
 │   │   ├── group-search.ts                  (NEW)
     │   │   ├── group-form.ts                    (NEW)
     │   │   ├── join-requests.ts                 (NEW)
+    │   │   ├── members.ts                       (NEW)
     │   │   └── initials.ts                      (NEW)
     │   └── types/
     │       ├── chat.ts                          (NEW)
@@ -1039,6 +1102,8 @@ studycircle-peer_study_group_finder/
 19. **npm audit (23 December 2026).** Two warnings: `cross-spawn` (critical) and `minimatch` under `@typescript-eslint/typescript-estree` (low). Neither comes from `socket.io-client`. Check them in a separate task, and do not run `npm audit fix` without reading what it changes.
 20. **The message for a closed group.** Approving a request in a group that is not active answers `409` "This group is full". The frontend turns "Approve" off first, but the backend message should be fixed in a small backend task.
 21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
+22. **Archived groups can still be changed by the API.** `PATCH /groups/:id` does not refuse an archived group. The frontend hides the form. A small backend task.
+23. **Member and edit tests.** `lib/members.ts`, the member row, and the checks and `PATCH` body in `lib/group-form.ts` are good candidates for Jest tests.
 
 ---
 
@@ -1080,3 +1145,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 24 December 2026 | The search page at `/groups` (Decision 25, Step 25), the custom date field (Decision 26), the `/groups/new` stand-in, a new troubleshooting row, and the new files in the folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | The create group form at `/groups/new` (Decision 27, Step 26), the text area with a counter, new date field settings, and the new files in the folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | Join requests: the student side (Decision 28, Step 27) with `/requests`, and the leader side (Decision 29, Step 28) with the "Requests" tab. The "Join requests" header link, the 1024px menu rule, a new trap, two notes, and the new files in the folder tree. No package added. |
+| v2 (edit) | 24 December 2026 | Leave, remove, and hand over (Decision 30, Step 29), and the edit group page (Decision 31, Step 30). The shared confirm box, two notes, and the new files in the folder tree. No package added. |
