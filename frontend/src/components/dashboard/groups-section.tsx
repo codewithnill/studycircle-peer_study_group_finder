@@ -4,11 +4,11 @@ import { useRef, useState } from "react";
 import { ClearFiltersButton, FilterChips } from "@/components/dashboard/filter-chips";
 // borrows the card of one group.
 import { MyGroupCard } from "@/components/dashboard/my-group-card";
-// borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared "nothing here" card.
 import { EmptyState } from "@/components/ui/empty-state";
-// borrows how many cards one step shows.
+// borrows the shared page buttons.
+import { Pagination } from "@/components/ui/pagination";
+// borrows how many cards one page shows.
 import { GROUPS_PER_PAGE } from "@/lib/dashboard";
 // borrows the shapes of a group, a role, and the two ways to meet. "import type" loads no running code.
 import type { MyGroup } from "@/types/dashboard";
@@ -40,9 +40,9 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<"all" | GroupRole>("all");
   const [mode, setMode] = useState<"all" | GroupMode>("all");
-  // how many cards are on screen.
-  const [visible, setVisible] = useState(GROUPS_PER_PAGE);
-  // a link to the top of this part, so "show less" can scroll back to it.
+  // the page on screen. the first page is 1.
+  const [page, setPage] = useState(1);
+  // a link to the top of this part, so a new page starts from the top.
   const topRef = useRef<HTMLDivElement>(null);
 
   // small letters on both sides, so "DATA" also finds "data".
@@ -53,19 +53,25 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
       (role === "all" || group.my_role === role) &&
       (mode === "all" || group.mode === mode),
   );
-  const isFiltered = search !== "" || role !== "all" || mode !== "all";
+  const isFiltered = role !== "all" || mode !== "all";
 
-  // empties the search box and turns both filters off.
+  // turns both filters off. the search box has its own cross.
   function clearFilters() {
-    setSearch("");
     setRole("all");
     setMode("all");
-    setVisible(GROUPS_PER_PAGE);
+    setPage(1);
   }
 
-  // goes back to the first 12 cards, and scrolls up, so the person does not lose the place.
-  function showLess() {
-    setVisible(GROUPS_PER_PAGE);
+  // at least 1, so the numbers below stay correct when nothing matches.
+  const totalPages = Math.max(1, Math.ceil(matches.length / GROUPS_PER_PAGE));
+  // a refresh can make the list shorter, so the page never goes past the last one.
+  const currentPage = Math.min(page, totalPages);
+  // the place in the list where this page begins.
+  const firstIndex = (currentPage - 1) * GROUPS_PER_PAGE;
+
+  // shows another page, and scrolls up to its first card.
+  function goToPage(next: number) {
+    setPage(next);
     topRef.current?.scrollIntoView();
   }
 
@@ -84,8 +90,8 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
           placeholder="Search your groups by name"
           onChange={(event) => {
             setSearch(event.target.value);
-            // a new filter starts again from the first cards.
-            setVisible(GROUPS_PER_PAGE);
+            // a new filter starts again from page 1.
+            setPage(1);
           }}
           className="h-11 w-full rounded-xl border border-line bg-background/60 px-3.5 text-sm hover:border-primary/60 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-hidden! sm:max-w-sm"
         />
@@ -96,7 +102,7 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
             value={role}
             onChange={(value) => {
               setRole(value);
-              setVisible(GROUPS_PER_PAGE);
+              setPage(1);
             }}
           />
           <FilterChips
@@ -105,7 +111,7 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
             value={mode}
             onChange={(value) => {
               setMode(value);
-              setVisible(GROUPS_PER_PAGE);
+              setPage(1);
             }}
           />
           {isFiltered && <ClearFiltersButton onClick={clearFilters} />}
@@ -121,12 +127,12 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
         <EmptyState
           title="No matching groups"
           message="Try another name or filter."
-          action={{ label: "Clear filters", onClick: clearFilters }}
+          action={isFiltered ? { label: "Clear filters", onClick: clearFilters } : undefined}
         />
       ) : (
         // one column on phones, two from 640px, three from 1024px.
         <ul id="group-list" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {matches.slice(0, visible).map((group) => (
+          {matches.slice(firstIndex, firstIndex + GROUPS_PER_PAGE).map((group) => (
             <li key={group.id} className="min-w-0">
               <MyGroupCard group={group} now={now} />
             </li>
@@ -134,26 +140,8 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
         </ul>
       )}
 
-      {/* each button shows only when it has something to do. */}
-      {matches.length > GROUPS_PER_PAGE && (
-        <div className="flex flex-wrap justify-center gap-3">
-          {visible < matches.length && (
-            <button
-              type="button"
-              aria-controls="group-list"
-              onClick={() => setVisible((count) => count + GROUPS_PER_PAGE)}
-              className={buttonStyles({ variant: "outline", size: "sm" })}
-            >
-              Show more
-            </button>
-          )}
-          {visible > GROUPS_PER_PAGE && (
-            <button type="button" aria-controls="group-list" onClick={showLess} className={buttonStyles({ variant: "outline", size: "sm" })}>
-              Show less
-            </button>
-          )}
-        </div>
-      )}
+      {/* it draws nothing when everything fits on one page. */}
+      <Pagination page={currentPage} totalPages={totalPages} onChange={goToPage} label="Your groups pages" />
     </div>
   );
 }
