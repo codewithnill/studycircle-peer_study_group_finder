@@ -85,8 +85,8 @@ export function GroupRequests({ group, controls, onGroupChanged }: GroupRequests
   }
 
   return (
-    // "max-w-3xl" keeps the lines short enough to read on a wide screen.
-    <div className="flex max-w-3xl flex-col gap-4">
+    // the panel takes the full width, so its edges line up with the top card and the tabs.
+    <div className="flex flex-col gap-4">
       {notice && (
         <p
           role={notice.tone === "bad" ? "alert" : "status"}
