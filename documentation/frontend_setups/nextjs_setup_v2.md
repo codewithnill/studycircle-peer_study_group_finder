@@ -1,10 +1,11 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
 **Update (24 December 2026):** The search page (`/groups`) is built, with a live search and a custom date field. The create group form (`/groups/new`) is built too. No package was added.
+**Join requests (24 December 2026):** A student can ask to join a group, follow the answer on `/requests`, and cancel. The leader answers on the **Requests** tab of the group page. No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -104,6 +105,8 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/groups` | Built (24 December 2026), needs a login | Find groups, the search page (Decision 25) |
 | `/groups/new` | Built (24 December 2026), needs a login | The create group form (Decision 27) |
 | `/groups/[id]` | Built (23 December 2026), needs a login | The group page (Decision 22). `?chat=open` opens the chat window (Decision 23). |
+| `/groups/[id]?tab=requests` | Built (24 December 2026), leader only | The waiting join requests of the group (Decision 29) |
+| `/requests` | Built (24 December 2026), needs a login | The student's own join requests, titled "Join requests". `?page=` picks the page (Decision 28). |
 | `/dashboard` | Planned | My groups (the home page after login) |
 
 `/dashboard` needs a login, so it goes in the `(site)/(protected)` folder when it is built. The header and landing page already link to it, and it shows the 404 page until then. The landing page sections are reached with `/#how-it-works`, `/#features`, `/#leaders`, `/#about`, and `/#faq`.
@@ -211,11 +214,11 @@ It helps a student check a group (topic, exam date, free seats, people) in one p
 | Choice | What was chosen | Why |
 |---|---|---|
 | Address | `/groups/[id]` inside `(protected)` | Every group route needs a login |
-| A non-member | Sees the group details, but no member list and no chat button | The server gives members and messages to members only |
+| A non-member | Sees the group details and "Ask to join" (Decision 28), but no member list and no chat button | The server gives members and messages to members only |
 | A wrong id or a `404` | One view: "This group does not exist". An id that is not a positive whole number sends no request. | The same answer for every missing group |
 | Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
-| Tabs | A tab bar with only "Overview" | Later tabs (sessions, posts, files) go beside it. No empty tabs are shown. |
-| Leader actions | A marked place in the code, nothing drawn yet | Built later |
+| Tabs | "Overview", and "Requests" for the leader | Later tabs (sessions, posts, files) go beside them. No empty tabs are shown. |
+| Leader actions | Join requests are built (Decision 29). Editing the group and managing members are not. | Built later |
 | The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
 
 ### Decision 23 — the group chat (23 December 2026)
@@ -278,6 +281,38 @@ A student who finds no fitting group can start one, so study partners can find i
 | After a create | `router.replace()` to `/groups/[id]` | Back does not return to the used form, so no second group by mistake |
 
 The server checks every rule again. The leader comes from the login cookie, never from the form.
+
+### Decision 28 — join requests, the student side (24 December 2026)
+
+A student asks to join inside the app and can see the answer, instead of sending messages on social media.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where to ask | "Ask to join" on the group page, which opens a short message box (optional, up to 500 characters) | The student is already reading about the group |
+| Waiting | The button becomes "Request pending" with "Cancel request", which asks before cancelling | No second request by mistake |
+| The student's list | `/requests`, titled "Join requests": status, dates, the message, and "Reply from the leader" after a rejection. 10 per page. | One place for every answer |
+| After a rejection or a cancel | "Ask again" | The server allows a new request |
+| A full group | A red "Group is full" button that cannot be pressed | A faded button was hard to notice |
+| A closed or archived group | No join button | The server refuses new requests |
+| Finding the student's request | Reads `GET /users/me/join-requests`, 50 per page, until the group is found | The group reply does not say whether a request exists |
+| News of an answer | The page checks again when the person returns to the tab (`hooks/use-refresh-on-return.ts`) | The notification bell is not built yet |
+| Errors | Clear texts for `409`, `429`, and no reply. The typed message stays. | The student knows what to do |
+
+### Decision 29 — join requests, the leader side (24 December 2026)
+
+A leader sees everyone who is waiting in one place and answers them.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where | A "Requests" tab with a count, only for the leader, kept in the address as `?tab=requests` | The page stays tidy, and a reload keeps the tab |
+| Each request | Name, department, year, date, and message | Enough to decide. The server sends no email. |
+| Approve | Asks "Add this student to the group?" first | The app has no button to remove a member yet |
+| Reject | A reason of 3 to 500 characters, the same as the backend. "Send rejection" is the confirm step. | The student learns why |
+| Full or not active group | "Approve" is turned off and a note says why. "Reject" still works. | The backend says "This group is full" for a closed group too |
+| An old screen | A clear message ("already answered", or full), then the list loads again | The student may cancel, or the last seat may fill |
+| More than 10 | "Show more" | Keeps the first view short |
+| After an answer | The list, the count, the member count, and the member circles update | No reload needed |
+| Real protection | The server checks the leader on every call | Hiding the tab only changes what the browser shows |
 
 ---
 
@@ -494,7 +529,7 @@ Open `http://localhost:3001/dev/cookie-test`. Expected: the `404` page. Press `C
 | `src/app/not-found.tsx` | The 404 page, with the full header and footer and a "Go to the home page" button. |
 | `src/app/globals.css` | The theme colors and glows (`@theme`), the fonts (`@theme inline`), the page background, the focus outline, and smooth scrolling (only when reduce motion is off). |
 | `src/components/site-header.tsx` | A server component: the sticky, full-width header with the logo. |
-| `src/components/header-nav.tsx` | A client component: the right side of the header. Logged out: Features, About, FAQ (from 768px), Log in, Sign up. Logged in: Find groups, My groups, the name chip, the Log out button, and the ☰ phone menu (with Log out at the bottom). |
+| `src/components/header-nav.tsx` | A client component: the right side of the header. Logged out: Features, About, FAQ (from 768px), Log in, Sign up. Logged in: Find groups, My groups, Join requests, the name chip, and the Log out button from 1024px. Below that, the ☰ menu holds them. |
 | `src/components/logout-button.tsx` | A client component: the Log out button (Decision 15). |
 | `src/components/site-footer.tsx` | A server component: the logo, Explore and Account link columns, and the copyright line. |
 | `src/components/ui/button-styles.ts` | The shared button classes: `primary`, `outline`, `ghost`, in `sm` and `md`, with hover and press states. |
@@ -712,6 +747,34 @@ Checks that passed: `npm run lint`, `npm run build`, `npm run test` in `backend/
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`/groups/new` is `○ (Static)`), and the browser tests (empty form, size 1 and 31, in person without a location, a past exam date, the draft after a reload, choices from the search, a good create checked in the database, `429`, a 360px width, keyboard only, the API stopped, and a logged-out visit).
 
+### Step 27 — Join requests, the student side (24 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `types/join-request.ts` | The reply shapes and the four statuses |
+| `lib/join-requests.ts` | The join request calls and limits |
+| `hooks/use-join-request.ts` | The student's request for one group |
+| `hooks/use-refresh-on-return.ts` | Runs a check when the person returns to the tab |
+| `components/join-requests/join-action.tsx`, `join-card.tsx`, `cancel-request-button.tsx` | The button on the group card, the message box, and the cancel confirm |
+| `components/join-requests/my-requests.tsx`, `app/(site)/(protected)/requests/page.tsx` | The `/requests` page |
+| `components/groups/group-view.tsx` | Shows the join controls to a non-member |
+| `components/header-nav.tsx`, `components/ui/icons.tsx` | The "Join requests" link and its icon. The logged-in links now need 1024px, and the menu shows below that. |
+
+**Checks that passed:** send, cancel, a second request to the same group, a rejection seen by the student, an approval that shows the member view, a full group, too many sends (`429`), a narrow phone width, and the API stopped.
+
+### Step 28 — Join requests, the leader side (24 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `hooks/use-group-requests.ts` | The waiting requests, the count, and "Show more" |
+| `components/join-requests/group-requests.tsx` | The content of the "Requests" tab |
+| `components/join-requests/request-card.tsx` | One request, with approve and reject |
+| `components/groups/group-view.tsx` | The two tabs and the arrow keys between them |
+| `components/groups/group-header-card.tsx` | The member circles reload when the count changes |
+| `lib/join-requests.ts`, `types/join-request.ts` | The leader calls and shape |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`/requests` is `○ (Static)`), and the browser tests (a short and a good rejection, an approval, a full group from an old screen, a request cancelled before the answer, a member who is not the leader, a closed group, a narrow phone width, and the API stopped). "Show more" was not tried in the browser with the real backend, because it needs more than 10 waiting requests.
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -782,6 +845,7 @@ The red error count in DevTools after the last step is expected. The browser log
 | A dropdown list inside a clipping box | The list is cut off at the box's edge. | The `Select` list is drawn at the end of `<body>` through a portal. |
 | "Element type is invalid" for a component that does exist | The dev server still holds old saved files. | Stop `npm run dev`, delete `.next` (Part 7), start again, and press `Ctrl + F5`. |
 | The build stops at "Running TypeScript" with errors inside `.next/dev/types/` | The type files that the dev server wrote are broken. | Stop `npm run dev`, delete `.next` (Part 7), and build again. |
+| A blocked address in DevTools "Request conditions" stays ticked after a test | Requests fail with "Cannot reach the server" although the API runs. | Untick the line when the test ends. |
 
 ---
 
@@ -811,6 +875,7 @@ studycircle-peer_study_group_finder/
     │   │   │   │   ├── groups/page.tsx          (NEW: the search page)
 │   │   │   │   ├── groups/new/page.tsx      (NEW: the create group form)
 │   │   │   │   ├── groups/[id]/page.tsx     (NEW: the group page)
+│   │   │   │   ├── requests/page.tsx        (NEW: the student's join requests)
     │   │   │   │   └── dev/
     │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
     │   │   │   │           ├── page.tsx
@@ -843,6 +908,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── require-auth.tsx                 (NEW: the guard of the protected pages)
     │   │   ├── hide-on-protected.tsx            (NEW: hides the footer inside the app)
     │   │   ├── groups/                          (NEW: the group page, chat, search, and form, Steps 24 to 26)
+    │   │   ├── join-requests/                   (NEW: both sides of join requests, Steps 27 and 28)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -857,7 +923,10 @@ studycircle-peer_study_group_finder/
     │   │       └── select.tsx                   (NEW: the custom dropdown)
     │   ├── hooks/
     │   │   ├── use-auth.ts
-    │   │   └── use-group-chat.ts                (NEW)
+    │   │   ├── use-group-chat.ts                (NEW)
+    │   │   ├── use-group-requests.ts            (NEW)
+    │   │   ├── use-join-request.ts              (NEW)
+    │   │   └── use-refresh-on-return.ts         (NEW)
     │   ├── lib/
     │   │   ├── api.ts                           (the one Axios client, CHANGED: the automatic refresh)
     │   │   ├── api-error.ts                     (CHANGED: getFieldErrors)
@@ -868,10 +937,12 @@ studycircle-peer_study_group_finder/
     │   │   ├── exam-date.ts                     (NEW)
 │   │   ├── group-search.ts                  (NEW)
     │   │   ├── group-form.ts                    (NEW)
+    │   │   ├── join-requests.ts                 (NEW)
     │   │   └── initials.ts                      (NEW)
     │   └── types/
     │       ├── chat.ts                          (NEW)
     │       ├── group.ts                         (NEW)
+    │       ├── join-request.ts                  (NEW)
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
     ├── .env.local                               (never committed)
@@ -966,6 +1037,8 @@ studycircle-peer_study_group_finder/
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
 18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
 19. **npm audit (23 December 2026).** Two warnings: `cross-spawn` (critical) and `minimatch` under `@typescript-eslint/typescript-estree` (low). Neither comes from `socket.io-client`. Check them in a separate task, and do not run `npm audit fix` without reading what it changes.
+20. **The message for a closed group.** Approving a request in a group that is not active answers `409` "This group is full". The frontend turns "Approve" off first, but the backend message should be fixed in a small backend task.
+21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
 
 ---
 
@@ -1006,3 +1079,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 19 December 2026 | The automatic refresh after a `401` (Decision 20, Step 21): one shared refresh, a Web Lock between tabs, the no-refresh list, only a `401` from the refresh ends the session, and the "session ended" slot in `AuthProvider`. The protected pages (Decision 21, Step 22): the `(protected)` route group with the `RequireAuth` guard, the "come back to" page in `?next=` with the open redirect check in `src/lib/safe-redirect.ts` (where `AFTER_AUTH_PATH` now lives), and the dev-only `/dev/protected-test` page. The cookie test page got the Two at once button. The browser tests of both parts, new traps, troubleshooting rows, commands, notes, and rules, and the new folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | The search page at `/groups` (Decision 25, Step 25), the custom date field (Decision 26), the `/groups/new` stand-in, a new troubleshooting row, and the new files in the folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | The create group form at `/groups/new` (Decision 27, Step 26), the text area with a counter, new date field settings, and the new files in the folder tree. No package added. |
+| v2 (edit) | 24 December 2026 | Join requests: the student side (Decision 28, Step 27) with `/requests`, and the leader side (Decision 29, Step 28) with the "Requests" tab. The "Join requests" header link, the 1024px menu rule, a new trap, two notes, and the new files in the folder tree. No package added. |

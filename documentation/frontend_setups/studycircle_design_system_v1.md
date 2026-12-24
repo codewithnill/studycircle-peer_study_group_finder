@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -192,7 +192,7 @@ Icons are small SVG drawings written in the code, with no icon package. Each one
 </svg>
 ```
 
-The shared icons live in `src/components/ui/icons.tsx` (search, groups, log out, and chat). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
+The shared icons live in `src/components/ui/icons.tsx` (search, groups, requests, log out, and chat). They are `h-5 w-5` by default and hidden from screen readers, so the text beside them carries the meaning. The phone menu shows one beside each entry, and a button can hold one before its words.
 
 A large decorative icon sits in a soft violet square: `flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent`. No emoji as icons, because emoji look different on every device.
 
@@ -482,6 +482,24 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 
 ---
 
+## Part 17. Join Requests
+
+| Part | Rule |
+|---|---|
+| Buttons on the group card | "Ask to join" or "Ask again" is the primary button. A waiting request shows a "Request pending" chip with a cancel button. |
+| Full group button | Cannot be pressed, but stays easy to see: `rounded-xl border border-danger/60 bg-danger/10 text-danger`, with `cursor-not-allowed` and a `text-sm text-muted` note. Not faded. |
+| Confirm in place | A question and two buttons inside the same card, not a popup ("Cancel this request?", "Add this student to the group?"). The quiet choice comes first. |
+| Status chips | Pending, Approved, Rejected, Cancelled, always with the word, never color alone |
+| Tab count | A small cyan pill beside the tab name: `rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent`. Hidden at zero. |
+| Tabs | The open tab has `border-b-2 border-accent`, the others `text-muted`. Arrow keys move between tabs. |
+| Request card | `rounded-2xl border border-line bg-surface/70 p-5 sm:p-6`, as wide as the page column. Name circle, name, details, date, then the message in an inner box. |
+| Card buttons | "Reject" (`outline`) then "Approve" (`primary`), small, on the right. Full width and stacked below 640px. |
+| Good notice | `rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm`, with `role="status"` |
+| Problem notice | `rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm`, with `role="alert"` |
+| Blocked note | `rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm`, to say why a button is off |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -491,3 +509,4 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | v1 (edit) | 23 December 2026 | Two letter name circles from one helper, the shared menu and chat icons, no footer on pages that need a login, Part 14 (the group page card), and Part 15 (the chat window). The old one letter avatar rule was replaced. |
 | v1 (edit) | 24 December 2026 | The custom date field `DatePicker` (Part 12) and the search page with its group card (Part 16). |
 | v1 (edit) | 24 December 2026 | The create group form: the form card (Part 4), `TextAreaField`, the new date field settings, the custom checkbox, and the form button (Part 12). |
+| v1 (edit) | 24 December 2026 | Part 17 (join requests): the full group button, confirm in place, status chips, the tab count, the request card, and the notice boxes. The requests icon. |
