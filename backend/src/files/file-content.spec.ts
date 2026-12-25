@@ -1,7 +1,7 @@
 // borrows the two checks under test.
-import { allowedMimeType, contentMatches } from './file-content';
+import { allowedMimeType, contentMatches, zipProblem } from './file-content';
 // borrows the tiny sample files.
-import { DOCX, JPEG, OLD_OFFICE, PDF, PNG, PPTX, SVG, TXT, zipWith } from '../../test/support/sample-files';
+import { DOCX, JPEG, OLD_OFFICE, PDF, PNG, PPTX, SVG, TXT, ZIP, zipWith } from '../../test/support/sample-files';
 
 // tests of the name ending rule and the real content rule.
 describe('file content checks', () => {
@@ -14,6 +14,7 @@ describe('file content checks', () => {
     ['a.docx', DOCX],
     ['a.pptx', PPTX],
     ['a.txt', TXT],
+    ['a.zip', ZIP],
   ])('accepts %s with matching content', (name, content) => {
     const mimeType = allowedMimeType(name);
     expect(mimeType).not.toBeNull();
@@ -21,7 +22,7 @@ describe('file content checks', () => {
   });
 
   // blocked and unknown endings have no content type at all.
-  it.each(['a.svg', 'a.doc', 'a.ppt', 'a.exe', 'a.zip', 'noending', 'a.constructor'])('refuses the ending of %s', (name) => {
+  it.each(['a.svg', 'a.doc', 'a.ppt', 'a.exe', 'a.rar', 'noending', 'a.constructor'])('refuses the ending of %s', (name) => {
     expect(allowedMimeType(name)).toBeNull();
   });
 
@@ -40,5 +41,17 @@ describe('file content checks', () => {
     ['broken utf-8', 'a.txt', Buffer.from([0x68, 0xff, 0xfe])],
   ])('refuses %s', (_label, name, content) => {
     expect(contentMatches(content, allowedMimeType(name)!)).toBe(false);
+  });
+
+  // safety: each unsafe zip is refused with its own reason.
+  it.each([
+    ['a locked zip', zipWith(['a.txt'], { locked: true }), 'password'],
+    ['a zip inside a zip', zipWith(['more/old.zip']), 'archive'],
+    ['a program', zipWith(['notes.txt', 'setup.EXE']), 'programs'],
+    ['a script with a dot at the end', zipWith(['run.js.']), 'programs'],
+    ['a cut off zip', ZIP.subarray(0, 40), 'damaged'],
+    ['an empty zip', zipWith([]), 'damaged'],
+  ])('refuses %s', (_label, content, word) => {
+    expect(zipProblem(content)).toContain(word);
   });
 });

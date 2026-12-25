@@ -10,7 +10,6 @@ import { buttonStyles } from "@/components/ui/button-styles";
  * the "page not found" page for every unknown address.
  * next.js shows it inside the root layout only, which no longer has a header and footer,
  * so this page adds them itself.
- * the links "Find groups" and "My groups" lead here until those pages are built.
  */
 export default function NotFound() {
   return (

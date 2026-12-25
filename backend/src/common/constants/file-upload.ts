@@ -17,9 +17,11 @@ export const ALLOWED_FILE_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   // plain text
   'text/plain',
+  // zip (many files packed into one). the files section also checks what is inside.
+  'application/zip',
 ] as const;
  
-// a type that means "any one of the six mime types above".
+// a type that means "any one of the seven mime types above".
 // "[number]" means "the type of any item in this list".
 export type AllowedFileMimeType = (typeof ALLOWED_FILE_MIME_TYPES)[number];
  

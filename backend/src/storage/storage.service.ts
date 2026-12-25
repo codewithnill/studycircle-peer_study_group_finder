@@ -8,8 +8,8 @@ import { randomUUID } from 'node:crypto';
 // borrows the tool that opens a file as a stream. a stream sends a file in small pieces.
 import { createReadStream } from 'node:fs';
 import type { ReadStream } from 'node:fs';
-// borrows the tools that make folders, write files, check files and delete files.
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+// borrows the tools that make folders, read, write, check and delete files.
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 // borrows the tools that build file paths safely on every computer.
 import { join, resolve } from 'node:path';
 
@@ -66,6 +66,14 @@ export class StorageService {
       throw new NotFoundException(STORED_FILE_MISSING_MESSAGE);
     }
     return { stream: createReadStream(path), size: info.size };
+  }
+
+  // tells whether a saved file holds exactly these bytes.
+  async hasSameContent(area: StorageArea, storedName: string, content: Buffer): Promise<boolean> {
+    // reads the whole saved file. a missing file gives "undefined", so it matches nothing.
+    const saved = await readFile(this.pathOf(area, storedName)).catch(() => undefined);
+    // "equals" compares byte by byte. "?? false" covers the missing file.
+    return saved?.equals(content) ?? false;
   }
 
   // deletes a saved file. a file that is already gone is not an error.

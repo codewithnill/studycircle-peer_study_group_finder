@@ -1,5 +1,13 @@
-// borrows the table of allowed name endings and their content types.
-import { ALLOWED_FILE_TYPES } from './files.constants';
+// borrows the table of allowed types, the blocked endings inside a zip, and the zip messages.
+import {
+  ALLOWED_FILE_TYPES,
+  FILE_ZIP_BROKEN_MESSAGE,
+  FILE_ZIP_NESTED_MESSAGE,
+  FILE_ZIP_PASSWORD_MESSAGE,
+  FILE_ZIP_PROGRAM_MESSAGE,
+  ZIP_BLOCKED_ARCHIVE_ENDINGS,
+  ZIP_BLOCKED_PROGRAM_ENDINGS,
+} from './files.constants';
 
 // these functions look at the real bytes of a file.
 // the name ending is chosen by the sender, so it can never be trusted alone.
@@ -38,9 +46,15 @@ function startsWith(content: Buffer, start: Buffer): boolean {
   return content.subarray(0, start.length).equals(start);
 }
 
-// reads the list of names inside a zip file, without unpacking anything.
+// what the list of a zip file says about one thing inside it.
+type ZipEntry = { name: string; locked: boolean };
+
+// reads the list of things inside a zip file, without unpacking anything.
+// "complete" is true only when the list fills all the space up to the end record.
 // safety: nothing is unpacked, so a "zip bomb" (a tiny file that grows huge) cannot fill the memory.
-function zipEntryNames(content: Buffer): string[] {
+function readZipList(content: Buffer): { entries: ZipEntry[]; complete: boolean } {
+  // the answer for a list that cannot be read.
+  const unreadable = { entries: [], complete: false };
   // the end record sits near the end of the file, so the search goes backwards.
   const lowest = Math.max(0, content.length - ZIP_END_SIZE - ZIP_MAX_COMMENT);
   let end = content.length - ZIP_END_SIZE;
@@ -49,29 +63,64 @@ function zipEntryNames(content: Buffer): string[] {
   }
   // no end record means this is not a complete zip file.
   if (end < lowest) {
-    return [];
+    return unreadable;
   }
 
   // the end record says how many names there are, and where the list starts.
   const count = content.readUInt16LE(end + 10);
   let offset = content.readUInt32LE(end + 16);
-  const names: string[] = [];
+  const entries: ZipEntry[] = [];
 
   // reads one record for each name.
   for (let index = 0; index < count; index += 1) {
     // safety: a damaged file must not make the code read past the last byte.
     if (offset + ZIP_ENTRY_SIZE > content.length || content.readUInt32LE(offset) !== ZIP_ENTRY_MARK) {
-      return [];
+      return unreadable;
     }
     // three lengths: the name, an extra part and a comment.
     const nameLength = content.readUInt16LE(offset + 28);
     const extraLength = content.readUInt16LE(offset + 30);
     const commentLength = content.readUInt16LE(offset + 32);
-    names.push(content.toString('utf8', offset + ZIP_ENTRY_SIZE, offset + ZIP_ENTRY_SIZE + nameLength));
+    entries.push({
+      name: content.toString('utf8', offset + ZIP_ENTRY_SIZE, offset + ZIP_ENTRY_SIZE + nameLength),
+      // the first bit of the "flags" number means "locked with a password".
+      locked: (content.readUInt16LE(offset + 8) & 1) === 1,
+    });
     // jumps to the next record.
     offset += ZIP_ENTRY_SIZE + nameLength + extraLength + commentLength;
   }
-  return names;
+  // safety: a wrong count could leave some things out of the check. then this is false.
+  return { entries, complete: offset === end };
+}
+
+// gives the reason why a zip file is refused, or null when it may be shared.
+// safety: only the names and the lock mark are read. this is not a virus scan.
+export function zipProblem(content: Buffer): string | null {
+  // a zip that does not start like a zip is refused.
+  if (!startsWith(content, ZIP_START)) {
+    return FILE_ZIP_BROKEN_MESSAGE;
+  }
+  const { entries, complete } = readZipList(content);
+  if (!complete || entries.length === 0) {
+    return FILE_ZIP_BROKEN_MESSAGE;
+  }
+
+  // looks at every thing in the list.
+  for (const entry of entries) {
+    if (entry.locked) {
+      return FILE_ZIP_PASSWORD_MESSAGE;
+    }
+    // safety: windows ignores dots and spaces at the end of a name, so "a.exe." is still a program.
+    const ending = extensionOf(entry.name.replace(/[. ]+$/, ''));
+    if (ZIP_BLOCKED_ARCHIVE_ENDINGS.has(ending)) {
+      return FILE_ZIP_NESTED_MESSAGE;
+    }
+    // "vbaProject.bin" is the place where an office file keeps its macros (small programs).
+    if (ZIP_BLOCKED_PROGRAM_ENDINGS.has(ending) || entry.name.toLowerCase().endsWith('vbaproject.bin')) {
+      return FILE_ZIP_PROGRAM_MESSAGE;
+    }
+  }
+  return null;
 }
 
 // checks for a word or slide file: a zip file that holds the expected main part.
@@ -79,7 +128,7 @@ function isOfficeFile(content: Buffer, mainPart: string): boolean {
   if (!startsWith(content, ZIP_START)) {
     return false;
   }
-  const names = zipEntryNames(content);
+  const names = readZipList(content).entries.map((entry) => entry.name);
   return (
     names.includes('[Content_Types].xml') &&
     names.includes(mainPart) &&
@@ -117,6 +166,8 @@ export function contentMatches(content: Buffer, mimeType: string): boolean {
     case ALLOWED_FILE_TYPES['txt']:
       // a pdf can look like text, so it is ruled out first.
       return !startsWith(content, PDF_START) && isPlainText(content);
+    case ALLOWED_FILE_TYPES['zip']:
+      return zipProblem(content) === null;
     default:
       return false;
   }

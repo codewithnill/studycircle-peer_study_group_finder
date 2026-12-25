@@ -66,12 +66,15 @@ type GroupDetailsRow = Prisma.GroupGetPayload<{ select: typeof GROUP_DETAILS_SEL
 
 // the fields of one group card in the search results. it is a smaller version of the group page.
 // safety: the same private fields are left out as on the group page (is_flagged, institution_id, deleted_at, emails).
-// the description and the status are left out too. the description can be long, so a page of 50 cards stays small.
-// the status is always "active" in search, so sending it would add nothing.
+// the description is sent, so a student can tell apart groups that have the same subject and topic.
+// every logged-in person can already read it on the group page. the card shows only the first lines of it.
+// the status is left out. it is always "active" in search, so sending it would add nothing.
 export const GROUP_CARD_SELECT = {
   id: true,
   title: true,
   topic: true,
+  // the text written by the leader about the group.
+  description: true,
   examDate: true,
   mode: true,
   location: true,
@@ -126,6 +129,8 @@ export interface GroupCard {
   id: number;
   title: string;
   topic: string | null;
+  // the leader's own words about the group.
+  description: string;
   // the exam date as "YYYY-MM-DD", or null for a group with no exam.
   examDate: string | null;
   mode: Mode;
@@ -190,6 +195,7 @@ function toGroupCard(row: GroupCardRow): GroupCard {
     id: row.id,
     title: row.title,
     topic: row.topic,
+    description: row.description,
     examDate: toDateOnly(row.examDate),
     mode: row.mode,
     location: row.location,

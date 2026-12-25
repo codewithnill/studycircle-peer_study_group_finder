@@ -19,6 +19,8 @@ type EmptyStateProps = {
   message?: string;
   // the optional button. without it, no button shows.
   action?: EmptyStateAction;
+  // an optional second link, shown beside the first button in the quieter outline look.
+  secondaryAction?: { label: string; href: string };
 };
 
 /**
@@ -27,7 +29,7 @@ type EmptyStateProps = {
  * note: an onClick action works only when the parent is a client component,
  * because a function cannot travel from the server to the browser. a link (href) works everywhere.
  */
-export function EmptyState({ title, message, action }: EmptyStateProps) {
+export function EmptyState({ title, message, action, secondaryAction }: EmptyStateProps) {
   return (
     // the card: the same shape as the loading and error cards, so a page can switch between them without jumping.
     <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/70 px-4 py-12 text-center">
@@ -48,22 +50,33 @@ export function EmptyState({ title, message, action }: EmptyStateProps) {
         {message && <p className="mx-auto max-w-md text-sm text-muted">{message}</p>}
       </div>
 
-      {/* the button: a link when "href" is given, a real button when "onClick" is given, nothing when there is no action.
-          it uses the primary gradient look, because moving forward is the main action here. */}
-      {action?.href !== undefined && (
-        <Link href={action.href} className={buttonStyles({ variant: "primary" })}>
-          {action.label}
-        </Link>
-      )}
-      {action?.onClick !== undefined && (
-        // type="button" stops the button from acting like a form submit button.
-        <button
-          type="button"
-          onClick={action.onClick}
-          className={buttonStyles({ variant: "primary" })}
-        >
-          {action.label}
-        </button>
+      {/* the buttons sit side by side, and move onto two lines on a narrow phone. */}
+      {(action || secondaryAction) && (
+        <div className="flex flex-wrap justify-center gap-3">
+          {/* the button: a link when "href" is given, a real button when "onClick" is given, nothing when there is no action.
+              it uses the primary gradient look, because moving forward is the main action here. */}
+          {action?.href !== undefined && (
+            <Link href={action.href} className={buttonStyles({ variant: "primary" })}>
+              {action.label}
+            </Link>
+          )}
+          {action?.onClick !== undefined && (
+            // type="button" stops the button from acting like a form submit button.
+            <button
+              type="button"
+              onClick={action.onClick}
+              className={buttonStyles({ variant: "primary" })}
+            >
+              {action.label}
+            </button>
+          )}
+          {/* the second button, for a second way forward, for example "Create a group". */}
+          {secondaryAction && (
+            <Link href={secondaryAction.href} className={buttonStyles({ variant: "outline" })}>
+              {secondaryAction.label}
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

@@ -11,7 +11,7 @@ export const OLD_OFFICE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a,
 
 // builds a zip file that holds empty entries with the given names.
 // only the parts that the content check reads are filled in.
-export function zipWith(names: string[]): Buffer {
+export function zipWith(names: string[], options: { locked?: boolean } = {}): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
@@ -25,6 +25,8 @@ export function zipWith(names: string[]): Buffer {
     // the record of the same entry in the list at the end.
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
+    // the first flag bit marks a thing that is locked with a password.
+    central.writeUInt16LE(options.locked ? 1 : 0, 8);
     central.writeUInt16LE(nameBytes.length, 28);
     central.writeUInt32LE(offset, 42);
 
@@ -45,5 +47,6 @@ export function zipWith(names: string[]): Buffer {
   return Buffer.concat([...locals, centralBytes, end]);
 }
 
+export const ZIP = zipWith(['notes.txt', 'week1/graphs.pdf']);
 export const DOCX = zipWith(['[Content_Types].xml', 'word/document.xml']);
 export const PPTX = zipWith(['[Content_Types].xml', 'ppt/presentation.xml']);
