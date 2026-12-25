@@ -63,9 +63,11 @@ const GROUP_KEYS = [
 ];
 
 // the exact keys of a group card in the search, sorted a to z.
-// safety: no description, status, my_role, is_flagged, or email.
+// safety: no status, my_role, is_flagged, or email.
 const CARD_KEYS = [
   'created_at',
+  // a short text about the group. it helps to tell similar groups apart.
+  'description',
   'exam_date',
   'id',
   'leader',
