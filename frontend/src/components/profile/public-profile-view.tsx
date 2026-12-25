@@ -7,6 +7,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 // borrows the top card of a profile.
 import { ProfileHero } from "@/components/profile/profile-hero";
+// borrows the comparison card and the list of shared groups.
+import { SharedGroups } from "@/components/profile/shared-groups";
+import { YouAndThem } from "@/components/profile/you-and-them";
 // borrows the shared pieces.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,7 +22,7 @@ import { getErrorStatus } from "@/lib/api-error";
 // borrows the profile call and the error words.
 import { getOwnProfile, getProfileError, getPublicProfile } from "@/lib/profile";
 // borrows the shape of a public profile.
-import type { PublicProfile } from "@/types/profile";
+import type { OwnProfile, PublicProfile } from "@/types/profile";
 
 type State =
   | { status: "loading" }
@@ -40,25 +43,29 @@ export function PublicProfileView({ userId }: { userId: string }) {
   const isValidId = USER_ID_PATTERN.test(userId);
   const [state, setState] = useState<State>(isValidId ? { status: "loading" } : { status: "not-found" });
   const [attempt, setAttempt] = useState(0);
-  // the ids of the own subjects, to mark the ones both people have.
-  const [ownIds, setOwnIds] = useState<number[]>([]);
+  // the own profile, needed to compare the two people.
+  const [own, setOwn] = useState<OwnProfile | null>(null);
+  const [ownError, setOwnError] = useState("");
+  const [ownAttempt, setOwnAttempt] = useState(0);
   const isOwn = user !== null && user !== undefined && String(user.id) === userId;
 
-  // loads the own subjects. not needed on the own public view.
+  // loads the own profile. not needed on the own public view.
   useEffect(() => {
     if (!isValidId || isOwn) return;
     let ignore = false;
     getOwnProfile()
-      .then((own) => {
-        if (!ignore) setOwnIds(own.subjects.map((subject) => subject.id));
+      .then((profile) => {
+        if (!ignore) setOwn(profile);
       })
-      // the page works without the marks, so a failure is left quiet.
-      .catch(() => {});
+      .catch((caught: unknown) => {
+        if (!ignore) setOwnError(getProfileError(caught));
+      });
     return () => {
       ignore = true;
     };
-  }, [isValidId, isOwn]);
+  }, [isValidId, isOwn, ownAttempt]);
 
+  // loads the profile of the other person.
   useEffect(() => {
     if (!isValidId) return;
     let ignore = false;
@@ -113,8 +120,8 @@ export function PublicProfileView({ userId }: { userId: string }) {
   }
 
   const { profile } = state;
-  // counts the subjects both people have. it is 0 on the own public view.
-  const shared = isOwn ? 0 : profile.subjects.filter((subject) => ownIds.includes(subject.id)).length;
+  // the ids of the own subjects, to mark the ones both people have.
+  const ownIds = own?.subjects.map((subject) => subject.id) ?? [];
 
   return (
     <div className={COLUMN}>
@@ -129,17 +136,33 @@ export function PublicProfileView({ userId }: { userId: string }) {
           ) : undefined
         }
       />
+      {/* nothing to compare on the own public view. */}
+      {!isOwn &&
+        (own ? (
+          <YouAndThem me={own} them={profile} />
+        ) : ownError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+            <p className="text-danger">Could not compare the profiles. {ownError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setOwnError("");
+                setOwnAttempt((value) => value + 1);
+              }}
+              className={buttonStyles({ variant: "outline", size: "sm" })}
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p role="status" className="text-sm text-muted">
+            Comparing your profiles...
+          </p>
+        ))}
       <section aria-labelledby="interests-title" className={CARD}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="interests-title" className="font-display text-lg font-semibold">
-            Subjects of interest
-          </h2>
-          {shared > 0 && (
-            <p className="text-sm font-semibold text-accent">
-              {shared} {shared === 1 ? "subject" : "subjects"} in common
-            </p>
-          )}
-        </div>
+        <h2 id="interests-title" className="font-display text-lg font-semibold">
+          Subjects of interest
+        </h2>
         {profile.subjects.length === 0 ? (
           <p className="text-sm text-muted">No subjects yet.</p>
         ) : (
@@ -163,6 +186,8 @@ export function PublicProfileView({ userId }: { userId: string }) {
           </ul>
         )}
       </section>
+      {/* the "key" starts the list fresh when another profile is opened. */}
+      {!isOwn && <SharedGroups key={profile.id} userId={profile.id} />}
     </div>
   );
 }
