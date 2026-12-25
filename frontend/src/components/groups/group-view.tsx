@@ -13,6 +13,8 @@ import { ChatDrawer } from "@/components/groups/chat-drawer";
 import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the "Files" tab, where members share study files.
 import { GroupFiles } from "@/components/files/group-files";
+// borrows the "Sessions" tab: the planned study times of the group.
+import { GroupSessions } from "@/components/sessions/group-sessions";
 // borrows the top card and the members card of this page.
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
@@ -52,8 +54,8 @@ const GROUP_ID_PATTERN = /^[1-9][0-9]*$/;
 // the page column, shared by every state, so nothing jumps sideways.
 const COLUMN = "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6";
 
-// the tabs of this page. members get "files", and only the leader gets "requests".
-type Tab = "overview" | "files" | "requests";
+// the tabs of this page. members get "sessions" and "files", and only the leader gets "requests".
+type Tab = "overview" | "sessions" | "files" | "requests";
 
 // the look of one tab button, and the extra look of the open and closed ones.
 const TAB_BASE = "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 font-display text-sm font-semibold";
@@ -86,6 +88,10 @@ export function GroupView({ groupId }: GroupViewProps) {
   const wantedTab = searchParams.get("tab");
   // true after the files tab found that this person is not a member any more.
   const [lostFiles, setLostFiles] = useState(false);
+  // true after the sessions tab found that this person is not a member any more.
+  const [lostSessions, setLostSessions] = useState(false);
+  // which list of the sessions tab is open. it is kept in the address, so a reload keeps it.
+  const sessionWhen = searchParams.get("when") === "past" ? "past" : "upcoming";
 
   // asks the api for the group.
   useEffect(() => {
@@ -152,6 +158,15 @@ export function GroupView({ groupId }: GroupViewProps) {
   }
 
   // updates the counts at once after the leader removed a member, then checks with the server.
+  // runs when the sessions tab is refused. the tab closes at once, then the group is loaded again.
+  function handleSessionsLost() {
+    setLostSessions(true);
+    setState((current) =>
+      current.status === "ready" ? { status: "ready", group: { ...current.group, my_role: null } } : current,
+    );
+    refreshGroup();
+  }
+
   function handleMemberRemoved() {
     setState((current) =>
       current.status === "ready"
@@ -251,18 +266,20 @@ export function GroupView({ groupId }: GroupViewProps) {
 
   // the tabs this person may see, in the order on screen.
   const tabs: Tab[] = ["overview"];
-  if (isMember) tabs.push("files");
+  if (isMember) tabs.push("sessions", "files");
   if (isLeader) tabs.push("requests");
   // safety: a tab typed into the address by a person who may not see it still shows the overview.
   const activeTab: Tab = tabs.find((tab) => tab === wantedTab) ?? "overview";
 
   // changes the address without adding a new step to the Back button, and without scrolling up.
   // the tab and the chat are written together, so changing one does not lose the other.
-  function setAddress(tab: Tab, chatOpen: boolean) {
+  function setAddress(tab: Tab, chatOpen: boolean, when: "upcoming" | "past" = sessionWhen) {
     const params = new URLSearchParams();
     // the overview is the normal view, so it is not written into the address.
     if (tab !== "overview") params.set("tab", tab);
     if (chatOpen) params.set("chat", "open");
+    // only the sessions tab uses "when", and "upcoming" is the normal view.
+    if (tab === "sessions" && when === "past") params.set("when", "past");
     const query = params.toString();
     router.replace(query ? `/groups/${group.id}?${query}` : `/groups/${group.id}`, { scroll: false });
   }
@@ -341,6 +358,14 @@ export function GroupView({ groupId }: GroupViewProps) {
         )}
 
         {/* the tab bar. later tabs (sessions, posts) are added beside these. */}
+        {/* shown after the sessions tab found that this person lost access. */}
+        {lostSessions && !isMember && (
+          <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/5 px-4 py-4 text-sm">
+            <p className="font-display text-base font-semibold">The sessions are closed for you</p>
+            <p className="mt-1 text-muted">You are not a member of this group. Only members can see its sessions.</p>
+          </div>
+        )}
+
         <div role="tablist" aria-label="Group sections" onKeyDown={handleTabKeys} className="flex gap-1 border-b border-line">
           <button
             type="button"
@@ -355,6 +380,20 @@ export function GroupView({ groupId }: GroupViewProps) {
           >
             Overview
           </button>
+          {isMember && (
+            <button
+              type="button"
+              role="tab"
+              id="tab-sessions"
+              aria-selected={activeTab === "sessions"}
+              aria-controls="panel-sessions"
+              tabIndex={activeTab === "sessions" ? 0 : -1}
+              onClick={() => openTab("sessions")}
+              className={`${TAB_BASE} ${activeTab === "sessions" ? TAB_ON : TAB_OFF}`}
+            >
+              Sessions
+            </button>
+          )}
           {isMember && (
             <button
               type="button"
@@ -425,6 +464,22 @@ export function GroupView({ groupId }: GroupViewProps) {
         )}
 
         {/* the content of the "Files" tab, for members only. */}
+        {/* the content of the "Sessions" tab, for members only. */}
+        {activeTab === "sessions" && (
+          <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions">
+            <GroupSessions
+              groupId={group.id}
+              groupMode={group.mode}
+              isLeader={isLeader}
+              isArchived={group.status === "archived"}
+              when={sessionWhen}
+              onWhenChange={(when) => setAddress("sessions", isChatOpen, when)}
+              onLost={handleSessionsLost}
+              onGroupChanged={refreshGroup}
+            />
+          </div>
+        )}
+
         {activeTab === "files" && (
           <div role="tabpanel" id="panel-files" aria-labelledby="tab-files">
             <GroupFiles

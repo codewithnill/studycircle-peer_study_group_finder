@@ -1,0 +1,197 @@
+"use client";
+
+// borrows react's memory tool, and the type of a form send event.
+import { useState, type FormEvent } from "react";
+// borrows the shared button look.
+import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared date field, dropdown, and text boxes, so this form looks like every other form.
+import { DatePicker } from "@/components/ui/date-picker";
+import { FormField, TextAreaField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
+// borrows the reader of the server's field errors.
+import { getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
+// borrows today's date in bangladesh.
+import { todayInBangladesh } from "@/lib/exam-date";
+// borrows the time helpers.
+import { formatClock, toBangladeshParts, type TimeFormat } from "@/lib/session-time";
+// borrows the limits, the request body shape, and the error words.
+import * as rules from "@/lib/sessions";
+// borrows the shapes. "import type" loads no running code.
+import type { GroupMode } from "@/types/group";
+import type { StudySession } from "@/types/session";
+
+// every start time of one day, in steps of 15 minutes: "00:00" to "23:45".
+const TIMES = Array.from({ length: 96 }, (_, index) => {
+  const hour = String(Math.floor(index / 4)).padStart(2, "0");
+  const minute = String((index % 4) * 15).padStart(2, "0");
+  return `${hour}:${minute}`;
+});
+
+// the length choices in minutes, inside the backend's 15 to 480.
+const LENGTHS = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480];
+
+// writes a number of minutes in words, for example "1 hour 30 minutes".
+export function lengthWords(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [
+    hours > 0 ? `${hours} hour${hours > 1 ? "s" : ""}` : "",
+    rest > 0 ? `${rest} minutes` : "",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
+type SessionFormProps = {
+  // the session being edited, or null for a new one.
+  session: StudySession | null;
+  // the mode a new session starts with (the group's own mode).
+  defaultMode: GroupMode;
+  timeFormat: TimeFormat;
+  // sends the data. a failed request throws, and the form shows why.
+  onSubmit: (body: rules.SessionBody) => Promise<void>;
+  onCancel: () => void;
+};
+
+/** the form for a new session or a changed one. */
+export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCancel }: SessionFormProps) {
+  // the saved day and clock, when editing.
+  const saved = session ? toBangladeshParts(session.scheduled_at) : null;
+
+  // one piece of memory for each box. useState keeps a value between redraws.
+  const [title, setTitle] = useState(session?.title ?? "");
+  const [date, setDate] = useState(saved?.date ?? "");
+  const [time, setTime] = useState(saved?.time ?? "");
+  const [length, setLength] = useState(String(session?.duration_minutes ?? 60));
+  const [mode, setMode] = useState<GroupMode>(session?.mode ?? defaultMode);
+  const [link, setLink] = useState(session?.meeting_link ?? "");
+  const [location, setLocation] = useState(session?.location ?? "");
+  const [topic, setTopic] = useState(session?.topic ?? "");
+  const [description, setDescription] = useState(session?.description ?? "");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [problem, setProblem] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  // a time made with another tool (like 18:05) is added, so editing does not lose it.
+  const times = time && !TIMES.includes(time) ? [...TIMES, time].sort() : TIMES;
+  const lengths = LENGTHS.includes(Number(length)) ? LENGTHS : [...LENGTHS, Number(length)].sort((a, b) => a - b);
+
+  // checks the boxes in the browser first. the server checks everything again.
+  function check(timeChanged: boolean): FieldErrors {
+    const found: FieldErrors = {};
+    if (title.trim().length < rules.TITLE_MIN) found.title = [`Write at least ${rules.TITLE_MIN} letters`];
+    if (!date) found.date = ["Choose a day"];
+    if (!time) found.time = ["Choose a start time"];
+    // an unchanged old time is allowed on an edit, the same as on the server.
+    if (date && time && timeChanged) {
+      // "+06:00" says the clock is bangladesh time.
+      const start = new Date(`${date}T${time}:00+06:00`).getTime();
+      if (start <= Date.now()) found.time = ["The session must start in the future"];
+      if (start > Date.now() + rules.MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000) {
+        found.date = ["The session must start within one year"];
+      }
+    }
+    if (mode === "online" && !link.trim().startsWith("https://")) {
+      found.meeting_link = ["Write a full link that starts with https://"];
+    }
+    if (mode === "in_person" && !location.trim()) found.location = ["Write the place"];
+    return found;
+  }
+
+  // runs when "Save" is pressed.
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    // stops the browser from reloading the page.
+    event.preventDefault();
+    const timeChanged = !saved || saved.date !== date || saved.time !== time;
+    const found = check(timeChanged);
+    setErrors(found);
+    setProblem("");
+    if (Object.keys(found).length > 0) return;
+
+    setIsSaving(true);
+    try {
+      await onSubmit({
+        title: title.trim(),
+        topic: topic.trim() || null,
+        description: description.trim() || null,
+        // the time is left out when an edit did not change it.
+        ...(timeChanged && { scheduled_at: `${date}T${time}:00+06:00` }),
+        duration_minutes: Number(length),
+        mode,
+        // the server refuses a link on an in person session, and a place on an online one.
+        location: mode === "in_person" ? location.trim() : null,
+        meeting_link: mode === "online" ? link.trim() : null,
+      });
+    } catch (error) {
+      const fields = getFieldErrors(error);
+      setErrors(fields);
+      // a 400 with a field list shows under the boxes, and everything else in the red box.
+      if (getErrorStatus(error) !== 400 || Object.keys(fields).length === 0) {
+        setProblem(rules.getSessionErrorText(error));
+      } else {
+        setProblem("Please check the marked boxes.");
+      }
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      // "noValidate" turns off the browser's own popups, so the messages look like the rest of the app.
+      noValidate
+      aria-label={session ? "Edit session" : "New session"}
+      className="flex flex-col gap-4 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-6"
+    >
+      <h3 className="font-display text-lg font-semibold">{session ? "Edit session" : "New session"}</h3>
+      {session && <p className="text-sm text-muted">Members are not told about changes.</p>}
+
+      <FormField id="session-title" label="Title" value={title} maxLength={rules.TITLE_MAX} errors={errors.title}
+        onChange={(event) => setTitle(event.target.value)} />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <DatePicker id="session-date" label="Date" value={date} onChange={setDate} placeholder="Choose a day"
+          min={todayInBangladesh(new Date())} errors={errors.date ?? errors.scheduled_at} />
+        <Select id="session-time" label="Start time" value={time} onChange={setTime} errors={errors.time}
+          options={times.map((value) => ({ value, label: formatClock(value, timeFormat) }))} />
+        <Select id="session-length" label="Length" value={length} onChange={setLength} errors={errors.duration_minutes}
+          options={lengths.map((value) => ({ value: String(value), label: lengthWords(value) }))} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Select id="session-mode" label="Mode" value={mode} onChange={(value) => setMode(value as GroupMode)}
+          options={[{ value: "online", label: "Online" }, { value: "in_person", label: "In person" }]} />
+        <div className="sm:col-span-2">
+          {mode === "online" ? (
+            <FormField id="session-link" label="Meeting link" type="url" value={link} maxLength={rules.LINK_MAX}
+              placeholder="https://meet.example.com/abc" errors={errors.meeting_link}
+              onChange={(event) => setLink(event.target.value)} />
+          ) : (
+            <FormField id="session-location" label="Location" value={location} maxLength={rules.PLACE_MAX}
+              errors={errors.location} onChange={(event) => setLocation(event.target.value)} />
+          )}
+        </div>
+      </div>
+
+      <FormField id="session-topic" label="Topic" optional value={topic} maxLength={rules.TOPIC_MAX} errors={errors.topic}
+        onChange={(event) => setTopic(event.target.value)} />
+      <TextAreaField id="session-description" label="Description" optional rows={3} value={description}
+        maxLength={rules.DESCRIPTION_MAX} errors={errors.description}
+        onChange={(event) => setDescription(event.target.value)} />
+
+      {problem && (
+        <p role="alert" className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
+          {problem}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" disabled={isSaving} className={buttonStyles()}>
+          {isSaving ? "Saving..." : session ? "Save changes" : "Create session"}
+        </button>
+        <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "ghost" })}>
+          Close
+        </button>
+      </div>
+    </form>
+  );
+}

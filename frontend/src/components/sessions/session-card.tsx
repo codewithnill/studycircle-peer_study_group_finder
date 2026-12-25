@@ -1,0 +1,241 @@
+"use client";
+
+// borrows react's tools for memory and for running code after the screen is drawn.
+import { useEffect, useState } from "react";
+// borrows the other pieces of this tab.
+import { AttendancePanel } from "@/components/sessions/attendance-panel";
+import { lengthWords } from "@/components/sessions/session-form";
+// borrows the shared button look, the "are you sure?" box, and the text box.
+import { buttonStyles } from "@/components/ui/button-styles";
+import { ConfirmBox } from "@/components/ui/confirm-box";
+import { FormField } from "@/components/ui/form-field";
+// borrows the status code reader.
+import { getErrorStatus } from "@/lib/api-error";
+// borrows the time writer.
+import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
+// borrows the session calls.
+import * as sessions from "@/lib/sessions";
+// borrows the shapes. "import type" loads no running code.
+import type { SessionAttendee, StudySession } from "@/types/session";
+
+const CHIP = "rounded-full border px-3 py-1 text-xs font-semibold";
+const CYAN = `${CHIP} border-accent/40 bg-accent/10 text-accent`;
+const VIOLET = `${CHIP} border-primary/40 bg-primary/10 text-foreground`;
+const RED = `${CHIP} border-danger/40 bg-danger/5 text-danger`;
+
+type SessionCardProps = {
+  session: StudySession;
+  now: Date;
+  timeFormat: TimeFormat;
+  isLeader: boolean;
+  isArchived: boolean;
+  onEdit: () => void;
+  // reloads the list after a change. the words show at the top of the tab.
+  onChanged: (message: string) => void;
+  onFailed: (error: unknown) => void;
+};
+
+/**
+ * one session with every action on it.
+ * safety: the titles and names were typed by people. react shows them as plain text, so they never run as code.
+ */
+export function SessionCard({ session, now, timeFormat, isLeader, isArchived, onEdit, onChanged, onFailed }: SessionCardProps) {
+  // which extra box is open under the card.
+  const [panel, setPanel] = useState<"cancel" | "complete" | "people" | "attendance" | null>(null);
+  const [reason, setReason] = useState("");
+  const [isBusy, setIsBusy] = useState(false);
+  // the people of the session. null while loading.
+  const [people, setPeople] = useState<SessionAttendee[] | null>(null);
+  const [peopleError, setPeopleError] = useState("");
+
+  const isScheduled = session.status === "scheduled";
+  const isCompleted = session.status === "completed";
+  const hasStarted = new Date(session.scheduled_at) <= now;
+  const hasEnded = new Date(session.ends_at) <= now;
+  const canReply = isScheduled && !hasStarted && !isArchived;
+
+  // loads the names when "show who" is opened, and again after the count changes.
+  useEffect(() => {
+    if (panel !== "people") return;
+    let ignore = false;
+    sessions
+      .getSession(session.id)
+      .then((details) => {
+        if (ignore) return;
+        setPeople(details.attendees);
+        setPeopleError("");
+      })
+      .catch((error: unknown) => {
+        if (!ignore) setPeopleError(sessions.getSessionErrorText(error));
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [panel, session.id, session.attending_count, session.i_am_attending]);
+
+  // runs one action, then reloads the list or reports the error.
+  async function run(action: () => Promise<void>, message: string) {
+    setIsBusy(true);
+    try {
+      await action();
+      setPanel(null);
+      onChanged(message);
+    } catch (error) {
+      // an old screen (403, 404, 409) closes the box, because the choice may no longer exist.
+      if ([403, 404, 409].includes(getErrorStatus(error) ?? 0)) setPanel(null);
+      onFailed(error);
+    }
+    setIsBusy(false);
+  }
+
+  // for a completed session only the people who came are listed.
+  const shownPeople = isCompleted ? people?.filter((person) => person.attended === true) : people;
+  const toggleButton = buttonStyles({ variant: "ghost", size: "sm" });
+
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <p className="font-display text-sm font-semibold text-accent">
+          {formatSessionTime(session.scheduled_at, now, timeFormat)}
+          {session.duration_minutes !== null && ` · ${lengthWords(session.duration_minutes)}`}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <span className={session.mode === "online" ? CYAN : VIOLET}>{session.mode === "online" ? "Online" : "In person"}</span>
+          {/* the words carry the meaning, so color is never the only sign. */}
+          {session.status === "cancelled" && <span className={RED}>Cancelled</span>}
+          {isCompleted && <span className={CYAN}>Completed</span>}
+          {isScheduled && !hasStarted && <span className={VIOLET}>Scheduled</span>}
+          {isScheduled && hasStarted && !hasEnded && <span className={CYAN}>Happening now</span>}
+          {isScheduled && hasEnded && <span className={VIOLET}>Not marked yet</span>}
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 className="font-display text-lg font-semibold wrap-break-word">{session.title}</h3>
+        {session.topic && <p className="text-sm font-medium wrap-break-word">{session.topic}</p>}
+        {session.description && (
+          <p className="text-sm wrap-break-word whitespace-pre-line text-muted">{session.description}</p>
+        )}
+      </div>
+
+      {session.location && <p className="text-sm wrap-break-word text-muted">Place: {session.location}</p>}
+      {/* safety: only an https address becomes a link, so a "javascript:" address can never run. */}
+      {session.meeting_link?.startsWith("https://") && (
+        <p className="text-sm break-all">
+          <a href={session.meeting_link} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+            {session.meeting_link}
+          </a>
+        </p>
+      )}
+      {session.cancel_reason && <p className="text-sm wrap-break-word text-danger">Reason: {session.cancel_reason}</p>}
+
+      {session.status !== "cancelled" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <button type="button" className={toggleButton} aria-expanded={panel === "people"}
+            onClick={() => setPanel(panel === "people" ? null : "people")}>
+            {/* after completion the count also holds absent people, so it is not shown. */}
+            {isCompleted ? "Show who came" : `${session.attending_count} attending · Show who`}
+          </button>
+          {canReply && (
+            <button type="button" disabled={isBusy}
+              className={buttonStyles({ variant: session.i_am_attending ? "outline" : "primary", size: "sm" })}
+              onClick={() =>
+                run(
+                  () => sessions.setAttending(session.id, !session.i_am_attending),
+                  session.i_am_attending ? "Your reply was taken back." : "You will attend.",
+                )
+              }>
+              {session.i_am_attending ? "✓ Attending · Take back" : "I will attend"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {panel === "people" && (
+        <div className="rounded-xl border border-line bg-background/60 p-4 text-sm">
+          {peopleError ? (
+            <p role="alert" className="text-danger">{peopleError}</p>
+          ) : !shownPeople ? (
+            <p role="status" className="text-muted">Loading...</p>
+          ) : shownPeople.length === 0 ? (
+            <p className="text-muted">{isCompleted ? "Nobody is marked as came yet." : "Nobody has replied yet."}</p>
+          ) : (
+            <>
+              <p className="mb-2 font-semibold">
+                {shownPeople.length} {isCompleted ? "came" : "attending"}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {shownPeople.map((person) => (
+                  <li key={person.user_id} className="rounded-full border border-line bg-surface-raised px-3 py-1 text-xs">
+                    {person.name}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+
+      {isLeader && (isCompleted || (isScheduled && !isArchived)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {isScheduled && (
+            <>
+              <button type="button" onClick={onEdit} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                Edit
+              </button>
+              <button type="button" onClick={() => setPanel("cancel")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                Cancel session
+              </button>
+              <button type="button" disabled={!hasStarted} onClick={() => setPanel("complete")}
+                className={buttonStyles({ variant: "outline", size: "sm" })}>
+                Mark as completed
+              </button>
+              {!hasStarted && <span className="text-xs text-muted">Can be completed after it starts.</span>}
+            </>
+          )}
+          {isCompleted && (
+            <button type="button" aria-expanded={panel === "attendance"} className={buttonStyles({ variant: "outline", size: "sm" })}
+              onClick={() => setPanel(panel === "attendance" ? null : "attendance")}>
+              Attendance and report
+            </button>
+          )}
+        </div>
+      )}
+
+      {panel === "complete" && (
+        <ConfirmBox
+          question="Mark this session as completed?"
+          detail="This cannot be undone. After this, the attendance can be marked."
+          cancelLabel="Not now"
+          confirmLabel="Yes, completed"
+          busyLabel="Saving..."
+          isBusy={isBusy}
+          onCancel={() => setPanel(null)}
+          onConfirm={() => run(() => sessions.completeSession(session.id), "The session is marked as completed.")}
+        />
+      )}
+
+      {panel === "cancel" && (
+        <div role="group" aria-label="Cancel this session" className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
+          <p className="text-sm font-semibold">Cancel this session? Members will be told. This cannot be undone.</p>
+          <FormField id={`cancel-reason-${session.id}`} label="Reason" optional value={reason}
+            maxLength={sessions.REASON_MAX} onChange={(event) => setReason(event.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" autoFocus disabled={isBusy} onClick={() => setPanel(null)} className={toggleButton}>
+              Keep session
+            </button>
+            <button type="button" disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}
+              onClick={() => run(() => sessions.cancelSession(session.id, reason.trim()), "The session was cancelled.")}>
+              {isBusy ? "Cancelling..." : "Yes, cancel it"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {panel === "attendance" && (
+        <AttendancePanel sessionId={session.id} groupId={session.group_id} isArchived={isArchived}
+          timeFormat={timeFormat} onFailed={onFailed} />
+      )}
+    </article>
+  );
+}
