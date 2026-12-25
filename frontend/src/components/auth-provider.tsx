@@ -54,6 +54,9 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 // because these pages already are the place to log in.
 const LOGIN_PAGES: readonly string[] = ["/login", "/register"];
 
+// the name of the note that tells the other tabs which account this browser is using.
+const ACCOUNT_NOTE_KEY = "studycircle-account";
+
 // the GET /auth/me request that is running right now, or null when none is running.
 // it lives outside the component on purpose, so every caller can see it.
 // safety: react's StrictMode runs effects twice in development. without this shared request,
@@ -175,6 +178,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setSessionEndedListener(null);
     };
   }, [status, pathname, router]);
+
+  // keeps every tab of this browser on the same account.
+  // all normal tabs share one set of login cookies. when another tab logs in or out,
+  // this tab would still show the old name while its requests are sent as the new account.
+  useEffect(() => {
+    // the answer is not known yet, or the server did not reply, so there is nothing to compare.
+    if (status !== "logged-in" && status !== "logged-out") return;
+
+    // the number of the account shown in this tab, or the word "out".
+    // safety: only the id number is written, never a name, an email, or a token.
+    const account = user ? String(user.id) : "out";
+
+    try {
+      // the browser tells every other tab of this site when this value changes.
+      window.localStorage.setItem(ACCOUNT_NOTE_KEY, account);
+    } catch {
+      // some browser settings block storage. the app still works, without this check.
+    }
+
+    // runs when another tab writes a different value.
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== ACCOUNT_NOTE_KEY || event.newValue === null) return;
+      // another account, or a logout: a full reload throws away everything of the old account,
+      // such as lists, typed text, and the open chat connection.
+      if (event.newValue !== account) window.location.reload();
+    }
+
+    window.addEventListener("storage", handleStorage);
+    // the cleanup stops listening before the effect runs again.
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [status, user]);
 
   // asks the server again and updates the box. useCallback keeps the same function between draws.
   const reload = useCallback(async () => {
