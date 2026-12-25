@@ -1,6 +1,6 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added. Edited on 25 December 2026 (the version stays v2): the study hub, the group files tab, and the same account in every tab were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added. Edited on 25 December 2026 (the version stays v2): the study hub, the group files tab, and the same account in every tab were added. Edited on 25 December 2026 (the version stays v2): the own profile page and the public profile page were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
@@ -9,6 +9,7 @@
 **Members and editing (24 December 2026):** A member can leave a group. The leader can remove a member, hand over leadership, and edit the group (`/groups/[id]/edit`). No package was added.
 **Study hub (25 December 2026):** The study hub (`/dashboard`) is built and is the page after login. All page lists use one shared pagination, and the header has new links (Decisions 32 and 33, Step 31). No package was added.  
 **Group files (25 December 2026):** Members share files on the **Files** tab of the group page (Decisions 34 and 35, Step 32). All open tabs now follow one logged in account (Decision 36). No package was added.
+**Profile pages (25 December 2026):** A student can view and edit the own profile at `/profile`, with photos and subjects, and see another student at `/users/[id]` (Decisions 37 to 40, Step 33). No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -112,6 +113,8 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/groups/[id]?tab=files` | Built (25 December 2026), members only | The shared files of the group (Decision 34) |
 | `/requests` | Built (24 December 2026), needs a login | The student's own join requests, titled "Join requests". `?page=` picks the page (Decision 28). |
 | `/dashboard` | Built (25 December 2026), needs a login | Study hub, the home page after login (Decision 32) |
+| `/profile` | Built (25 December 2026), needs a login | The own profile: view and edit (Decision 37) |
+| `/users/[id]` | Built (25 December 2026), needs a login | The public profile of one student (Decision 39) |
 
 `/dashboard` lives in the `(site)/(protected)` folder, so it needs a login. The header and the landing page link to it. The landing page sections are reached with `/#how-it-works`, `/#features`, `/#leaders`, `/#about`, and `/#faq`.
 
@@ -414,6 +417,52 @@ All normal tabs of one browser share the login cookies. After a login as another
 | Blocked storage | The app works as before, without this check | Some browser settings block storage |
 
 To test two accounts side by side, use a normal window and a private window.
+
+### Decision 37 — the own profile page (25 December 2026)
+
+A clear profile helps a group leader decide about a join request, and helps students see who they study with.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Addresses | `/profile` for the own page, `/users/[id]` for others, both inside `(protected)` | The API needs a login for both |
+| Editing | A form opens on the same page with "Edit profile". Only changed values are sent. An emptied field is sent as `null`. | No second page, and the server refuses an empty change |
+| Department | The shared list (Decision 17) with "Other" | The same names as the sign up form |
+| Subjects | Added and removed one at a time, saved at once, at most 10 | The API works one subject at a time |
+| Completeness | A ring with a percent over 6 items: profile photo, cover, department, year, bio, and at least one subject. Each missing item is a button that jumps to it. At 100% it offers "Find study groups". | A fuller profile helps others choose. Worked out in the browser. |
+| Suggested groups | Up to 3 open groups for the own subjects, without joined or full groups | A short way from the profile to a study group |
+| Account card | Email with "Copy email", "View public profile", and "Log out" | The account actions in one place |
+| Header | The name chip shows the photo and opens `/profile` | Easy to find |
+| Links to profiles | Names in the members list and on join requests open `/users/[id]` | A leader can check a student before answering |
+
+### Decision 38 — profile and cover photos (25 December 2026)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Rules | PNG or JPEG, up to 5 MB, written in the photo menu. Checked in the browser first. | The student hears about a bad file at once. The server checks the real content again. |
+| Reading a photo | Through the shared Axios client as a file in memory (`hooks/use-photo.ts`) | The photos need a login, and an old login renews itself |
+| Profile photo | A preview, then "Save profile photo" | A wrong photo is not sent |
+| Cover photo | Moved and zoomed before saving (drag, slider, pinch, or keys). The browser cuts the chosen part and sends a 1500 x 500 JPEG. | The saved cover looks exactly like the preview, with no backend change |
+| Cover shape | 4 to 1 on every screen | The same part shows on a phone and a laptop |
+| Remove | The shared confirm box asks first | No removal by mistake |
+
+### Decision 39 — the public profile page (25 December 2026)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| What shows | Name, department, year, bio, subjects, and photos. No email and no role. | The server never sends them for another person |
+| Missing account | "This profile does not exist" for an unknown id, a wrong id, and a suspended or deleted account. A wrong id sends no request. | Nobody learns why an account is hidden |
+| Own id | "Edit my profile", and no comparison or shared groups | There is nothing to compare |
+
+### Decision 40 — comparing two students (25 December 2026)
+
+It helps a student see quickly whether another student is a good study partner.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| "You and ..." card | Three boxes: department, year, and subjects, using the full name of the other student | A first word like "Md" is not enough to name a person |
+| Words | "Same", "Different", "None in common", "Not added" (they have not filled it), and "Add yours" (the own value is missing) | A missing value is not shown as a difference |
+| Shared groups | Reads the own groups, then the members of each one, 5 at a time, then the details of the shared ones | Only the own groups are checked, so no other group of that student is shown. No backend change. |
+| Cost | One request per own group | Fine for a few groups. A backend route would be better if students join many groups. |
 
 ---
 
@@ -943,6 +992,27 @@ No package was added. File calls wait up to 2 minutes instead of 10 seconds, bec
 **Browser checks that passed:** every allowed type, download, a blocked type and a renamed file, a file over 10 MB, unsafe ZIP files, a duplicate, the 10 file and rate limits, the pages, deleting one and several, member rights, a non-member, a removed member, an archived group, the empty and loading states, the API stopped, a phone width with keyboard use, and the landing card.
 
 
+### Step 33 — The profile pages (25 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/profile/page.tsx`, `users/[id]/page.tsx` | The two pages |
+| `components/profile/my-profile.tsx`, `public-profile-view.tsx` | Load and draw each page |
+| `components/profile/profile-hero.tsx`, `user-avatar.tsx` | The top card and the round picture |
+| `components/profile/photo-control.tsx`, `cover-cropper.tsx` | The photo menu and buttons, and the cover placement |
+| `components/profile/profile-details.tsx` | The edit form |
+| `components/profile/subjects-card.tsx`, `profile-progress.tsx`, `suggested-groups.tsx`, `account-card.tsx` | The other cards of the own page |
+| `components/profile/you-and-them.tsx`, `shared-groups.tsx` | The comparison and the shared groups |
+| `hooks/use-photo.ts`, `use-photo-editor.ts` | Download a photo, and upload or remove one |
+| `lib/profile.ts`, `lib/cover-crop.ts`, `types/profile.ts` | The calls, limits, and error texts, the cover cutting, and the reply shapes |
+| `components/auth-provider.tsx` | New `updateUser()`, so the header shows a new name at once |
+| `components/header-nav.tsx`, `logout-button.tsx` | The name chip opens `/profile`, and a list row look for "Log out" |
+| `components/groups/member-row.tsx`, `join-requests/request-card.tsx` | Names open the profiles |
+
+No package was added. A photo upload waits up to 2 minutes, because a slow network needs time.
+
+**Checks that passed:** `npm run lint`, `npm run build` (`/profile` is `○ (Static)`, `/users/[id]` is `ƒ (Dynamic)`), and 21 browser tests: editing each field, year 7 refused by the server, adding and removing subjects and an 11th subject refused, both photos with cover placement and removal, a non-photo file and a file over 5 MB, the completeness ring, suggested groups, the account card, another student's profile and the comparison states, a missing and a suspended account, the name links, keyboard use, a 360px width, and the API stopped.
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -1045,6 +1115,8 @@ studycircle-peer_study_group_finder/
 │   │   │   │   ├── groups/[id]/page.tsx     (NEW: the group page)
 │   │   │   │   ├── groups/[id]/edit/page.tsx (NEW: the edit group page)
 │   │   │   │   ├── requests/page.tsx        (NEW: the student's join requests)
+    │   │   │   │   ├── profile/page.tsx         (NEW: the own profile)
+    │   │   │   │   ├── users/[id]/page.tsx      (NEW: the public profile)
 │   │   │   │   ├── dashboard/page.tsx       (NEW: the study hub)
     │   │   │   │   └── dev/
     │   │   │   │       └── protected-test/      (NEW: the dev-only test page)
@@ -1081,6 +1153,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── join-requests/                   (NEW: both sides of join requests, Steps 27 and 28)
     │   │   ├── dashboard/                       (NEW: the study hub pieces, Step 31)
     │   │   ├── files/                           (NEW: the group files tab, Step 32)
+    │   │   ├── profile/                         (NEW: both profile pages, Step 33)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -1100,6 +1173,8 @@ studycircle-peer_study_group_finder/
     │   │   ├── use-group-chat.ts                (NEW)
     │   │   ├── use-group-requests.ts            (NEW)
     │   │   ├── use-join-request.ts              (NEW)
+    │   │   ├── use-photo.ts                     (NEW)
+    │   │   ├── use-photo-editor.ts              (NEW)
     │   │   └── use-refresh-on-return.ts         (NEW)
     │   ├── lib/
     │   │   ├── api.ts                           (the one Axios client, CHANGED: the automatic refresh)
@@ -1116,6 +1191,8 @@ studycircle-peer_study_group_finder/
     │   │   ├── members.ts                       (NEW)
     │   │   ├── dashboard.ts                     (NEW)
     │   │   ├── session-time.ts                  (NEW)
+    │   │   ├── profile.ts                       (NEW)
+    │   │   ├── cover-crop.ts                    (NEW)
     │   │   └── initials.ts                      (NEW)
     │   └── types/
     │       ├── chat.ts                          (NEW)
@@ -1123,6 +1200,7 @@ studycircle-peer_study_group_finder/
     │       ├── group.ts                         (NEW)
     │       ├── group-file.ts                    (NEW)
     │       ├── join-request.ts                  (NEW)
+    │       ├── profile.ts                       (NEW)
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
     ├── .env.local                               (never committed)
@@ -1221,6 +1299,7 @@ studycircle-peer_study_group_finder/
 21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
 22. **Archived groups can still be changed by the API.** `PATCH /groups/:id` does not refuse an archived group. The frontend hides the form. A small backend task.
 23. **Member and edit tests.** `lib/members.ts`, the member row, and the checks and `PATCH` body in `lib/group-form.ts` are good candidates for Jest tests.
+24. **Profile tests.** `lib/profile.ts` (`checkPhoto`, `getProfileItems`), the math in `lib/cover-crop.ts`, and the words of the comparison in `you-and-them.tsx` are good candidates for Jest tests.
 
 ---
 
@@ -1267,3 +1346,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 24 December 2026 | Leave, remove, and hand over (Decision 30, Step 29), and the edit group page (Decision 31, Step 30). The shared confirm box, two notes, and the new files in the folder tree. No package added. |
 | v2 (edit) | 25 December 2026 | The study hub at `/dashboard` (Decision 32, Step 31), the shared pagination and new header links (Decision 33), `AFTER_AUTH_PATH` changed to `/dashboard`, one rule, and the new files in the folder tree. No package added. |
 | v2 (edit) | 25 December 2026 | The group files tab (Decisions 34 and 35, Step 32) with upload of up to 10 files, ZIP, download, and deleting one or several, the file type icons, the `test_files/` folder, and the same account in every tab (Decision 36). No package added. |
+| v2 (edit) | 25 December 2026 | The own profile page at `/profile` and the public profile page at `/users/[id]` (Decisions 37 to 40, Step 33): editing, subjects, photos with cover placement, the completeness ring, suggested groups, the account card, the comparison of two students, and the shared groups. No package added. |

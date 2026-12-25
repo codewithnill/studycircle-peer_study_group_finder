@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -577,6 +577,54 @@ These Tailwind colors are **only for file types**. Do not use them for buttons, 
 
 ---
 
+## Part 22. The Profile Pages (`/profile` and `/users/[id]`)
+
+Both pages are `max-w-7xl` wide and share the same top card, so a person looks the same everywhere. The pieces live in `components/profile/`.
+
+### The top card (`profile-hero.tsx`)
+
+| Part | Rule |
+|---|---|
+| Card | `rounded-3xl border border-line bg-surface shadow-glow`, with no `overflow-hidden`, so a photo menu is never cut off |
+| Cover | A 4 to 1 shape on every screen, with no fade over the photo. With no photo, a violet to blue gradient. |
+| Profile photo | A circle of `h-28 w-28` (`h-32 w-32` from 640px) that overlaps the cover, with `ring-4 ring-surface`. With no photo, two letters. |
+| Text | Name, a violet tag for the department, a cyan tag for the year, and the bio, all inside the card |
+| "Edit cover" | Top right of the cover on phones, bottom right from 640px |
+| Profile photo button | A round camera button on the circle, named "Edit profile photo" |
+
+### Photo tools
+
+| Part | Rule |
+|---|---|
+| Photo menu | "Upload photo" or "Change photo", "Remove photo" in `text-danger`, and the line "PNG or JPEG, up to 5 MB." It closes with Escape or a click outside. |
+| Profile photo preview | The chosen photo in the circle, with "Save profile photo" and "Cancel" |
+| Cover placement | The chosen photo takes the place of the cover. It is moved by dragging, and zoomed with a slider, a pinch, or the keys. What is inside the frame is what is saved. |
+| Remove | The shared confirm box: "Keep photo" and "Yes, remove" |
+
+### The own page
+
+| Part | Rule |
+|---|---|
+| Order | Top card, edit form (only while editing), subjects and completeness ring, suggested groups, account card |
+| Completeness ring | `h-36 w-36`, a cyan arc with the percent inside. It counts up from 0 in 1.5 seconds, slow at both ends, and stays still when reduce motion is on. |
+| Below 100% | A button for each missing item, which jumps to it |
+| At 100% | "Your profile is complete" with a tick, and "Find study groups" |
+| Subjects and ring | Side by side from 1024px, one below another on smaller screens |
+| Account card | Rows for the email with "Copy email" (then "Copied"), "View public profile", and a red "Log out" |
+
+### Another student's page
+
+| Part | Rule |
+|---|---|
+| "You and ..." card | Two overlapping circles and the full name, then three boxes: Department, Year of study, Subjects. One column below 768px. |
+| A matching box | `border-accent/50` with a cyan icon, and "Same ✓" or "2 in common" |
+| A box with no match | A plain border, and "Different", "None in common", "Not added" (they have not filled it), or an "Add yours" link |
+| Subject chips | A shared subject is cyan with a ✓, so the mark does not depend on color alone |
+| Groups you are both in | One row per group with title, subject, and mode, two per row from 768px. With none, "Find study groups". |
+| Own public view | Only the top card and the subjects, with "Edit my profile" |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -590,3 +638,4 @@ These Tailwind colors are **only for file types**. Do not use them for buttons, 
 | v1 (edit) | 24 December 2026 | Part 18 (member actions and the edit page): the shared confirm box, the three dots icon, and the "Edit group" button on the group card. |
 | v1 (edit) | 25 December 2026 | Part 19 (the study hub: stat boxes, filter buttons, clear filters), Part 20 (the shared pagination, also used on the search page and the join requests page), the `secondaryAction` of the empty state, and the plus icon. |
 | v1 (edit) | 25 December 2026 | Part 21 (group files): the file type icons and their colors, the upload box, the file row, delete multiple, and the checkbox with a half ticked look. |
+| v1 (edit) | 25 December 2026 | Part 22 (the profile pages): the top card, the photo tools and cover placement, the completeness ring, the account card, and the comparison on another student's page. |
