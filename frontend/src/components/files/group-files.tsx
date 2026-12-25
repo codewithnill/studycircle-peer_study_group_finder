@@ -115,8 +115,8 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
       ) : (
         <FileUpload
           groupId={groupId}
-          onUploaded={(fileName) => {
-            setNotice({ tone: "good", text: `"${fileName}" was uploaded.` });
+          onUploaded={(message) => {
+            setNotice({ tone: "good", text: message });
             // the newest file is on the first page.
             setPage(1);
             refresh();

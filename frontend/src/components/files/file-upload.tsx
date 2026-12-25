@@ -19,11 +19,28 @@ import {
 // borrows the helper that reads the status code of a failed request.
 import { getErrorStatus } from "@/lib/api-error";
 
+// how many files can wait in the box at the same time.
+// it matches the server, which accepts 10 uploads in one minute.
+const MAX_FILES_AT_ONCE = 10;
+
+// one chosen file that waits in the box.
+type Item = {
+  // a text that tells two files apart: the name, the size, and the last change time.
+  key: string;
+  file: File;
+  // why this file can never be sent (wrong type, too big, empty), or null.
+  problem: string | null;
+  // why the last try to send it failed, or null.
+  failure: string | null;
+  // null while it waits. a number is the percent sent so far.
+  percent: number | null;
+};
+
 // the props: the group, and what to tell the parent.
 type FileUploadProps = {
   groupId: number;
-  // runs after a good upload, with the name of the file.
-  onUploaded: (fileName: string) => void;
+  // runs after one or more good uploads, with a short message about them.
+  onUploaded: (message: string) => void;
   // runs when the server says the person is not a member any more.
   onLost: () => void;
   // runs when the server says the group is archived.
@@ -31,15 +48,16 @@ type FileUploadProps = {
 };
 
 /**
- * the upload box. a file is dropped or chosen first, shown by name, and sent only after "Upload".
+ * the upload box. up to 10 files are dropped or chosen first, shown by name, and sent after "Upload".
+ * the server takes one file per request, so the files are sent one after another.
  */
 export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUploadProps) {
-  // the file that waits for "Upload", or null.
-  const [file, setFile] = useState<File | null>(null);
-  // the message about a bad file or a failed upload, or null.
+  // the files that wait in the box.
+  const [items, setItems] = useState<Item[]>([]);
+  // a message about the whole box, for example too many files.
   const [error, setError] = useState<string | null>(null);
-  // null means nothing is being sent. a number is the percent sent so far.
-  const [percent, setPercent] = useState<number | null>(null);
+  // true while files are being sent.
+  const [isBusy, setIsBusy] = useState(false);
   // true while a file is held over the box, so the box can light up.
   const [isDragging, setIsDragging] = useState(false);
   // a link to the hidden file box.
@@ -48,26 +66,48 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
   const titleId = useId();
   const rulesId = useId();
 
-  const isBusy = percent !== null;
+  // the files that passed the checks, so they can be sent.
+  const sendable = items.filter((item) => item.problem === null);
 
-  // keeps a good file, or shows why a file is refused.
+  // changes some fields of one waiting file.
+  function updateItem(key: string, change: Partial<Item>) {
+    setItems((current) => current.map((item) => (item.key === key ? { ...item, ...change } : item)));
+  }
+
+  // takes one file out of the box.
+  function removeItem(key: string) {
+    setError(null);
+    setItems((current) => current.filter((item) => item.key !== key));
+  }
+
+  // adds the newly chosen files to the ones already waiting.
   function chooseFiles(files: FileList | null) {
     // nothing changes while an upload runs, or when the file window was closed with no file.
     if (isBusy || !files || files.length === 0) return;
-    // the server takes one file per upload.
-    if (files.length > 1) {
-      setFile(null);
-      setError("Please choose one file at a time.");
-      return;
+
+    const next = [...items];
+    let leftOut = 0;
+    for (const file of Array.from(files)) {
+      const key = `${file.name}-${file.size}-${file.lastModified}`;
+      // the same file chosen twice is kept once.
+      if (next.some((item) => item.key === key)) continue;
+      // the box is full, so the rest is only counted.
+      if (next.length >= MAX_FILES_AT_ONCE) {
+        leftOut += 1;
+        continue;
+      }
+      next.push({ key, file, problem: checkChosenFile(file), failure: null, percent: null });
     }
-    const chosen = files[0];
-    const problem = checkChosenFile(chosen);
-    // a bad file is not kept.
-    setFile(problem ? null : chosen);
-    setError(problem);
+
+    setItems(next);
+    setError(
+      leftOut > 0
+        ? `You can upload ${MAX_FILES_AT_ONCE} files at once. ${leftOut} ${leftOut === 1 ? "file was" : "files were"} not added.`
+        : null,
+    );
   }
 
-  // runs after a file is picked in the computer's file window.
+  // runs after files are picked in the computer's file window.
   function handlePick(event: ChangeEvent<HTMLInputElement>) {
     chooseFiles(event.target.files);
     // empties the box, so picking the same file again is noticed.
@@ -81,40 +121,55 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
     setIsDragging(true);
   }
 
-  // runs when the file is let go over the box.
+  // runs when the files are let go over the box.
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setIsDragging(false);
     chooseFiles(event.dataTransfer.files);
   }
 
-  // sends the waiting file.
+  // sends the waiting files, one after another.
   async function upload() {
-    if (!file || isBusy) return;
+    if (isBusy || sendable.length === 0) return;
+    setIsBusy(true);
     setError(null);
-    setPercent(0);
-    try {
-      await uploadGroupFile(groupId, file, setPercent);
-      setFile(null);
-      onUploaded(file.name);
-    } catch (uploadError) {
-      const status = getErrorStatus(uploadError);
-      // 404: the person was removed, or the group is gone.
-      if (status === 404) {
-        onLost();
-        return;
+    // the names of the files that arrived.
+    const sent: string[] = [];
+
+    for (const item of sendable) {
+      updateItem(item.key, { percent: 0, failure: null });
+      try {
+        await uploadGroupFile(groupId, item.file, (percent) => updateItem(item.key, { percent }));
+        sent.push(item.file.name);
+        // a sent file leaves the box. it now shows in the list below.
+        removeItem(item.key);
+      } catch (uploadError) {
+        const status = getErrorStatus(uploadError);
+        // 404: the person was removed, or the group is gone. nothing else can be sent.
+        if (status === 404) {
+          onLost();
+          return;
+        }
+        const message = uploadErrorMessage(uploadError);
+        // 409 with the word "archived": the parent shows it, because this box will disappear.
+        if (status === 409 && message.includes("archived")) {
+          onArchived(message);
+          return;
+        }
+        // the file stays in the box, so it can be sent again.
+        updateItem(item.key, { percent: null, failure: message });
+        // 429: the server refuses more for now, so the rest waits in the box.
+        if (status === 429) {
+          setError(message);
+          break;
+        }
       }
-      // 409 with the word "archived": the parent shows it, because this box will disappear.
-      const message = uploadErrorMessage(uploadError);
-      if (status === 409 && message.includes("archived")) {
-        onArchived(message);
-        return;
-      }
-      // the file stays chosen, so "Upload" can be pressed again.
-      setError(message);
-    } finally {
-      setPercent(null);
     }
+
+    setIsBusy(false);
+    // the parent loads the list again, only when something arrived.
+    if (sent.length === 1) onUploaded(`"${sent[0]}" was uploaded.`);
+    else if (sent.length > 1) onUploaded(`${sent.length} files were uploaded.`);
   }
 
   return (
@@ -122,14 +177,17 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
       aria-labelledby={titleId}
       className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <h2 id={titleId} className="font-display text-lg font-semibold">
-          Share a file
+          Share files
         </h2>
         {/* the rules are shown before anything is chosen. */}
-        <p id={rulesId} className="text-sm text-muted">
-          PDF, PNG, JPEG, DOCX, PPTX, or TXT. Up to 10 MB. One file at a time.
-        </p>
+        <div id={rulesId} className="flex flex-col gap-2">
+          <p className="self-start rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-accent">
+            You can upload up to {MAX_FILES_AT_ONCE} files at once.
+          </p>
+          <p className="text-sm text-muted">PDF, PNG, JPEG, DOCX, PPTX, or TXT. Up to 10 MB each.</p>
+        </div>
       </div>
 
       {/* the drop area. keyboard and phone users press the button inside it instead. */}
@@ -141,11 +199,13 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
           isDragging ? "border-accent bg-accent/10" : "border-line bg-background/60"
         }`}
       >
-        <p className="hidden text-sm text-muted sm:block">Drag a file here, or</p>
+        <p className="hidden text-sm text-muted sm:block">Drag files here, or</p>
         {/* the real file box is hidden, because its own look cannot be styled. */}
         <input
           ref={inputRef}
           type="file"
+          // "multiple" lets the file window select more than one file.
+          multiple
           accept={ACCEPTED_FILES}
           onChange={handlePick}
           className="hidden"
@@ -158,7 +218,7 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
           aria-describedby={rulesId}
           className={buttonStyles({ variant: "outline" })}
         >
-          Choose file
+          Choose files
         </button>
       </div>
 
@@ -169,46 +229,77 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
         </p>
       )}
 
-      {/* the chosen file, waiting to be sent. */}
-      {file && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
-          <div className="flex items-center gap-3">
-            <FileTypeIcon fileName={file.name} />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold break-all">{file.name}</p>
-              <p className="text-xs text-muted">{formatSize(file.size)}</p>
-            </div>
-          </div>
+      {/* the chosen files, waiting to be sent. */}
+      {items.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-semibold">
+            {items.length} of {MAX_FILES_AT_ONCE} files chosen
+          </p>
 
-          {/* the progress bar. at 100 percent the server is still checking the content. */}
-          {percent !== null && (
-            <div className="flex flex-col gap-1.5">
-              <progress
-                value={percent}
-                max={100}
-                aria-label="Upload progress"
-                className="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
-              />
-              <p role="status" className="text-xs text-muted">
-                {percent < 100 ? `Uploading... ${percent}%` : "Checking the file..."}
-              </p>
-            </div>
-          )}
+          <ul aria-label="Chosen files" className="flex flex-col gap-2">
+            {items.map((item) => (
+              <li key={item.key} className="flex flex-col gap-2 rounded-xl border border-line bg-background/60 p-3">
+                <div className="flex items-center gap-3">
+                  <FileTypeIcon fileName={item.file.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold break-all">{item.file.name}</p>
+                    <p className="text-xs text-muted">{formatSize(item.file.size)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.key)}
+                    disabled={isBusy}
+                    aria-label={`Remove ${item.file.name}`}
+                    className={buttonStyles({ variant: "ghost", size: "sm" })}
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                {/* a file that is refused, or whose upload failed, says why. */}
+                {(item.problem ?? item.failure) && (
+                  <p role="alert" className="text-sm text-danger">
+                    {item.problem ?? item.failure}
+                  </p>
+                )}
+
+                {/* the progress bar. at 100 percent the server is still checking the content. */}
+                {item.percent !== null && (
+                  <div className="flex flex-col gap-1.5">
+                    <progress
+                      value={item.percent}
+                      max={100}
+                      aria-label={`Upload progress of ${item.file.name}`}
+                      className="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
+                    />
+                    <p role="status" className="text-xs text-muted">
+                      {item.percent < 100 ? `Uploading... ${item.percent}%` : "Checking the file..."}
+                    </p>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={upload} disabled={isBusy} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Uploading..." : "Upload"}
+            <button
+              type="button"
+              onClick={upload}
+              disabled={isBusy || sendable.length === 0}
+              className={buttonStyles({ size: "sm" })}
+            >
+              {isBusy ? "Uploading..." : sendable.length === 1 ? "Upload 1 file" : `Upload ${sendable.length} files`}
             </button>
             <button
               type="button"
               onClick={() => {
-                setFile(null);
+                setItems([]);
                 setError(null);
               }}
               disabled={isBusy}
               className={buttonStyles({ variant: "ghost", size: "sm" })}
             >
-              Cancel
+              Clear all
             </button>
           </div>
         </div>
