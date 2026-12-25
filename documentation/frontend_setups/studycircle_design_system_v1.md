@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -540,6 +540,41 @@ One column, in this order: the page title, the stat boxes, "Upcoming sessions", 
 | "…" | A button. It opens a "Jump to page" box above the row, with the hidden page range and 5 columns of numbers. A long list scrolls inside the box. |
 | Closing the box | Picking a page, pressing Escape, or clicking outside |
 
+## Part 21. Group Files
+
+The "Files" tab of the group page (`components/files/`).
+
+### The file type icon
+
+An `h-11 w-11 rounded-xl border` square with a sheet of paper, a colored band, and short letters. The color comes as `border-[color]-400/35 bg-[color]-400/10 text-[color]-400`.
+
+| Type | Letters | Color |
+|---|---|---|
+| PDF | PDF | red |
+| DOCX | DOC | blue |
+| PPTX | PPT | orange |
+| PNG | PNG | green |
+| JPEG (`.jpg`, `.jpeg`) | JPG | pink |
+| TXT | TXT | slate (gray) |
+| ZIP | ZIP | yellow |
+| Anything else | FILE | slate (gray) |
+
+These Tailwind colors are **only for file types**. Do not use them for buttons, text, or states.
+
+### The other parts
+
+| Part | Rule |
+|---|---|
+| Upload box | A card with the rules first, then a drop area with `border-2 border-dashed`. While a file is held over it: `border-accent bg-accent/10`. The drop words are hidden on phones. |
+| Limit line | "You can upload up to 10 files at once." in a cyan pill, so it is seen before choosing |
+| Chosen files | One row each with the icon, name, size, and "Remove". A problem shows under it in `text-danger`. |
+| Progress | A thin rounded bar in `accent`, then "Checking the file..." at 100% |
+| File row | Icon, name, type and size, uploader and date. "Download" (`outline`) and "Delete" (`ghost`). Stacked below 640px. |
+| Ticked row | `border-primary bg-primary/10` |
+| Delete multiple | At first only an `outline` button on the right. After a press: "Select all on this page", the number ticked, "Delete selected", and "Cancel". |
+| Confirm | The shared confirm box: "Keep files" and "Yes, delete", with "Deleting... 2 of 5" while it runs |
+| Checkbox | `components/files/select-box.tsx`, the look of the checkbox in Part 12, plus a short line when only some are ticked |
+
 ---
 
 ## Change Log
@@ -554,3 +589,4 @@ One column, in this order: the page title, the stat boxes, "Upcoming sessions", 
 | v1 (edit) | 24 December 2026 | Part 17 (join requests): the full group button, confirm in place, status chips, the tab count, the request card, and the notice boxes. The requests icon. |
 | v1 (edit) | 24 December 2026 | Part 18 (member actions and the edit page): the shared confirm box, the three dots icon, and the "Edit group" button on the group card. |
 | v1 (edit) | 25 December 2026 | Part 19 (the study hub: stat boxes, filter buttons, clear filters), Part 20 (the shared pagination, also used on the search page and the join requests page), the `secondaryAction` of the empty state, and the plus icon. |
+| v1 (edit) | 25 December 2026 | Part 21 (group files): the file type icons and their colors, the upload box, the file row, delete multiple, and the checkbox with a half ticked look. |

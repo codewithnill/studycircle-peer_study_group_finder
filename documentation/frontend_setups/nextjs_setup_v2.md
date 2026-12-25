@@ -1,13 +1,14 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added. Edited on 25 December 2026 (the version stays v2): the study hub, the group files tab, and the same account in every tab were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
 **Update (24 December 2026):** The search page (`/groups`) is built, with a live search and a custom date field. The create group form (`/groups/new`) is built too. No package was added.
 **Join requests (24 December 2026):** A student can ask to join a group, follow the answer on `/requests`, and cancel. The leader answers on the **Requests** tab of the group page. No package was added.
 **Members and editing (24 December 2026):** A member can leave a group. The leader can remove a member, hand over leadership, and edit the group (`/groups/[id]/edit`). No package was added.
-**Study hub (25 December 2026):** The study hub (`/dashboard`) is built and is the page after login. All page lists use one shared pagination, and the header has new links (Decisions 32 and 33, Step 31). No package was added.
+**Study hub (25 December 2026):** The study hub (`/dashboard`) is built and is the page after login. All page lists use one shared pagination, and the header has new links (Decisions 32 and 33, Step 31). No package was added.  
+**Group files (25 December 2026):** Members share files on the **Files** tab of the group page (Decisions 34 and 35, Step 32). All open tabs now follow one logged in account (Decision 36). No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -90,7 +91,7 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 |---|---|---|
 | Context or hook | Both: `AuthProvider` (a React context) asks the server once, and `useAuth()` reads it anywhere | A hook alone would send one request per component |
 | What is remembered | One status word (`loading`, `logged-in`, `logged-out`, `error`) and the user from `/auth/me` | Separate true/false values could contradict each other |
-| Where it lives | React memory only | Never `localStorage`, never the console |
+| Where it lives | React memory only | Never `localStorage`, never the console. The one exception is the id number for other tabs (Decision 36). |
 | A `401` | Means "logged out", not an error | No cookie, an expired session, or a suspended account. Since Decision 20, an expired access cookie is renewed before this code sees the reply, so a `401` here means the refresh failed too. |
 | No reply from the server | Status `error`. The header shows Log in and Sign up, so the site still works. | Pages that need a login can show the error card |
 | StrictMode double-run | One shared request: a second call reuses the running one | Protects the token refresh (Decision 20), because two refreshes in a row with the same cookie cancel every session |
@@ -108,6 +109,7 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/groups/new` | Built (24 December 2026), needs a login | The create group form (Decision 27) |
 | `/groups/[id]` | Built (23 December 2026), needs a login | The group page (Decision 22). `?chat=open` opens the chat window (Decision 23). |
 | `/groups/[id]?tab=requests` | Built (24 December 2026), leader only | The waiting join requests of the group (Decision 29) |
+| `/groups/[id]?tab=files` | Built (25 December 2026), members only | The shared files of the group (Decision 34) |
 | `/requests` | Built (24 December 2026), needs a login | The student's own join requests, titled "Join requests". `?page=` picks the page (Decision 28). |
 | `/dashboard` | Built (25 December 2026), needs a login | Study hub, the home page after login (Decision 32) |
 
@@ -219,7 +221,7 @@ It helps a student check a group (topic, exam date, free seats, people) in one p
 | A non-member | Sees the group details and "Ask to join" (Decision 28), but no member list and no chat button | The server gives members and messages to members only |
 | A wrong id or a `404` | One view: "This group does not exist". An id that is not a positive whole number sends no request. | The same answer for every missing group |
 | Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
-| Tabs | "Overview", and "Requests" for the leader | Later tabs (sessions, posts, files) go beside them. No empty tabs are shown. |
+| Tabs | "Overview", "Files" for members (Decision 34), and "Requests" for the leader | Later tabs (sessions, posts) go beside them. No empty tabs are shown. |
 | Leader actions | Join requests (Decision 29), managing members (Decision 30), and editing the group (Decision 31) | Everything a leader needs is on the group page |
 | The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
 
@@ -373,6 +375,45 @@ A student sees every group and the next study times in one place.
 | Many pages | Above 7 pages, "…" opens a "Jump to page" box | The row stays short |
 | Header order | Study hub, Find groups, Create group, Join requests | The home page comes first, and creating a group is easy to find |
 | Landing page | A logged-in person sees "Study hub" (main button), then "Find groups" | The same order as the header |
+
+### Decision 34 — group files (25 December 2026)
+
+Members keep slides and notes inside the group, so nobody has to search old social media chats.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where | A "Files" tab on the group page, for members only, kept in the address as `?tab=files` | The files stay beside the group, and a reload keeps the tab |
+| Upload | Drop or choose up to 10 files, see their names, then press "Upload" | A wrong file can be removed before it is sent |
+| Sending | One file per request, one after another, with a progress bar for each | The server takes one file per request |
+| 10 at once | A line in the upload box says it | It matches the server limit of 10 uploads in a minute |
+| Types and size | PDF, PNG, JPEG, DOCX, PPTX, TXT, or ZIP, up to 10 MB. Checked in the browser first. | The student hears about a bad file at once. The server checks the real content again. |
+| ZIP rules | No password, no other archive inside, no programs or scripts | Shown in the upload box, checked by the server |
+| Same file again | The server answers `409`, and the file stays in the box with the message | A group does not fill with copies |
+| Download | Through the shared Axios client, then saved by the browser | An old login renews itself, and errors show on the page |
+| Delete one | "Delete" on the row, for the uploader or the leader, after a question | No delete by mistake |
+| Delete multiple | Checkboxes show only after "Delete multiple". "Select all on this page", then "Delete selected". | The list stays clean for people who only download |
+| Delete run | One file after another. A file that is already gone is skipped. Another error stops the run, and the rest stay ticked. | The student can try again |
+| Archived group | The upload box is replaced by a note, with no delete buttons | History is kept |
+| Pages | 10 files a page, newest first, with the shared pagination | The same as other lists |
+| Lost access | A `404` closes the tab and loads the group again | A removed member loses the files at once |
+| Real protection | The server checks the membership and the right on every call | Hiding a button only changes what the browser shows |
+
+### Decision 35 — file type icons (25 December 2026)
+
+Each type has its own color and short letters on a small sheet drawing, so a file is found at a glance. The letters matter, because color alone does not help a color-blind person. No icon package was added. See the design system, Part 21.
+
+### Decision 36 — one account in every tab (25 December 2026)
+
+All normal tabs of one browser share the login cookies. After a login as another person in a second tab, the first tab still showed the old name, while its requests already went out as the new person.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| How tabs hear about it | `AuthProvider` writes a note to `localStorage` under `studycircle-account`, and listens for the browser's `storage` event | Built into the browser, no package |
+| What the note holds | Only the user id number, or `out` | Never a token, a name, or an email |
+| What an old tab does | Reloads by itself | Lists, typed text, and the chat connection of the old account are thrown away |
+| Blocked storage | The app works as before, without this check | Some browser settings block storage |
+
+To test two accounts side by side, use a normal window and a private window.
 
 ---
 
@@ -880,6 +921,26 @@ No package was added. The create form also shows the new `429` and server error 
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build` (`/dashboard` is `○ (Static)`), and the browser tests (page numbers and the jump box, search and filters, session filters, the links, a new account with no group, landing after login, a narrow phone width, the API stopped, the header and landing page, and the pages of the search and join requests).
 
+### Step 32 — The group files tab (25 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/files/group-files.tsx` | The whole tab: the list, the notices, and the pages |
+| `components/files/file-upload.tsx` | The upload box, up to 10 files, with progress |
+| `components/files/file-row.tsx` | One file, with download and delete |
+| `components/files/file-selection-bar.tsx` | "Delete multiple" and the delete run |
+| `components/files/select-box.tsx` | The checkbox |
+| `components/files/file-type-icon.tsx` | The icon and the type word of a file |
+| `lib/group-files.ts`, `types/group-file.ts` | The calls, the checks, the error texts, and the reply shapes |
+| `components/groups/group-view.tsx` | The "Files" tab |
+| `app/(site)/page.tsx` | A comment only |
+| `components/auth-provider.tsx` | The same account in every tab (Decision 36) |
+
+No package was added. File calls wait up to 2 minutes instead of 10 seconds, because 10 MB can be slow.
+
+**Sample files.** The `test_files/` folder in the repository root holds files for hand testing: every allowed type, refused cases, one file over 10 MB, and a `many/` folder for the 10 file limit. Its `README.md` explains each file. Its `.gitattributes` keeps Git from changing their line endings.
+
+**Browser checks that passed:** every allowed type, download, a blocked type and a renamed file, a file over 10 MB, unsafe ZIP files, a duplicate, the 10 file and rate limits, the pages, deleting one and several, member rights, a non-member, a removed member, an archived group, the empty and loading states, the API stopped, a phone width with keyboard use, and the landing card.
 
 
 ---
@@ -1019,6 +1080,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── groups/                          (NEW: the group page, chat, search, form, members, and editing, Steps 24 to 26, 29, and 30)
     │   │   ├── join-requests/                   (NEW: both sides of join requests, Steps 27 and 28)
     │   │   ├── dashboard/                       (NEW: the study hub pieces, Step 31)
+    │   │   ├── files/                           (NEW: the group files tab, Step 32)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -1049,6 +1111,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── exam-date.ts                     (NEW)
 │   │   ├── group-search.ts                  (NEW)
     │   │   ├── group-form.ts                    (NEW)
+    │   │   ├── group-files.ts                   (NEW)
     │   │   ├── join-requests.ts                 (NEW)
     │   │   ├── members.ts                       (NEW)
     │   │   ├── dashboard.ts                     (NEW)
@@ -1058,6 +1121,7 @@ studycircle-peer_study_group_finder/
     │       ├── chat.ts                          (NEW)
     │       ├── dashboard.ts                     (NEW)
     │       ├── group.ts                         (NEW)
+    │       ├── group-file.ts                    (NEW)
     │       ├── join-request.ts                  (NEW)
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
@@ -1147,7 +1211,7 @@ studycircle-peer_study_group_finder/
 11. **Telemetry.** Next.js collects anonymous usage data. Turn it off with `npx next telemetry disable` if the team prefers.
 12. **Network address.** `npm run dev` also listens on the laptop's Wi-Fi address (for example `192.168.x.x:3001`). Other devices on the same Wi-Fi could open it. The API's CORS still allows only `http://localhost:3001`, so cookies would not work from there. Such a page is also not secure, so the Web Lock between tabs would not run there.
 13. **Cache Components and React Compiler** are off. Turn them on later only on purpose, with a new version of this file.
-14. **The Features card "Group chat and files"** describes features that are not built yet. Before going live, chat and file sharing must work, or the card must change.
+14. **The Features card "Group chat and files"** is now true: both are built.
 15. **Unused scaffold files.** `public/next.svg`, `public/vercel.svg`, and the other scaffold SVG files are no longer used. They can be removed in a small chore commit.
 16. **Commit message rule.** `git_commit_guide.md` says "no period at the end of the message", but the project instructions say the first line must end with a period. The team should pick one and fix the other document.
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
@@ -1180,6 +1244,7 @@ studycircle-peer_study_group_finder/
 - Real pages follow the UI workflow: blueprint, then design. The skeleton step may be skipped on purpose, as it was for the login and sign up screen.
 - Every page that loads data uses `LoadingState`, `EmptyState`, and `ErrorState`.
 - Every list with pages uses `Pagination` from `src/components/ui/pagination.tsx`.
+- `localStorage` holds no private data. The account note is only an id number or `out`.
 - Every text box uses `FormField` (or the shared field pieces), and every dropdown uses `Select`. Never a raw `<input>` style or a browser `<select>` in a page.
 - The password rules and field limits come only from `src/lib/auth-rules.ts`, and they must stay exact copies of the backend rules.
 - A new normal page goes in the `(site)` group. Only login, sign up, and the later password reset pages go in the `(auth)` group.
@@ -1201,3 +1266,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 24 December 2026 | Join requests: the student side (Decision 28, Step 27) with `/requests`, and the leader side (Decision 29, Step 28) with the "Requests" tab. The "Join requests" header link, the 1024px menu rule, a new trap, two notes, and the new files in the folder tree. No package added. |
 | v2 (edit) | 24 December 2026 | Leave, remove, and hand over (Decision 30, Step 29), and the edit group page (Decision 31, Step 30). The shared confirm box, two notes, and the new files in the folder tree. No package added. |
 | v2 (edit) | 25 December 2026 | The study hub at `/dashboard` (Decision 32, Step 31), the shared pagination and new header links (Decision 33), `AFTER_AUTH_PATH` changed to `/dashboard`, one rule, and the new files in the folder tree. No package added. |
+| v2 (edit) | 25 December 2026 | The group files tab (Decisions 34 and 35, Step 32) with upload of up to 10 files, ZIP, download, and deleting one or several, the file type icons, the `test_files/` folder, and the same account in every tab (Decision 36). No package added. |

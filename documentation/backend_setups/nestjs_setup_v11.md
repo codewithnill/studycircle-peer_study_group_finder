@@ -1,6 +1,6 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 23 December 2026
+**Last updated:** 25 December 2026
 
 ## What Changed in This Version
 
@@ -65,6 +65,7 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | UPDATED | The API shape file is now `studycircle_api_shape_v6.md` | Whole file |
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 | ADDED | Part 22: the shared file service, the group files routes, and the profile and cover photos, with `sharp` and one migration | Part 22, Steps 94 to 97 |
+| ADDED | Step 98: ZIP group files and the refusal of duplicate uploads | Part 22, Step 98 |
 | ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for files and photos | Final Folder Structure (After Files and Photos), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 
 ## What This Setup Produces
@@ -608,7 +609,7 @@ The folder is `backend/src/common/constants/`. The fixed `varchar` lists (Part B
 | `notification-types.ts` | The 7 notification types, the 4 payload keys, and the `NotificationPayload` type. |
 | `report-reasons.ts` | The 5 report reasons. |
 | `admin-actions.ts` | The 17 admin actions, the 8 admin target types, and a table that says which target type each action uses. |
-| `file-upload.ts` | The 6 allowed MIME types, the 10 MB limit, and the `isAllowedFileMimeType` check. |
+| `file-upload.ts` | The 7 allowed MIME types (6 before Step 98), the 10 MB limit, and the `isAllowedFileMimeType` check. |
 | `index.ts` | One import point for all of the above. |
 
 Rules:
@@ -3274,7 +3275,7 @@ How a refused connection looks:
 | Question | Decision |
 |---|---|
 | Where are files saved? | On the server disk, in a private folder, under a random name. One small storage service does all reading and writing. |
-| Which group file types? | PDF, PNG, JPEG, DOCX, PPTX, and TXT. The name ending **and** the real content are checked. Office files with macros are refused. |
+| Which group file types? | PDF, PNG, JPEG, DOCX, PPTX, TXT, and ZIP (ZIP since Step 98). The name ending **and** the real content are checked. Office files with macros are refused. |
 | Group file size | 10 MB. |
 | Who can do what with group files? | Active members upload, list, and download. The uploader or the leader deletes. An archived group refuses upload and delete. |
 | Deleting a group file | A soft delete (`deleted_at`). The bytes stay on disk for now. |
@@ -3363,6 +3364,30 @@ The e2e tests save files under `backend/uploads/test`.
 
 **Verify.** Run from `backend/`: `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run test:e2e`.
 
+## Step 98 — ZIP Files and No Duplicate Uploads (25 December 2026)
+
+No package and no migration. `group_files.mime_type` is plain text, so no table changes.
+
+| Question | Decision |
+|---|---|
+| Are ZIP files allowed? | Yes, up to 10 MB, as `application/zip`. |
+| What makes a ZIP refused? | A damaged list, a password, another archive inside, or a program, script, or Office file with macros inside. |
+| Is a ZIP unpacked? | No. Only the list of names and the lock mark are read, so a "zip bomb" (a tiny file that grows huge) cannot fill the memory. |
+| What counts as a duplicate? | The same bytes in the same group, under any name. A deleted file does not count. |
+| The reply for a duplicate | `409`, `This file is already in this group as "<name>"`. |
+
+| File | Change |
+|---|---|
+| `src/files/files.constants.ts` | `zip` in the allowed list, the blocked endings inside a ZIP, and the new messages |
+| `src/files/file-content.ts` | Reads the ZIP list, and `zipProblem()` gives the reason for a refusal |
+| `src/files/files.service.ts` | The ZIP message, and the duplicate check inside the upload transaction |
+| `src/storage/storage.service.ts` | `hasSameContent()` compares a saved file with the new bytes |
+| `src/common/constants/file-upload.ts` | `application/zip` |
+| `files.service.spec.ts`, `file-content.spec.ts` | Duplicate and ZIP cases |
+| `test/group-files.e2e-spec.ts`, `test/support/sample-files.ts` | A ZIP upload, a duplicate upload, and sample ZIP files |
+
+Only files of the same size are compared, so most uploads read no old file.
+
 ## Known Limits of Files and Photos
 
 | Limit | Plain-English explanation |
@@ -3370,6 +3395,8 @@ The e2e tests save files under `backend/uploads/test`.
 | Server disk only | More than one server would need cloud storage. Only the storage service changes. |
 | Deleted group files stay on disk | A clean-up job can come later. |
 | No virus scan | The type and content are checked, but the file is not scanned. |
+| ZIP contents are judged by name | A program with a harmless looking ending inside a ZIP is not found. |
+| Only exact copies are refused | The same words saved as Word and as PDF have different bytes, so both are accepted. |
 | No folders for group files | Later release. |
 | No WebP photos | Can be added later. |
 
