@@ -12,7 +12,7 @@ export const FILES_PER_PAGE = 10;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 // the name endings the backend allows.
-const ALLOWED_EXTENSIONS = ["pdf", "png", "jpg", "jpeg", "docx", "pptx", "txt"];
+const ALLOWED_EXTENSIONS = ["pdf", "png", "jpg", "jpeg", "docx", "pptx", "txt", "zip"];
 
 // the value for the "accept" setting of the file box, for example ".pdf,.png".
 // it makes the computer's file window show these types first.
@@ -40,7 +40,7 @@ export function extensionOf(fileName: string): string {
 export function checkChosenFile(file: File): string | null {
   // a name ending outside the list is refused.
   if (!ALLOWED_EXTENSIONS.includes(extensionOf(file.name))) {
-    return "This type is not allowed. Choose a PDF, PNG, JPEG, DOCX, PPTX, or TXT file.";
+    return "This type is not allowed. Choose a PDF, PNG, JPEG, DOCX, PPTX, TXT, or ZIP file.";
   }
   // a file with no bytes holds nothing to share.
   if (file.size === 0) return "This file is empty.";

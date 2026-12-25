@@ -19,14 +19,24 @@ describe('FilesService', () => {
     const tables = {
       group: { findFirst: jest.fn().mockResolvedValue(group) },
       groupMember: { findFirst: jest.fn().mockResolvedValue(member) },
-      groupFile: { create: jest.fn().mockRejectedValue(new Error('database is down')), findFirst: jest.fn() },
+      groupFile: {
+        create: jest.fn().mockRejectedValue(new Error('database is down')),
+        findFirst: jest.fn(),
+        // no file of the same size exists, unless a test says so.
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     // runs the transaction work straight away, with the same stand-in tables.
     const db = {
       ...tables,
       $transaction: jest.fn((work: (tx: typeof tables) => unknown) => Promise.resolve(work(tables))),
     };
-    const storage = { save: jest.fn().mockResolvedValue('random-name'), remove: jest.fn(), open: jest.fn() };
+    const storage = {
+      save: jest.fn().mockResolvedValue('random-name'),
+      remove: jest.fn(),
+      open: jest.fn(),
+      hasSameContent: jest.fn().mockResolvedValue(false),
+    };
     const service = new FilesService(db as unknown as PrismaService, storage as unknown as StorageService);
     return { db, storage, service };
   }
@@ -55,6 +65,16 @@ describe('FilesService', () => {
   it('removes the saved bytes when the database write fails', async () => {
     const { service, storage } = setup(liveGroup, { id: 1 });
     await expect(service.uploadFile(1, 2, {}, file)).rejects.toThrow('database is down');
+    expect(storage.remove).toHaveBeenCalledWith('group-files', 'random-name');
+  });
+
+  // the same bytes twice in one group are refused, and the new copy is removed from disk.
+  it('gives 409 for a file that is already in the group', async () => {
+    const { service, storage, db } = setup(liveGroup, { id: 1 });
+    db.groupFile.findMany.mockResolvedValue([{ originalName: 'old.pdf', storedName: 'old-name' }]);
+    storage.hasSameContent.mockResolvedValue(true);
+    await expect(service.uploadFile(1, 2, {}, file)).rejects.toThrow('already in this group as "old.pdf"');
+    expect(db.groupFile.create).not.toHaveBeenCalled();
     expect(storage.remove).toHaveBeenCalledWith('group-files', 'random-name');
   });
 

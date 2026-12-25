@@ -27,11 +27,13 @@ import { StorageService } from '../storage/storage.service';
 // borrows the shape of the upload text fields.
 import { UploadFileDto } from './dto/upload-file.dto';
 // borrows the content check and the name cleaner.
-import { allowedMimeType, contentMatches } from './file-content';
+import { allowedMimeType, contentMatches, zipProblem } from './file-content';
 import { cleanFileName } from './file-name';
 // borrows the messages and limits of the files.
 import {
+  ALLOWED_FILE_TYPES,
   FILE_CONTENT_MISMATCH_MESSAGE,
+  fileDuplicateMessage,
   FILE_DELETE_NOT_ALLOWED_MESSAGE,
   FILE_EMPTY_MESSAGE,
   FILE_GROUP_ARCHIVED_MESSAGE,
@@ -127,6 +129,11 @@ function checkFile(file: IncomingFile | undefined): { mimeType: string; original
   if (!mimeType) {
     throw new BadRequestException(FILE_TYPE_NOT_ALLOWED_MESSAGE);
   }
+  // a zip gets its own check first, so the reply can say what is wrong with it.
+  const problem = mimeType === ALLOWED_FILE_TYPES['zip'] ? zipProblem(file.buffer) : null;
+  if (problem) {
+    throw new BadRequestException(problem);
+  }
   // safety: the bytes must fit the ending. a renamed file is refused here.
   if (!contentMatches(file.buffer, mimeType)) {
     throw new BadRequestException(FILE_CONTENT_MISMATCH_MESSAGE);
@@ -165,6 +172,9 @@ export class FilesService {
         // checks again inside the transaction, in case the person was removed during the upload.
         const group = await this.loadGroupForMember(tx, groupId, userId);
         assertGroupNotArchived(group);
+        // stops the same file from being shared twice. it sits inside the transaction,
+        // so two equal uploads at the same moment cannot both get through.
+        await this.assertNotDuplicate(tx, groupId, content);
         // writes the row that describes the file.
         const row = await tx.groupFile.create({
           data: {
@@ -238,6 +248,23 @@ export class FilesService {
     });
 
     return { id: fileId, deleted: true };
+  }
+
+  // refuses a file whose bytes are already shared in this group, under any name.
+  private async assertNotDuplicate(client: Prisma.TransactionClient, groupId: number, content: Buffer): Promise<void> {
+    // only files of the same size can be equal, so no other file has to be read.
+    // deleted files are left out, so a deleted file can be uploaded again.
+    const sameSize = await client.groupFile.findMany({
+      where: { groupId, sizeBytes: content.length, deletedAt: null, uploader: VISIBLE_UPLOADER },
+      select: { originalName: true, storedName: true },
+    });
+
+    // compares the saved bytes with the new bytes, one file at a time.
+    for (const other of sameSize) {
+      if (await this.storage.hasSameContent('group-files', other.storedName, content)) {
+        throw new ConflictException(fileDuplicateMessage(other.originalName));
+      }
+    }
   }
 
   // gives the group only when it is live and the person is an active member.

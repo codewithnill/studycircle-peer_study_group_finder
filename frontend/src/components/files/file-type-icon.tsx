@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 // borrows the helper that reads the name ending of a file.
 import { extensionOf } from "@/lib/group-files";
 
-// the four kinds of drawing. several name endings share one kind.
-type FileKind = "document" | "image" | "slides" | "text";
+// the five kinds of drawing. several name endings share one kind.
+type FileKind = "document" | "image" | "slides" | "text" | "archive";
 
 // which drawing and which short label each name ending gets.
 const FILE_TYPES: Record<string, { kind: FileKind; label: string }> = {
@@ -15,6 +15,7 @@ const FILE_TYPES: Record<string, { kind: FileKind; label: string }> = {
   jpg: { kind: "image", label: "JPEG" },
   jpeg: { kind: "image", label: "JPEG" },
   txt: { kind: "text", label: "TXT" },
+  zip: { kind: "archive", label: "ZIP" },
 };
 
 // the lines of each drawing, on a 24 x 24 grid.
@@ -39,6 +40,13 @@ const SHAPES: Record<FileKind, ReactNode> = {
     <>
       <rect x="3" y="4" width="18" height="12" rx="2" />
       <path d="M12 16v4M8 20h8M8 12V9M12 12V8M16 12v-2" />
+    </>
+  ),
+  // a packed box with a lid.
+  archive: (
+    <>
+      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+      <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
     </>
   ),
   // a sheet with many lines of text.

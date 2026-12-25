@@ -19,7 +19,7 @@ import {
 import { cleanDatabase, createTestPrisma } from './support/clean-database';
 import { createTestApp } from './support/create-test-app';
 import { LoggedInAccount, registerAndLogin } from './support/login-helper';
-import { DOCX, JPEG, OLD_OFFICE, PDF, PNG, PPTX, SVG, TXT } from './support/sample-files';
+import { DOCX, JPEG, OLD_OFFICE, PDF, PNG, PPTX, SVG, TXT, ZIP } from './support/sample-files';
 import { TEST_UPLOAD_DIR } from './support/test-env';
 
 // the limit of 10 MB, written out on purpose, so a changed limit makes this test fail.
@@ -60,6 +60,11 @@ describe('group file routes (e2e)', () => {
     const groupId = await seedGroup(leader.id);
     await addMember(groupId, member.id);
     return { leader, member, groupId };
+  }
+
+  // makes a small pdf whose bytes differ for each number, because equal files are refused.
+  function pdfNumber(number: number): Buffer {
+    return Buffer.concat([PDF, Buffer.from(`${number}`)]);
   }
 
   // the four routes, called as one person.
@@ -122,6 +127,7 @@ describe('group file routes (e2e)', () => {
     ['a.docx', DOCX, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
     ['a.pptx', PPTX, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
     ['a.txt', TXT, 'text/plain'],
+    ['a.zip', ZIP, 'application/zip'],
   ])('uploads %s', async (name, content, mimeType) => {
     const { member, groupId } = await setup();
     const res = await upload(member, groupId, content, name).expect(201);
@@ -154,6 +160,17 @@ describe('group file routes (e2e)', () => {
     await upload(member, groupId, content, name).expect(400);
     expect(await storedFiles()).toHaveLength(0);
     expect(await prisma.groupFile.count()).toBe(0);
+  });
+
+  it('refuses the same content again under any name, until the first one is deleted', async () => {
+    const { member, groupId } = await setup();
+    const id = (await upload(member, groupId, PDF, 'a.pdf').expect(201)).body.data.id as number;
+    const res = await upload(member, groupId, PDF, 'copy.pdf').expect(409);
+    expect(res.body.message).toBe('This file is already in this group as "a.pdf"');
+    expect(await storedFiles()).toHaveLength(1);
+
+    await remove(member, id).expect(200);
+    await upload(member, groupId, PDF, 'a.pdf').expect(201);
   });
 
   it('refuses a request without a file, and a too long title', async () => {
@@ -236,7 +253,7 @@ describe('group file routes (e2e)', () => {
     const second = await registerAndLogin(app, SECOND);
     await addMember(groupId, second.id);
     const first = (await upload(member, groupId, PDF, 'a.pdf').expect(201)).body.data.id as number;
-    const other = (await upload(member, groupId, PDF, 'b.pdf').expect(201)).body.data.id as number;
+    const other = (await upload(member, groupId, pdfNumber(2), 'b.pdf').expect(201)).body.data.id as number;
 
     await remove(second, first).expect(403);
     await remove(member, first).expect(200);
@@ -259,8 +276,8 @@ describe('group file routes (e2e)', () => {
 
   it('gives the list in pages, newest first', async () => {
     const { member, groupId } = await setup();
-    for (const name of ['1.pdf', '2.pdf', '3.pdf']) {
-      await upload(member, groupId, PDF, name).expect(201);
+    for (const number of [1, 2, 3]) {
+      await upload(member, groupId, pdfNumber(number), `${number}.pdf`).expect(201);
     }
     const res = await list(member, groupId, '?page=1&limit=2').expect(200);
     expect(res.body.meta).toEqual({ page: 1, limit: 2, total: 3, total_pages: 2 });
@@ -270,9 +287,9 @@ describe('group file routes (e2e)', () => {
   it('allows 10 uploads per minute and refuses the 11th with 429', async () => {
     const { member, groupId } = await setup();
     for (let count = 0; count < 10; count += 1) {
-      await upload(member, groupId, PDF, 'a.pdf').expect(201);
+      await upload(member, groupId, pdfNumber(count), 'a.pdf').expect(201);
     }
-    const res = await upload(member, groupId, PDF, 'a.pdf').expect(429);
+    const res = await upload(member, groupId, pdfNumber(10), 'a.pdf').expect(429);
     expect(res.body.message).toBe('Too many requests. Please try again later');
     expect(await storedFiles()).toHaveLength(10);
   });

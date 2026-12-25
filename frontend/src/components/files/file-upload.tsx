@@ -23,12 +23,15 @@ import { getErrorStatus } from "@/lib/api-error";
 // it matches the server, which accepts 10 uploads in one minute.
 const MAX_FILES_AT_ONCE = 10;
 
+// the server's text for an archived group. it must stay the same as the backend message.
+const ARCHIVED_MESSAGE = "Files cannot be changed in an archived group";
+
 // one chosen file that waits in the box.
 type Item = {
   // a text that tells two files apart: the name, the size, and the last change time.
   key: string;
   file: File;
-  // why this file can never be sent (wrong type, too big, empty), or null.
+  // why this file cannot be sent (wrong type, too big, empty, already shared), or null.
   problem: string | null;
   // why the last try to send it failed, or null.
   failure: string | null;
@@ -151,10 +154,16 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
           return;
         }
         const message = uploadErrorMessage(uploadError);
-        // 409 with the word "archived": the parent shows it, because this box will disappear.
-        if (status === 409 && message.includes("archived")) {
+        // 409 for an archived group: the parent shows it, because this box will disappear.
+        // the whole text is compared, because a file name can also hold the word "archived".
+        if (status === 409 && message === ARCHIVED_MESSAGE) {
           onArchived(message);
           return;
+        }
+        // any other 409 means the file is already shared. sending it again cannot work.
+        if (status === 409) {
+          updateItem(item.key, { percent: null, problem: message });
+          continue;
         }
         // the file stays in the box, so it can be sent again.
         updateItem(item.key, { percent: null, failure: message });
@@ -186,7 +195,10 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
           <p className="self-start rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-accent">
             You can upload up to {MAX_FILES_AT_ONCE} files at once.
           </p>
-          <p className="text-sm text-muted">PDF, PNG, JPEG, DOCX, PPTX, or TXT. Up to 10 MB each.</p>
+          <p className="text-sm text-muted">PDF, PNG, JPEG, DOCX, PPTX, TXT, or ZIP. Up to 10 MB each.</p>
+          <p className="text-sm text-muted">
+            A ZIP cannot have a password, another ZIP, or programs inside. A file already shared here is not added again.
+          </p>
         </div>
       </div>
 
