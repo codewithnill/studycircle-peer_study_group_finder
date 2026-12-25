@@ -4,6 +4,8 @@
 // "useRef" is a memory that does not redraw the screen. "useState" is a memory that does.
 // the two "type" words are only shapes for a drag event and a key event.
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+// borrows the drawing of the clock, and the helper that finds a spot on it.
+import { ClockFace, REACH, spot } from "@/components/sessions/clock-face";
 // borrows the writer of a clock time in 12 or 24 hour style, and the type of that choice.
 import { formatClock, type TimeFormat } from "@/lib/session-time";
 // borrows the shortest and longest session the server accepts.
@@ -12,10 +14,6 @@ import * as rules from "@/lib/sessions";
 // one day and half a day, counted in minutes. one full turn of this clock is half a day.
 const DAY = 24 * 60;
 const HALF_DAY = 12 * 60;
-// the middle of the drawing, and how far the two dots sit from it.
-const CENTER = 150;
-const REACH = 118;
-
 // keeps a number of minutes inside one day. for example, -10 becomes 23:50.
 const wrap = (minutes: number) => ((minutes % DAY) + DAY) % DAY;
 // keeps a length inside the server's limits.
@@ -25,13 +23,6 @@ const toText = (minutes: number) =>
   `${String(Math.floor(wrap(minutes) / 60)).padStart(2, "0")}:${String(wrap(minutes) % 60).padStart(2, "0")}`;
 // turns "HH:MM" into minutes since midnight.
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-
-// finds the spot on the drawing for a time. "reach" is the distance from the middle.
-function spot(minutes: number, reach: number) {
-  // the angle, starting at 12 o'clock and turning to the right.
-  const angle = ((minutes % HALF_DAY) / HALF_DAY) * 2 * Math.PI;
-  return { x: CENTER + reach * Math.sin(angle), y: CENTER - reach * Math.cos(angle) };
-}
 
 // writes a length in a short way, for example "1 h 30 m".
 function shortLength(minutes: number) {
@@ -278,14 +269,11 @@ export function TimeClock({ time, length, timeFormat, errors, onTimeChange, onLe
       >
         {/* an unseen bigger circle, so a finger can grab the dot more easily. */}
         <circle cx={x} cy={y} r={18} fill="transparent" />
-        <circle cx={x} cy={y} r={13} strokeWidth={3} className={`${color} stroke-foreground group-focus-visible:stroke-[7px]`} />
+        {/* the dot the eye sees. it gets a thicker ring when the keyboard is on it. */}
+        <circle cx={x} cy={y} r={12} strokeWidth={3.5} className={`${color} stroke-white group-focus-visible:stroke-[7px]`} />
       </g>
     );
   }
-
-  // the two ends of the shaded slice.
-  const from = spot(start, REACH);
-  const to = spot(end, REACH);
 
   return (
     <fieldset className="min-w-0 rounded-xl border border-line bg-background/60 p-4">
@@ -316,31 +304,8 @@ export function TimeClock({ time, length, timeFormat, errors, onTimeChange, onLe
 
       <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
         {/* "touch-none" stops the page from scrolling while a finger drags on the clock. */}
-        <svg viewBox="0 0 300 300" className="w-full max-w-64 shrink-0 touch-none select-none">
-          <defs>
-            <linearGradient id={`${id}-slice`} x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="var(--color-primary)" />
-              <stop offset="1" stopColor="var(--color-accent)" />
-            </linearGradient>
-          </defs>
-          <circle cx={CENTER} cy={CENTER} r={132} className="fill-background stroke-line" />
-          {/* the slice from the start to the end. the first "0 or 1" picks the long way round after 6 hours. */}
-          <path d={`M${CENTER},${CENTER} L${from.x},${from.y} A${REACH},${REACH} 0 ${length > HALF_DAY / 2 ? 1 : 0} 1 ${to.x},${to.y} Z`}
-            fill={`url(#${id}-slice)`} opacity={0.75} />
-          {/* the two hands. */}
-          <line x1={CENTER} y1={CENTER} x2={from.x} y2={from.y} strokeWidth={5} strokeLinecap="round" className="stroke-foreground" />
-          <line x1={CENTER} y1={CENTER} x2={to.x} y2={to.y} strokeWidth={3} strokeLinecap="round" className="stroke-foreground" />
-          <circle cx={CENTER} cy={CENTER} r={7} className="fill-foreground" />
-          {/* the numbers come after the hands, so a hand never hides a number. */}
-          {Array.from({ length: 12 }, (_, index) => {
-            const { x, y } = spot(index * 60, 94);
-            return (
-              <text key={index} x={x} y={y + 5} textAnchor="middle" fontSize={14} paintOrder="stroke" strokeWidth={5} aria-hidden="true"
-                className="pointer-events-none fill-foreground stroke-background">
-                {index || 12}
-              </text>
-            );
-          })}
+        <svg viewBox="0 0 300 300" className="w-full max-w-72 shrink-0 touch-none select-none">
+          <ClockFace id={id} start={start} end={end} length={length} />
           {handle("start", start, "fill-primary")}
           {handle("end", end, "fill-accent")}
         </svg>
@@ -351,7 +316,7 @@ export function TimeClock({ time, length, timeFormat, errors, onTimeChange, onLe
           {row("length", "Length", shortLength(length), "bg-muted")}
           {/* a session may run past midnight. this line makes that clear. */}
           {start + length >= DAY && <p className="mt-2 text-xs text-accent">The session ends on the next day.</p>}
-          <p className="mt-3 text-xs text-muted">Drag a dot, or tap a value to type it. Bangladesh time.</p>
+          <p className="mt-3 text-xs text-muted">Drag a dot, or tap a value to type it.</p>
         </div>
       </div>
 
