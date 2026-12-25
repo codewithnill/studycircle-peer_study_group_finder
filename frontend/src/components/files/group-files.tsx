@@ -5,8 +5,9 @@
 // useEffect runs code after a draw. useState remembers a value between draws.
 // useEffectEvent keeps a function fresh for an effect without making the effect run again.
 import { useEffect, useEffectEvent, useState } from "react";
-// borrows one row of the list, and the upload box.
+// borrows one row of the list, the "select all" line, and the upload box.
 import { FileRow } from "@/components/files/file-row";
+import { FileSelectionBar, type BulkDeleteResult } from "@/components/files/file-selection-bar";
 import { FileUpload } from "@/components/files/file-upload";
 // borrows the shared states and page buttons.
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,6 +51,11 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
   // grows on each reload, so the effect below runs again.
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
+
+  // the ids of the ticked files.
+  const [selected, setSelected] = useState<number[]>([]);
+  // true while the ticked files are being deleted.
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // safety: a 404 for the list means this person may not see the files any more.
   const reportLost = useEffectEvent(() => onLost());
@@ -100,8 +106,35 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
   const current = result?.page === page ? result : null;
   const reply = current?.status === "ready" ? current.reply : null;
 
-  // moves to another page and clears the old message.
+  // the files of this page that the person may delete.
+  const deletableIds = reply ? reply.data.filter((file) => file.can_delete).map((file) => file.id) : [];
+  // only ticks of files that are still on screen count, so a hidden file is never deleted.
+  const selectedIds = deletableIds.filter((id) => selected.includes(id));
+
+  // ticks or clears one file.
+  function selectFile(fileId: number, isOn: boolean) {
+    setSelected((current) => (isOn ? [...current, fileId] : current.filter((id) => id !== fileId)));
+  }
+
+  // shows how the "delete selected" run ended, and loads the list again.
+  function finishBulkDelete({ deleted, problem }: BulkDeleteResult) {
+    setIsDeleting(false);
+    const summary = deleted === 1 ? "1 file was deleted." : `${deleted} files were deleted.`;
+    if (problem) {
+      setNotice({ tone: "bad", text: deleted > 0 ? `${summary} ${problem}` : problem });
+      // the group may have changed, for example it was archived.
+      onGroupChanged();
+    } else {
+      setNotice({ tone: "good", text: summary });
+    }
+    refresh();
+  }
+
+  // moves to another page and clears the old message and ticks.
   function goToPage(next: number) {
+    // the page stays while files are being deleted.
+    if (isDeleting) return;
+    setSelected([]);
     setNotice(null);
     setPage(next);
   }
@@ -166,12 +199,32 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
         />
       )}
 
+      {/* the line shows only when there is something the person may delete. */}
+      {deletableIds.length > 0 && (
+        <FileSelectionBar
+          deletableIds={deletableIds}
+          selectedIds={selectedIds}
+          isDeleting={isDeleting}
+          onSelectAll={(isOn) => setSelected(isOn ? deletableIds : [])}
+          onStart={() => {
+            setNotice(null);
+            setIsDeleting(true);
+          }}
+          onGone={(fileId) => selectFile(fileId, false)}
+          onFinish={finishBulkDelete}
+        />
+      )}
+
       {reply && reply.data.length > 0 && (
         <ul aria-label="Group files" className="flex flex-col gap-3">
           {reply.data.map((file) => (
             <FileRow
               key={file.id}
               file={file}
+              isSelected={selectedIds.includes(file.id)}
+              hasSelectColumn={deletableIds.length > 0}
+              isLocked={isDeleting}
+              onSelect={(isOn) => selectFile(file.id, isOn)}
               onDeleted={(fileName) => {
                 setNotice({ tone: "good", text: `"${fileName}" was deleted.` });
                 refresh();

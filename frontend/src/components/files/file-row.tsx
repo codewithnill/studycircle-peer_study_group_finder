@@ -5,6 +5,8 @@
 import { useState } from "react";
 // borrows the type drawing and the type word of a file.
 import { FileTypeIcon, fileTypeLabel } from "@/components/files/file-type-icon";
+// borrows the checkbox.
+import { SelectBox } from "@/components/files/select-box";
 // borrows the shared button look and the "are you sure?" box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
@@ -35,6 +37,14 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
 // the props: the file, and what to tell the parent.
 type FileRowProps = {
   file: GroupFile;
+  // true when this file is ticked.
+  isSelected: boolean;
+  // true when the list shows checkboxes, so rows without one still line up.
+  hasSelectColumn: boolean;
+  // true while many files are being deleted, so the row buttons wait.
+  isLocked: boolean;
+  // runs when the box of this row is ticked or cleared.
+  onSelect: (isOn: boolean) => void;
   // runs after a good delete.
   onDeleted: (fileName: string) => void;
   // runs when the screen is old (the file is gone, or the rights changed), with a message to show.
@@ -44,7 +54,15 @@ type FileRowProps = {
 /**
  * one file of the list, with "Download" and, for the people who may, "Delete".
  */
-export function FileRow({ file, onDeleted, onOutOfDate }: FileRowProps) {
+export function FileRow({
+  file,
+  isSelected,
+  hasSelectColumn,
+  isLocked,
+  onSelect,
+  onDeleted,
+  onOutOfDate,
+}: FileRowProps) {
   // true while the "are you sure?" box is open.
   const [isAsking, setIsAsking] = useState(false);
   // which request is running now, so a button cannot be pressed twice.
@@ -88,10 +106,28 @@ export function FileRow({ file, onDeleted, onOutOfDate }: FileRowProps) {
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-4 sm:p-5">
+    <li
+      // a ticked row gets a violet border, so it is easy to see.
+      className={`flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 ${
+        isSelected ? "border-primary bg-primary/10" : "border-line bg-surface/70"
+      }`}
+    >
       {/* stacked on a phone, and in one line from 640px. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
+          {/* the box shows only for a file the person may delete. an empty space keeps the line straight. */}
+          {hasSelectColumn && (
+            <span className="flex h-11 w-6 shrink-0 items-center">
+              {file.can_delete && (
+                <SelectBox
+                  checked={isSelected}
+                  onChange={(event) => onSelect(event.target.checked)}
+                  disabled={isLocked}
+                  aria-label={`Select ${file.original_name}`}
+                />
+              )}
+            </span>
+          )}
           <FileTypeIcon fileName={file.original_name} />
           <div className="min-w-0">
             {/* safety: the name was typed by a person. react shows it as plain text. */}
@@ -109,7 +145,7 @@ export function FileRow({ file, onDeleted, onOutOfDate }: FileRowProps) {
           <button
             type="button"
             onClick={download}
-            disabled={busy !== null}
+            disabled={busy !== null || isLocked}
             // the label names the file, so a screen reader can tell the rows apart.
             aria-label={`Download ${file.original_name}`}
             className={buttonStyles({ variant: "outline", size: "sm" })}
@@ -121,7 +157,7 @@ export function FileRow({ file, onDeleted, onOutOfDate }: FileRowProps) {
             <button
               type="button"
               onClick={() => setIsAsking(true)}
-              disabled={busy !== null}
+              disabled={busy !== null || isLocked}
               aria-expanded={isAsking}
               aria-label={`Delete ${file.original_name}`}
               className={buttonStyles({ variant: "ghost", size: "sm" })}
