@@ -30,6 +30,10 @@ type FileSelectionBarProps = {
   selectedIds: number[];
   // true while the files are being deleted.
   isDeleting: boolean;
+  // true after "Delete multiple" is pressed. only then the checkboxes show.
+  isSelecting: boolean;
+  // turns the checkboxes on or off.
+  onSelectingChange: (isOn: boolean) => void;
   // ticks or clears every box on this page.
   onSelectAll: (isOn: boolean) => void;
   // runs when the delete run starts.
@@ -41,12 +45,15 @@ type FileSelectionBarProps = {
 };
 
 /**
- * the line above the file list: "Select all", how many are ticked, and "Delete selected".
+ * the line above the file list. at first it is only a "Delete multiple" button.
+ * after a press it shows "Select all", how many are ticked, "Delete selected", and "Cancel".
  */
 export function FileSelectionBar({
   deletableIds,
   selectedIds,
   isDeleting,
+  isSelecting,
+  onSelectingChange,
   onSelectAll,
   onStart,
   onGone,
@@ -72,7 +79,7 @@ export function FileSelectionBar({
   // "indeterminate" (the half-ticked look) can only be set from code, not from html.
   useEffect(() => {
     if (allRef.current) allRef.current.indeterminate = count > 0 && !isAll;
-  }, [count, isAll]);
+  }, [count, isAll, isSelecting]);
 
   // deletes the ticked files one after another. the server checks the right for every single one.
   async function deleteSelected() {
@@ -111,6 +118,21 @@ export function FileSelectionBar({
   const shown = isDeleting ? total : count;
   const filesWord = shown === 1 ? "1 file" : `${shown} files`;
 
+  // before the press, only the one button shows, on the right side.
+  if (!isSelecting) {
+    return (
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => onSelectingChange(true)}
+          className={buttonStyles({ variant: "outline", size: "sm" })}
+        >
+          Delete multiple
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-4 sm:px-5">
       {/* "flex-wrap" lets the button drop to a new line on a narrow phone. */}
@@ -132,14 +154,27 @@ export function FileSelectionBar({
           </span>
         </div>
 
-        {count > 0 && !isAsking && !isDeleting && (
-          <button
-            type="button"
-            onClick={() => setIsAsking(true)}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
-          >
-            Delete selected
-          </button>
+        {/* the two buttons hide while the question is open, so there is only one thing to answer. */}
+        {!(isAsking && count > 0) && !isDeleting && (
+          <div className="flex flex-wrap gap-2">
+            {count > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsAsking(true)}
+                className={buttonStyles({ variant: "outline", size: "sm" })}
+              >
+                Delete selected
+              </button>
+            )}
+            {/* leaves the choosing without deleting anything. */}
+            <button
+              type="button"
+              onClick={() => onSelectingChange(false)}
+              className={buttonStyles({ variant: "ghost", size: "sm" })}
+            >
+              Cancel
+            </button>
+          </div>
         )}
       </div>
 

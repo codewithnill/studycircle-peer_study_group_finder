@@ -52,6 +52,8 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
 
+  // true after "Delete multiple" is pressed, so the checkboxes show.
+  const [isSelecting, setIsSelecting] = useState(false);
   // the ids of the ticked files.
   const [selected, setSelected] = useState<number[]>([]);
   // true while the ticked files are being deleted.
@@ -116,6 +118,12 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
     setSelected((current) => (isOn ? [...current, fileId] : current.filter((id) => id !== fileId)));
   }
 
+  // shows or hides the checkboxes. old ticks are always cleared.
+  function changeSelecting(isOn: boolean) {
+    setSelected([]);
+    setIsSelecting(isOn);
+  }
+
   // shows how the "delete selected" run ended, and loads the list again.
   function finishBulkDelete({ deleted, problem }: BulkDeleteResult) {
     setIsDeleting(false);
@@ -125,6 +133,8 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
       // the group may have changed, for example it was archived.
       onGroupChanged();
     } else {
+      // all went well, so the checkboxes are put away.
+      changeSelecting(false);
       setNotice({ tone: "good", text: summary });
     }
     refresh();
@@ -199,12 +209,14 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
         />
       )}
 
-      {/* the line shows only when there is something the person may delete. */}
-      {deletableIds.length > 0 && (
+      {/* this shows only when there is something to delete, or while choosing. */}
+      {(deletableIds.length > 0 || isSelecting) && (
         <FileSelectionBar
           deletableIds={deletableIds}
           selectedIds={selectedIds}
           isDeleting={isDeleting}
+          isSelecting={isSelecting}
+          onSelectingChange={changeSelecting}
           onSelectAll={(isOn) => setSelected(isOn ? deletableIds : [])}
           onStart={() => {
             setNotice(null);
@@ -222,7 +234,7 @@ export function GroupFiles({ groupId, isArchived, onLost, onGroupChanged }: Grou
               key={file.id}
               file={file}
               isSelected={selectedIds.includes(file.id)}
-              hasSelectColumn={deletableIds.length > 0}
+              hasSelectColumn={isSelecting && deletableIds.length > 0}
               isLocked={isDeleting}
               onSelect={(isOn) => selectFile(file.id, isOn)}
               onDeleted={(fileName) => {
