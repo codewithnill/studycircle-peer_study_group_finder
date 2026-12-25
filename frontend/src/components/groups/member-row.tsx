@@ -2,6 +2,8 @@
 "use client";
 
 // borrows the shared button look, the "are you sure?" box, and the three dots picture.
+// borrows Link, to move between pages without a full reload.
+import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 import { DotsIcon } from "@/components/ui/icons";
@@ -61,7 +63,12 @@ export function MemberRow({
         </span>
         {/* "min-w-0" lets a long name wrap, in place of pushing the row wider. */}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold wrap-break-word">{member.name}</p>
+          {/* the name opens the public profile of the member. */}
+          <p className="text-sm font-semibold wrap-break-word">
+            <Link href={`/users/${member.user_id}`} className="underline decoration-muted/50 underline-offset-4 transition hover:text-accent">
+              {member.name}
+            </Link>
+          </p>
           {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
         </div>
         {member.role === "leader" && (

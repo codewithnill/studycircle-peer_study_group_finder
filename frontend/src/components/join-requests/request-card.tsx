@@ -4,6 +4,8 @@
 // useState remembers a value between draws. FormEvent is only a type, for a form being sent.
 import { type FormEvent, useState } from "react";
 // borrows the shared button look, and the labelled box for longer text.
+// borrows Link, to move between pages without a full reload.
+import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
@@ -143,7 +145,12 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
           {getInitials(student.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base font-semibold wrap-break-word">{student.name}</h3>
+          {/* the name opens the public profile, so the leader can read it before answering. */}
+          <h3 className="font-display text-base font-semibold wrap-break-word">
+            <Link href={`/users/${student.id}`} className="underline underline-offset-4 transition hover:text-accent">
+              {student.name}
+            </Link>
+          </h3>
           {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
           <p className="text-xs text-muted">Asked on {DATE_FORMAT.format(new Date(request.created_at))}</p>
         </div>
