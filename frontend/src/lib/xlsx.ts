@@ -74,24 +74,61 @@ const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 
-/**
- * builds an excel file with one sheet from rows of text.
- * safety: every cell is written as plain text ("inlineStr"), so a name like "=1+1" never runs as a formula.
- */
-export function buildXlsx(sheetName: string, rows: string[][]): Blob {
-  // turns every row into xml cells.
-  const sheetRows = rows
-    .map(
-      (row) =>
-        `<row>${row.map((cell) => `<c t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell)}</t></is></c>`).join("")}</row>`,
-    )
-    .join("");
+// the looks of the cells. each number is a place in the "cellXfs" list of the styles file below.
+const STYLE = { plain: 0, label: 1, heading: 2, boxed: 3, centred: 4 };
 
-  // the five small files that excel needs.
+// the styles file. it lists the fonts, fills (background colours), borders and the mixes of them.
+const STYLES =
+  `${XML_HEAD}<styleSheet xmlns="${MAIN}">` +
+  // font 0 is normal and font 1 is bold.
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+  // excel requires the first two fills to be these. fill 2 is the light grey of the headings.
+  '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/></patternFill></fill></fills>' +
+  // border 0 is nothing and border 1 is a thin grey line on all four sides.
+  '<borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders>' +
+  '<cellStyleXfs count="1"><xf/></cellStyleXfs>' +
+  // the five mixes, in the same order as the numbers in STYLE.
+  '<cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left"/></xf>' +
+  '<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>';
+
+// writes one cell. a number stays a number, so excel can add and sort it.
+function cellXml(value: string | number, style: number): string {
+  // "s" is the place of the look in the styles file.
+  if (typeof value === "number") return `<c s="${style}"><v>${value}</v></c>`;
+  // safety: text is written as "inlineStr", so a name like "=1+1" never runs as a formula.
+  return `<c s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+}
+
+/**
+ * builds an excel file with one sheet.
+ * "facts" are label and value pairs at the top. "columns" and "rows" make the table below them.
+ */
+export function buildXlsx(
+  sheetName: string,
+  facts: [string, string | number][],
+  columns: string[],
+  rows: (string | number)[][],
+): Blob {
+  // the heading row comes after the facts and one empty row. excel counts rows from 1.
+  const headingRow = facts.length + 2;
+  // the filter covers the heading and every row, in the 4 columns a to d.
+  const lastRow = headingRow + rows.length;
+
+  // each fact has a bold label and a plain value.
+  const factRows = facts.map(([label, value]) => `<row>${cellXml(label, STYLE.label)}<c t="inlineStr"><is><t>${escapeXml(String(value))}</t></is></c></row>`);
+  // the grey heading row of the table.
+  const heading = `<row>${columns.map((name) => cellXml(name, STYLE.heading)).join("")}</row>`;
+  // the third column (the year) sits in the middle of its cell.
+  const tableRows = rows.map((row) => `<row>${row.map((cell, i) => cellXml(cell, i === 2 ? STYLE.centred : STYLE.boxed)).join("")}</row>`);
+  // puts the parts together, with one empty row between the facts and the table.
+  const sheetRows = [...factRows, "<row/>", heading, ...tableRows].join("");
+
+  // the six small files that excel needs.
   return zip([
     [
       "[Content_Types].xml",
-      `${XML_HEAD}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${TYPE}.worksheet+xml"/></Types>`,
+      `${XML_HEAD}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${TYPE}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${TYPE}.styles+xml"/></Types>`,
     ],
     [
       "_rels/.rels",
@@ -99,16 +136,18 @@ export function buildXlsx(sheetName: string, rows: string[][]): Blob {
     ],
     [
       "xl/workbook.xml",
-      `${XML_HEAD}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      // the "defined name" is a hidden note that tells excel where the filter is.
+      `${XML_HEAD}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$${headingRow}:$D$${lastRow}</definedName></definedNames></workbook>`,
     ],
     [
       "xl/_rels/workbook.xml.rels",
-      `${XML_HEAD}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+      `${XML_HEAD}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OFFICE}/styles" Target="styles.xml"/></Relationships>`,
     ],
+    ["xl/styles.xml", STYLES],
     [
       "xl/worksheets/sheet1.xml",
-      // the column widths make the names and words readable at once.
-      `${XML_HEAD}<worksheet xmlns="${MAIN}"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="40" customWidth="1"/><col min="3" max="4" width="16" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData></worksheet>`,
+      // in order: print on one page width, column widths, cells, filter buttons, then a4 paper.
+      `${XML_HEAD}<worksheet xmlns="${MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="36" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/></cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A${headingRow}:D${lastRow}"/><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>`,
     ],
   ]);
 }
