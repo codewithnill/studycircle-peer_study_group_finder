@@ -39,7 +39,7 @@ const STEPS = [
 type FeatureIcon = "search" | "join" | "sessions" | "posts" | "bell" | "chat";
 
 // the six feature cards. each one describes a part of the app from the mvp plan.
-// note: group chat and file sharing are not built yet. before going live, they must work, or this card must change.
+// note: every card must describe a part of the app that works. group chat and files are both built.
 const FEATURES: { icon: FeatureIcon; title: string; text: string }[] = [
   {
     icon: "search",

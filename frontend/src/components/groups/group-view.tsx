@@ -6,11 +6,13 @@
 import { type KeyboardEvent, useEffect, useState } from "react";
 // Link moves between pages without loading the whole app again.
 import Link from "next/link";
-// useRouter changes the address from code. useSearchParams reads the "?chat=open" and "?tab=requests" parts of it.
+// useRouter changes the address from code. useSearchParams reads the "?chat=open" and "?tab=" parts of it.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the chat side panel, and the type that says why the chat closed.
 import { ChatDrawer } from "@/components/groups/chat-drawer";
 import type { ChatLostReason } from "@/hooks/use-group-chat";
+// borrows the "Files" tab, where members share study files.
+import { GroupFiles } from "@/components/files/group-files";
 // borrows the top card and the members card of this page.
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
@@ -50,8 +52,8 @@ const GROUP_ID_PATTERN = /^[1-9][0-9]*$/;
 // the page column, shared by every state, so nothing jumps sideways.
 const COLUMN = "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6";
 
-// the tabs of this page. only the leader has the second one.
-type Tab = "overview" | "requests";
+// the tabs of this page. members get "files", and only the leader gets "requests".
+type Tab = "overview" | "files" | "requests";
 
 // the look of one tab button, and the extra look of the open and closed ones.
 const TAB_BASE = "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 font-display text-sm font-semibold";
@@ -81,7 +83,9 @@ export function GroupView({ groupId }: GroupViewProps) {
   // "chat is open" is kept in the address, so a reload keeps the chat open.
   const wantsChat = searchParams.get("chat") === "open";
   // the open tab is kept in the address too.
-  const wantsRequests = searchParams.get("tab") === "requests";
+  const wantedTab = searchParams.get("tab");
+  // true after the files tab found that this person is not a member any more.
+  const [lostFiles, setLostFiles] = useState(false);
 
   // asks the api for the group.
   useEffect(() => {
@@ -135,6 +139,16 @@ export function GroupView({ groupId }: GroupViewProps) {
   // loads the group again without the spinner.
   function refreshGroup() {
     setAttempt((value) => value + 1);
+  }
+
+  // runs when the files tab is refused. the tab closes at once, then the group is loaded again.
+  function handleFilesLost() {
+    setLostFiles(true);
+    // safety: the role is cleared first, so no file stays on screen even when the reload fails.
+    setState((current) =>
+      current.status === "ready" ? { status: "ready", group: { ...current.group, my_role: null } } : current,
+    );
+    refreshGroup();
   }
 
   // updates the counts at once after the leader removed a member, then checks with the server.
@@ -235,14 +249,19 @@ export function GroupView({ groupId }: GroupViewProps) {
   // safety: a non-member never sees the chat, even with "?chat=open" typed in the address.
   const isChatOpen = wantsChat && isMember;
 
-  // safety: "?tab=requests" typed by another person still shows the overview.
-  const activeTab: Tab = isLeader && wantsRequests ? "requests" : "overview";
+  // the tabs this person may see, in the order on screen.
+  const tabs: Tab[] = ["overview"];
+  if (isMember) tabs.push("files");
+  if (isLeader) tabs.push("requests");
+  // safety: a tab typed into the address by a person who may not see it still shows the overview.
+  const activeTab: Tab = tabs.find((tab) => tab === wantedTab) ?? "overview";
 
   // changes the address without adding a new step to the Back button, and without scrolling up.
   // the tab and the chat are written together, so changing one does not lose the other.
   function setAddress(tab: Tab, chatOpen: boolean) {
     const params = new URLSearchParams();
-    if (tab === "requests") params.set("tab", "requests");
+    // the overview is the normal view, so it is not written into the address.
+    if (tab !== "overview") params.set("tab", tab);
     if (chatOpen) params.set("chat", "open");
     const query = params.toString();
     router.replace(query ? `/groups/${group.id}?${query}` : `/groups/${group.id}`, { scroll: false });
@@ -259,10 +278,12 @@ export function GroupView({ groupId }: GroupViewProps) {
     setAddress(tab, isChatOpen);
   }
 
-  // the left and right arrow keys move between the two tabs, as keyboard users expect.
+  // the left and right arrow keys move between the tabs, as keyboard users expect.
   function handleTabKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (!isLeader || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
-    const next: Tab = activeTab === "overview" ? "requests" : "overview";
+    if (tabs.length < 2 || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    // one step to the right or to the left. "%" jumps from one end to the other.
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = tabs[(tabs.indexOf(activeTab) + step + tabs.length) % tabs.length];
     openTab(next);
     // moves the keyboard focus to the newly opened tab.
     document.getElementById(`tab-${next}`)?.focus();
@@ -311,7 +332,15 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
-        {/* the tab bar. later tabs (sessions, posts, files) are added beside these. */}
+        {/* shown after the files tab found that this person lost access. */}
+        {lostFiles && !isMember && (
+          <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/5 px-4 py-4 text-sm">
+            <p className="font-display text-base font-semibold">The files are closed for you</p>
+            <p className="mt-1 text-muted">You are not a member of this group. Only members can see its files.</p>
+          </div>
+        )}
+
+        {/* the tab bar. later tabs (sessions, posts) are added beside these. */}
         <div role="tablist" aria-label="Group sections" onKeyDown={handleTabKeys} className="flex gap-1 border-b border-line">
           <button
             type="button"
@@ -326,6 +355,20 @@ export function GroupView({ groupId }: GroupViewProps) {
           >
             Overview
           </button>
+          {isMember && (
+            <button
+              type="button"
+              role="tab"
+              id="tab-files"
+              aria-selected={activeTab === "files"}
+              aria-controls="panel-files"
+              tabIndex={activeTab === "files" ? 0 : -1}
+              onClick={() => openTab("files")}
+              className={`${TAB_BASE} ${activeTab === "files" ? TAB_ON : TAB_OFF}`}
+            >
+              Files
+            </button>
+          )}
           {isLeader && (
             <button
               type="button"
@@ -377,6 +420,18 @@ export function GroupView({ groupId }: GroupViewProps) {
               onRemoved={handleMemberRemoved}
               onHandedOver={handleHandedOver}
               onLeft={handleLeft}
+            />
+          </div>
+        )}
+
+        {/* the content of the "Files" tab, for members only. */}
+        {activeTab === "files" && (
+          <div role="tabpanel" id="panel-files" aria-labelledby="tab-files">
+            <GroupFiles
+              groupId={group.id}
+              isArchived={group.status === "archived"}
+              onLost={handleFilesLost}
+              onGroupChanged={refreshGroup}
             />
           </div>
         )}
