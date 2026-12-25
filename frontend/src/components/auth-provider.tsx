@@ -44,6 +44,8 @@ export type AuthContextValue = {
   reload: () => Promise<void>;
   // forgets the person at once. the logout button calls it.
   clearUser: () => void;
+  // changes some fields of the person on screen. the profile page calls it after a save.
+  updateUser: (changes: Partial<CurrentUser>) => void;
 };
 
 // the shared box itself. it starts as null, which means "used outside the provider".
@@ -229,11 +231,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setStatus("logged-out");
   }, []);
 
+  // puts new values over the old ones, without asking the server again.
+  // reload() is not used for this, because its loading state would close the open page.
+  const updateUser = useCallback((changes: Partial<CurrentUser>) => {
+    setUser((current) => (current ? { ...current, ...changes } : current));
+  }, []);
+
   // builds the box's content. useMemo makes a new object only when one of the values changes,
   // so components that read the box do not redraw on every draw of the provider.
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, reload, clearUser }),
-    [status, user, reload, clearUser],
+    () => ({ status, user, reload, clearUser, updateUser }),
+    [status, user, reload, clearUser, updateUser],
   );
 
   // every component inside "children" can now read the box with useAuth().
