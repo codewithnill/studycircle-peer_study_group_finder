@@ -1,199 +1,157 @@
-// "use client" must be the very first line. choosing and sending a file happens in the browser.
+// "use client" must be the very first line. the buttons react to clicks in the browser.
 "use client";
 
-// borrows useEffect (run after drawing), useRef (keep a link to an element), and useState (remember a value).
-import { useEffect, useRef, useState } from "react";
+// borrows useEffect (run after drawing), useId (make a unique id), useRef (keep a link to an element),
+// and useState (remember a value).
+import { useEffect, useId, useRef, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
-// borrows the shared "are you sure?" box.
-import { ConfirmBox } from "@/components/ui/confirm-box";
-// borrows the helper that reads the status number of a failed request.
-import { getErrorStatus } from "@/lib/api-error";
-// borrows the photo checks and calls.
-import {
-  checkPhoto,
-  getProfileError,
-  PROFILE_TARGETS,
-  removePhoto,
-  uploadPhoto,
-  type PhotoKind,
-} from "@/lib/profile";
+// borrows the shape of the photo logic. "typeof" reads it from the hook, so the two always match.
+import type { usePhotoEditor } from "@/hooks/use-photo-editor";
+// borrows the ids used by the completeness card to jump to a button.
+import { PROFILE_TARGETS, type PhotoKind } from "@/lib/profile";
 
-// the words and the preview shape of each kind.
-const TEXT = {
-  avatar: { title: "Profile photo", word: "profile photo", preview: "aspect-square w-32 rounded-full", shape: "a square" },
-  cover: { title: "Cover photo", word: "cover photo", preview: "aspect-3/1 w-full rounded-xl", shape: "a wide strip" },
-} as const;
-
-type PhotoControlProps = {
+type PhotoMenuProps = {
   kind: PhotoKind;
   hasPhoto: boolean;
-  // tells the page the new address, or null after a removal.
-  onChange: (url: string | null) => void;
+  editor: ReturnType<typeof usePhotoEditor>;
 };
 
-// upload, change, and remove one of the two photos.
-export function PhotoControl({ kind, hasPhoto, onChange }: PhotoControlProps) {
-  const text = TEXT[kind];
-  // the hidden file box. the styled button opens it.
+// a dark see-through backing keeps the words readable on top of any photo.
+const BACKING = "rounded-xl bg-background/85";
+// one row of the small menu.
+const ITEM = "w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition hover:bg-surface-raised";
+
+// the small camera drawing.
+function CameraIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4.5 w-4.5">
+      <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z" />
+    </svg>
+  );
+}
+
+// one small button that opens "change" and "remove". the cover shows words, the profile photo shows a camera.
+export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  // the hidden file box. a menu row opens it.
   const inputRef = useRef<HTMLInputElement>(null);
-  // the chosen file that waits for "Upload", with a local address for the preview.
-  const [chosen, setChosen] = useState<{ file: File; preview: string } | null>(null);
-  const [isAsking, setIsAsking] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // the whole menu, to notice a click outside it.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const isCover = kind === "cover";
 
-  // frees the preview picture when it is replaced or the piece leaves the screen.
+  // while the menu is open, a click outside or the Escape key closes it.
   useEffect(() => {
-    if (!chosen) return;
-    return () => URL.revokeObjectURL(chosen.preview);
-  }, [chosen]);
-
-  // runs when a file is picked.
-  function choose(file: File | undefined) {
-    if (!file) return;
-    setNotice(null);
-    setIsAsking(false);
-    // a bad file is refused at once, before anything is sent.
-    const problem = checkPhoto(file);
-    setError(problem);
-    setChosen(problem ? null : { file, preview: URL.createObjectURL(file) });
-  }
-
-  // sends the chosen file.
-  async function upload() {
-    if (!chosen) return;
-    setIsBusy(true);
-    setError(null);
-    try {
-      const url = await uploadPhoto(kind, chosen.file);
-      setChosen(null);
-      setNotice(`Your ${text.word} was saved.`);
-      onChange(url);
-    } catch (caught) {
-      // the preview stays, so the person can try again.
-      setError(getProfileError(caught));
-    } finally {
-      setIsBusy(false);
+    if (!isOpen) return;
+    function handlePointer(event: PointerEvent) {
+      if (!boxRef.current?.contains(event.target as Node)) setIsOpen(false);
     }
-  }
-
-  // removes the saved photo after the confirm question.
-  async function remove() {
-    setIsBusy(true);
-    setError(null);
-    try {
-      await removePhoto(kind);
-    } catch (caught) {
-      // 404 means the photo is already gone, which is the wanted result.
-      if (getErrorStatus(caught) !== 404) {
-        setError(getProfileError(caught));
-        setIsBusy(false);
-        setIsAsking(false);
-        return;
-      }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      // the keyboard goes back to the button that opened the menu.
+      triggerRef.current?.focus();
     }
-    setIsBusy(false);
-    setIsAsking(false);
-    setNotice(`Your ${text.word} was removed.`);
-    onChange(null);
-  }
+    document.addEventListener("pointerdown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [isOpen]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <h3 className="text-sm font-semibold">{text.title}</h3>
-
-      {/* safety: "accept" only filters the file window. the check above and the server do the real work. */}
+    <div ref={boxRef} className="relative">
+      {/* safety: "accept" only filters the file window. the check in the hook and the server do the real work. */}
       <input
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg"
         className="hidden"
         onChange={(event) => {
-          choose(event.target.files?.[0]);
+          editor.choose(event.target.files?.[0]);
           // emptied, so the same file can be picked again.
           event.target.value = "";
         }}
       />
 
-      {chosen ? (
-        <>
-          {/* "object-cover" cuts from the center, the same way the server does. */}
-          <div className={`overflow-hidden border border-line ${text.preview}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={chosen.preview} alt={`Preview of your new ${text.word}`} className="h-full w-full object-cover" />
-          </div>
-          <p className="text-xs wrap-break-word text-muted">
-            Preview of {chosen.file.name}. It is cut from the center to {text.shape}.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={upload} disabled={isBusy} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Uploading..." : "Upload"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setChosen(null);
-                setError(null);
-              }}
-              disabled={isBusy}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
-            >
-              Cancel
-            </button>
-          </div>
-        </>
-      ) : isAsking ? (
-        <ConfirmBox
-          question={`Remove your ${text.word}?`}
-          detail="The default picture is shown in its place."
-          cancelLabel="Keep photo"
-          confirmLabel="Yes, remove"
-          busyLabel="Removing..."
-          isBusy={isBusy}
-          onCancel={() => setIsAsking(false)}
-          onConfirm={remove}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
+      <span className={isCover ? `block ${BACKING}` : "block"}>
+        <button
+          ref={triggerRef}
+          id={PROFILE_TARGETS[kind]}
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          aria-label={isCover ? undefined : "Edit profile photo"}
+          disabled={editor.isBusy}
+          onClick={() => setIsOpen((open) => !open)}
+          className={
+            isCover
+              ? buttonStyles({ variant: "outline", size: "sm" })
+              : "flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary/60 bg-surface text-foreground transition hover:border-accent hover:text-accent"
+          }
+        >
+          <CameraIcon />
+          {isCover && "Edit cover"}
+        </button>
+      </span>
+
+      {isOpen && (
+        <div
+          id={panelId}
+          // from 640px the cover button sits at the bottom of the cover, so its menu opens upwards. others open downwards.
+          className={`absolute z-20 w-52 rounded-xl border border-line bg-surface p-1.5 text-left text-foreground shadow-glow ${
+            isCover ? "top-full right-0 mt-2 sm:top-auto sm:bottom-full sm:mt-0 sm:mb-2" : "top-full left-1/2 mt-2 -translate-x-1/2"
+          }`}
+        >
           <button
-            id={PROFILE_TARGETS[kind]}
             type="button"
-            onClick={() => inputRef.current?.click()}
-            aria-describedby="photo-rules"
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={ITEM}
+            onClick={() => {
+              setIsOpen(false);
+              inputRef.current?.click();
+            }}
           >
-            {hasPhoto ? `Change ${text.word}` : `Upload ${text.word}`}
+            {hasPhoto ? "Change photo" : "Upload photo"}
           </button>
           {hasPhoto && (
             <button
               type="button"
+              className={`${ITEM} text-danger`}
               onClick={() => {
-                setError(null);
-                setNotice(null);
-                setIsAsking(true);
+                setIsOpen(false);
+                editor.askRemove();
               }}
-              aria-label={`Remove ${text.word}`}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
             >
-              Remove
+              Remove photo
             </button>
           )}
+          <p className="border-t border-line px-3 pt-2 pb-1 text-xs text-muted">PNG or JPEG, up to 5 MB.</p>
         </div>
       )}
+    </div>
+  );
+}
 
-      {/* the two message places. screen readers read them when they appear. */}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm text-accent">
-          {notice}
-        </p>
-      )}
+// after a file is chosen, these two buttons keep it or drop it.
+export function PhotoSave({ editor }: { editor: ReturnType<typeof usePhotoEditor> }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      <button type="button" autoFocus onClick={() => editor.upload()} disabled={editor.isBusy} className={buttonStyles({ size: "sm" })}>
+        {editor.isBusy ? "Uploading..." : `Save ${editor.word}`}
+      </button>
+      <span className={BACKING}>
+        <button
+          type="button"
+          onClick={editor.cancel}
+          disabled={editor.isBusy}
+          className={buttonStyles({ variant: "outline", size: "sm" })}
+        >
+          Cancel
+        </button>
+      </span>
     </div>
   );
 }

@@ -4,12 +4,14 @@
 // borrows useEffect (run after drawing) and useState (remember a value).
 import { useEffect, useState } from "react";
 // borrows the pieces of the page.
-import { PhotoControl } from "@/components/profile/photo-control";
-import { ProfileDetails } from "@/components/profile/profile-details";
+import { AccountCard } from "@/components/profile/account-card";
+import { ProfileForm } from "@/components/profile/profile-details";
 import { ProfileHero } from "@/components/profile/profile-hero";
 import { ProfileProgress } from "@/components/profile/profile-progress";
 import { SubjectsCard } from "@/components/profile/subjects-card";
-// borrows the shared error and loading cards.
+import { SuggestedGroups } from "@/components/profile/suggested-groups";
+// borrows the shared button look, error card, and loading card.
+import { buttonStyles } from "@/components/ui/button-styles";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows "who is logged in", to update the header after a rename.
@@ -32,7 +34,10 @@ type State =
   | { status: "ready"; profile: OwnProfile }
   | { status: "error"; message: string };
 
-const COLUMN = "mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:px-6";
+// the id of the "Edit profile" button, so the focus can return to it.
+const EDIT_BUTTON_ID = "profile-edit-button";
+
+const COLUMN = "mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6";
 
 // the page "My profile": view and edit the own profile.
 export function MyProfile() {
@@ -40,6 +45,8 @@ export function MyProfile() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  // true right after a good save, to show a short message.
+  const [isSaved, setIsSaved] = useState(false);
   // the place to jump to. a new object each time, so a second press jumps again.
   const [target, setTarget] = useState<{ id: string } | null>(null);
 
@@ -112,46 +119,68 @@ export function MyProfile() {
     setTarget({ id: PROFILE_TARGETS[key] });
   }
 
+  // closes the form and puts the keyboard focus back on "Edit profile".
+  function closeForm() {
+    setIsEditing(false);
+    setTarget({ id: EDIT_BUTTON_ID });
+  }
+
   return (
     <div className={COLUMN}>
-      <ProfileHero profile={profile} />
-      <ProfileProgress items={getProfileItems(profile)} onPick={jumpTo} />
-
-      <section aria-labelledby="photos-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
-        <div>
-          <h2 id="photos-title" className="font-display text-lg font-semibold">
-            Photos
-          </h2>
-          <p id="photo-rules" className="text-sm text-muted">
-            PNG or JPEG, up to 5 MB each. Every logged-in student can see them. Hidden details, such as the place a
-            photo was taken, are removed.
-          </p>
-        </div>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <PhotoControl kind="avatar" hasPhoto={profile.avatar_url !== null} onChange={(url) => changePhoto("avatar", url)} />
-          <PhotoControl kind="cover" hasPhoto={profile.cover_url !== null} onChange={(url) => changePhoto("cover", url)} />
-        </div>
-      </section>
-
-      <ProfileDetails
+      <ProfileHero
         profile={profile}
-        isEditing={isEditing}
-        onEdit={() => setIsEditing(true)}
-        onClose={() => setIsEditing(false)}
-        onSaved={(next) => {
-          setState({ status: "ready", profile: next });
-          setIsEditing(false);
-          // the header shows the new name without a reload.
-          updateUser({
-            name: next.name,
-            department: next.department,
-            academic_year: next.academic_year,
-            bio: next.bio,
-          });
-        }}
+        onPhotoChange={changePhoto}
+        action={
+          <button
+            id={EDIT_BUTTON_ID}
+            type="button"
+            onClick={() => {
+              setIsSaved(false);
+              setIsEditing(true);
+              setTarget({ id: "profile-name" });
+            }}
+            className={buttonStyles({ size: "sm" })}
+          >
+            Edit profile
+          </button>
+        }
       />
 
-      <SubjectsCard subjects={profile.subjects} onChange={(subjects) => patch({ subjects })} />
+      {isSaved && (
+        <p role="status" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
+          Your profile was saved.
+        </p>
+      )}
+      {isEditing && (
+        <ProfileForm
+          profile={profile}
+          onClose={closeForm}
+          onSaved={(next) => {
+            setState({ status: "ready", profile: next });
+            setIsSaved(true);
+            closeForm();
+            // the header shows the new name without a reload.
+            updateUser({
+              name: next.name,
+              department: next.department,
+              academic_year: next.academic_year,
+              bio: next.bio,
+            });
+          }}
+        />
+      )}
+
+      {/* side by side from 1024px wide. at 100% the completeness card draws nothing, so subjects takes the full width. */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+        <div className="flex min-w-0 flex-1 flex-col *:flex-1">
+          <SubjectsCard subjects={profile.subjects} onChange={(subjects) => patch({ subjects })} />
+        </div>
+        <ProfileProgress items={getProfileItems(profile)} onPick={jumpTo} />
+      </div>
+
+      <SuggestedGroups subjects={profile.subjects} />
+
+      <AccountCard profile={profile} />
     </div>
   );
 }

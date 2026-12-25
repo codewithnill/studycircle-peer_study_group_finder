@@ -1,9 +1,8 @@
 // "use client" must be the very first line. this form runs in the browser.
 "use client";
 
-// borrows FormEvent (the type of a form send), useEffect (run after drawing),
-// useRef (keep a link to an element), and useState (remember a value).
-import { type FormEvent, useEffect, useRef, useState } from "react";
+// borrows FormEvent (the type of a form send) and useState (remember a value).
+import { type FormEvent, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared text box and text area.
@@ -37,99 +36,14 @@ const YEAR_OPTIONS: SelectOption[] = YEARS.map((year) => ({ value: String(year),
 
 const CARD = "rounded-2xl border border-line bg-surface/70 p-6";
 
-type ProfileDetailsProps = {
-  profile: OwnProfile;
-  isEditing: boolean;
-  onEdit: () => void;
-  onClose: () => void;
-  onSaved: (profile: OwnProfile) => void;
-};
-
-// the details card. it shows the values, or a form after "Edit profile".
-export function ProfileDetails({ profile, isEditing, onEdit, onClose, onSaved }: ProfileDetailsProps) {
-  // true right after a good save, to show a short message.
-  const [isSaved, setIsSaved] = useState(false);
-  // a link to the "Edit profile" button, and a note that the form was open.
-  const editRef = useRef<HTMLButtonElement>(null);
-  const wasEditing = useRef(false);
-
-  // after the form closes, the keyboard focus goes back to "Edit profile",
-  // so a keyboard user does not start again from the top of the page.
-  useEffect(() => {
-    if (isEditing) {
-      wasEditing.current = true;
-    } else if (wasEditing.current) {
-      wasEditing.current = false;
-      editRef.current?.focus();
-    }
-  }, [isEditing]);
-
-  if (isEditing) {
-    return (
-      <ProfileForm
-        profile={profile}
-        onClose={onClose}
-        onSaved={(next) => {
-          setIsSaved(true);
-          onSaved(next);
-        }}
-      />
-    );
-  }
-
-  // the rows of the read view. an empty value gets quiet words.
-  const rows = [
-    { label: "Name", value: profile.name },
-    { label: "Department", value: profile.department },
-    { label: "Year of study", value: profile.academic_year ? `Year ${profile.academic_year}` : null },
-    { label: "Bio", value: profile.bio },
-  ];
-
-  return (
-    <section aria-labelledby="details-title" className={`${CARD} flex flex-col gap-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="details-title" className="font-display text-lg font-semibold">
-          About you
-        </h2>
-        <button
-          ref={editRef}
-          type="button"
-          onClick={() => {
-            setIsSaved(false);
-            onEdit();
-          }}
-          className={buttonStyles({ variant: "outline", size: "sm" })}
-        >
-          Edit profile
-        </button>
-      </div>
-      {isSaved && (
-        <p role="status" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
-          Your profile was saved.
-        </p>
-      )}
-      <dl className="grid gap-4 sm:grid-cols-2">
-        {rows.map((row) => (
-          <div key={row.label} className={`min-w-0 ${row.label === "Bio" ? "sm:col-span-2" : ""}`}>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{row.label}</dt>
-            <dd className="mt-1 text-sm wrap-break-word whitespace-pre-line">
-              {row.value || <span className="text-muted">Not added yet</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 type ProfileFormProps = {
   profile: OwnProfile;
   onClose: () => void;
   onSaved: (profile: OwnProfile) => void;
 };
 
-// the edit form. it starts with the saved values.
-function ProfileForm({ profile, onClose, onSaved }: ProfileFormProps) {
+// the edit form of the "About" card. it starts with the saved values.
+export function ProfileForm({ profile, onClose, onSaved }: ProfileFormProps) {
   // a saved department that is not in the list belongs in the "Other" text box.
   const saved = profile.department ?? "";
   const isListed = saved === "" || DEPARTMENTS.includes(saved);

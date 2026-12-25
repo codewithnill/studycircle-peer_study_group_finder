@@ -116,7 +116,7 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
       ) : (
         <ul className="flex flex-wrap gap-2">
           {subjects.map((subject) => (
-            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-raised py-1 pr-1 pl-3 text-sm">
+            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent/10 py-1 pr-1 pl-3 text-sm font-medium">
               <span className="min-w-0 wrap-break-word">{subject.name}</span>
               <button
                 type="button"
