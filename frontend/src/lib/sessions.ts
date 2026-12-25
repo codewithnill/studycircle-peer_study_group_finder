@@ -15,6 +15,9 @@ export const PLACE_MAX = 255;
 export const LINK_MAX = 500;
 export const REASON_MAX = 255;
 export const MAX_DAYS_AHEAD = 365;
+// the shortest and longest session, in minutes.
+export const DURATION_MIN = 15;
+export const DURATION_MAX = 480;
 
 // how many sessions one page shows.
 const PAGE_SIZE = 10;
