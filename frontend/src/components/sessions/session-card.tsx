@@ -2,6 +2,8 @@
 
 // borrows react's tools for memory and for running code after the screen is drawn.
 import { useEffect, useState } from "react";
+// borrows next.js's link, which opens another page without reloading the whole app.
+import Link from "next/link";
 // borrows the other pieces of this tab.
 import { AttendancePanel } from "@/components/sessions/attendance-panel";
 import { lengthWords } from "@/components/sessions/session-form";
@@ -208,10 +210,12 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
               {/* a long list scrolls inside its own box, so the card stays short. */}
               <ul className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
                 {shownPeople.map((person) => (
-                  // a very long name is cut with "...". resting the mouse on it shows the whole name.
-                  <li key={person.user_id} title={person.name}
-                    className="max-w-48 truncate rounded-full border border-line bg-surface-raised px-3 py-1 text-xs">
-                    {person.name}
+                  <li key={person.user_id}>
+                    {/* the whole pill opens the profile. a very long name is cut with "...", and resting the mouse shows it all. */}
+                    <Link href={`/users/${person.user_id}`} title={person.name}
+                      className="block max-w-48 truncate rounded-full border border-line bg-surface-raised px-3 py-1 text-xs transition hover:border-primary">
+                      {person.name}
+                    </Link>
                   </li>
                 ))}
               </ul>

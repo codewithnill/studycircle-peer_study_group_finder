@@ -65,7 +65,7 @@ export function MemberRow({
         <div className="min-w-0 flex-1">
           {/* the name opens the public profile of the member. */}
           <p className="text-sm font-semibold wrap-break-word">
-            <Link href={`/users/${member.user_id}`} className="underline decoration-muted/50 underline-offset-4 transition hover:text-accent">
+            <Link href={`/users/${member.user_id}`} className="transition hover:text-accent">
               {member.name}
             </Link>
           </p>
