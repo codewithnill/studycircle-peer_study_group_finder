@@ -30,6 +30,7 @@ const LEADER_ONLY_MESSAGE = 'Only the group leader can do this';
 const JOIN_REQUEST_NOT_FOUND_MESSAGE = 'This join request does not exist';
 const ALREADY_MEMBER_MESSAGE = 'You are already a member of this group';
 const GROUP_FULL_MESSAGE = 'This group is full';
+const GROUP_NOT_OPEN_MESSAGE = 'This group is not open';
 const DUPLICATE_PENDING_MESSAGE = 'You already have a pending request for this group';
 const REQUEST_ALREADY_ANSWERED_MESSAGE = 'This request has already been answered';
 const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests. Please try again later';
@@ -427,6 +428,28 @@ describe('join request routes (e2e)', () => {
       expect(await prisma.groupMember.count({ where: { groupId } })).toBe(2);
       expect(await prisma.notification.count({ where: { userId: student.id } })).toBe(0);
     });
+
+    // the group was closed or archived after the request was sent. the reply says "not open", never "full".
+    it.each([GroupStatus.closed, GroupStatus.archived])(
+      'gives 409 "not open" for a %s group and leaves every row as it was',
+      async (status) => {
+        const leader = await registerAndLogin(app, LEADER);
+        const student = await registerAndLogin(app, STUDENT);
+        const groupId = await seedGroup(leader.id);
+        const requestId = await sendOk(student, groupId);
+        // the status is changed straight in the database, after the request was sent.
+        await prisma.group.update({ where: { id: groupId }, data: { status } });
+
+        const res = await act(leader, requestId, 'approve').expect(409);
+
+        expect(res.body).toEqual(errorBody(409, GROUP_NOT_OPEN_MESSAGE));
+        expect((await prisma.joinRequest.findUniqueOrThrow({ where: { id: requestId } })).status).toBe(
+          JoinRequestStatus.pending,
+        );
+        expect(await prisma.groupMember.count({ where: { groupId } })).toBe(1);
+        expect(await prisma.notification.count({ where: { userId: student.id } })).toBe(0);
+      },
+    );
 
     // the race for the last seat: two approvals at the same moment. exactly one wins, and the group never goes over its size.
     it('lets only one of two approvals for the last seat win', async () => {

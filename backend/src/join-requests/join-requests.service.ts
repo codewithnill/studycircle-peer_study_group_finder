@@ -37,6 +37,7 @@ import {
   ALREADY_MEMBER_MESSAGE,
   DUPLICATE_PENDING_MESSAGE,
   GROUP_FULL_MESSAGE,
+  GROUP_NOT_OPEN_MESSAGE,
   JOIN_REQUEST_NOT_FOUND_MESSAGE,
   REQUEST_ALREADY_ANSWERED_MESSAGE,
 } from './join-requests.constants';
@@ -366,8 +367,9 @@ export class JoinRequestsService {
       }
 
       // only an open group takes new members. a closed group keeps its requests, but nobody new comes in.
+      // this check comes before the seat count, so a closed group that is also full still says "not open".
       if (group.status !== GroupStatus.active) {
-        throw new ConflictException(GROUP_FULL_MESSAGE);
+        throw new ConflictException(GROUP_NOT_OPEN_MESSAGE);
       }
 
       // the count is read inside the transaction, so it is the real count at this moment.

@@ -23,6 +23,7 @@ import {
   ALREADY_MEMBER_MESSAGE,
   DUPLICATE_PENDING_MESSAGE,
   GROUP_FULL_MESSAGE,
+  GROUP_NOT_OPEN_MESSAGE,
   JOIN_REQUEST_NOT_FOUND_MESSAGE,
   REQUEST_ALREADY_ANSWERED_MESSAGE,
 } from './join-requests.constants';
@@ -427,12 +428,26 @@ describe('JoinRequestsService', () => {
       expect(notificationsCreate).not.toHaveBeenCalled();
     });
 
-    // a group that is not open (for example closed) takes no new members.
-    it('gives 409 when the group is not open', async () => {
-      groupFindFirst.mockResolvedValue({ ...GROUP, status: GroupStatus.closed });
+    // a group that is not open takes no new members, and the message says so.
+    // "it.each" runs the same test once for every status in the list.
+    it.each([GroupStatus.closed, GroupStatus.archived])(
+      'gives 409 "not open" for a %s group and saves nothing',
+      async (status) => {
+        groupFindFirst.mockResolvedValue({ ...GROUP, status });
 
-      await expectHttpError(service.approveRequest(REQUEST.id, LEADER_ID), ConflictException, GROUP_FULL_MESSAGE);
-      expect(memberUpsert).not.toHaveBeenCalled();
+        await expectHttpError(service.approveRequest(REQUEST.id, LEADER_ID), ConflictException, GROUP_NOT_OPEN_MESSAGE);
+        expect(memberUpsert).not.toHaveBeenCalled();
+        expect(requestUpdate).not.toHaveBeenCalled();
+        expect(notificationsCreate).not.toHaveBeenCalled();
+      },
+    );
+
+    // a closed group with no free seat still says "not open", because that is the real reason.
+    it('says "not open" for a group that is both closed and full', async () => {
+      groupFindFirst.mockResolvedValue({ ...GROUP, status: GroupStatus.closed });
+      memberCount.mockResolvedValue(GROUP.maxSize);
+
+      await expectHttpError(service.approveRequest(REQUEST.id, LEADER_ID), ConflictException, GROUP_NOT_OPEN_MESSAGE);
     });
 
     // a member gets 403, and a stranger gets the request's 404 (decision 7).
