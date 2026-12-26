@@ -2,7 +2,7 @@
 
 **What this file is for:** starting the backend: the project, the database connection in NestJS, the shared API layer, the seed script, the tests, and the dependency audit. It also holds the tool versions and the old change log.
 
-**Last change (26 December 2026):** this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -148,7 +148,7 @@ StudyCircle is a peer study group finder platform maintained as one monorepo. Th
 | `documentation/` | Project documentation | Contains this setup reference |
 | `.git/` | Monorepo Git metadata | At the repository root only |
 
-The backend data layer is PostgreSQL with Prisma ORM. Jest is included for tests. Unit tests need no database. E2E tests use a separate test database called `studycircle_test`. Every reply follows the API shape rules in `studycircle_api_shape_v6.md`. The four team areas are Auth & User Profiles; Groups & Search; Requests, Members & Chat; and Scheduling, Notes & Admin Panel.
+The backend data layer is PostgreSQL with Prisma ORM. Jest is included for tests. Unit tests need no database. E2E tests use a separate test database called `studycircle_test`. Every reply follows the API shape rules in `studycircle_api_shape.md`. The four team areas are Auth & User Profiles; Groups & Search; Requests, Members & Chat; and Scheduling, Notes & Admin Panel.
 
 ## Prerequisites
 
@@ -377,11 +377,11 @@ import { PrismaClient } from '../generated/prisma/client';
 
 # Part 3 — Shared API Layer and Feature Modules (ADDED)
 
-**What problem this solves:** four students write routes at the same time. Without shared rules, each route would reply in its own shape, and one route could leak a database detail in an error. The shared layer makes every reply follow `studycircle_api_shape_v6.md`, so the frontend reads every reply the same way. It also creates the six feature folders, so each person works in a separate place.
+**What problem this solves:** four students write routes at the same time. Without shared rules, each route would reply in its own shape, and one route could leak a database detail in an error. The shared layer makes every reply follow `studycircle_api_shape.md`, so the frontend reads every reply the same way. It also creates the six feature folders, so each person works in a separate place.
 
 > **Status (12 November 2026):** the code in this part is written and the Step 21 checks passed. The build has no errors, 38 unit tests pass (5 suites), the server starts with `Found 0 errors`, and the `/api/v1` reply and the 404 error shape were checked on the running server. One fix was needed: the folder `src/common/Pipes` had a capital letter and was renamed to `pipes` (see Troubleshooting). Most checks that needed a real route are now covered by the auth e2e tests (Part 8). The partial index check is still open (see the end of Step 21).
 
-The rules for every reply are in `studycircle_api_shape_v6.md`. If the code and that file disagree, that file wins.
+The rules for every reply are in `studycircle_api_shape.md`. If the code and that file disagree, that file wins.
 
 **The shared API layer did not change `tsconfig.json`.** The values `"module": "commonjs"` and `"moduleResolution": "bundler"` stay as they are.
 
@@ -1237,7 +1237,7 @@ backend/
 - Never run `npm audit fix --force`. It can upgrade packages across major versions and break NestJS or Prisma.
 - Commit `package.json` and `package-lock.json` together.
 - Every route starts with `/api/v1`. The prefix is set only in `configureApp()` in `src/app.setup.ts`.
-- Reply shapes follow `studycircle_api_shape_v6.md`. If a rule must change, change that file first and give it a new version number.
+- Reply shapes follow `studycircle_api_shape.md`. If a rule must change, change that file first and update the "Last change" line at its top.
 - Controllers take the whole body or query as one DTO object. Never pick one key by name.
 - Never send a raw Prisma object. Use a response shape that lists only the safe fields.
 - Keep the pipe order in `configureApp()`: the snake-to-camel pipe first, then the validation pipe.

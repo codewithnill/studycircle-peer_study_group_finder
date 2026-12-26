@@ -1,8 +1,10 @@
 # StudyCircle — Design System (v1)
 
+**Last change (26 December 2026):** the related files line now names the three Next.js setup files. No design rule changed.
+
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
-**Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
+**Related files:** `nextjs/nextjs_setup_1_foundation.md`, `nextjs/nextjs_setup_2_groups.md`, and `nextjs/nextjs_setup_3_study_tools.md` (frontend setup and code structure).
 
 > **What this file is:** one place that lists every visual choice, so every page looks like part of the same app, and any teammate can build a new page without guessing.
 > **Golden rule:** never invent a new color, radius, or button style inside a page. Use the theme names and the shared helpers below. If something new is truly needed, add it here and in `globals.css` first.

@@ -2,7 +2,7 @@
 
 **What this file is for:** login and security, shared app setup, auth tests, profiles, and the subject and level lists.
 
-**Last change (26 December 2026):** this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -198,7 +198,7 @@ The refresh cookie has a narrow path, so the browser sends it only to the auth r
 
 **Locked by default:** because the guards are global, every route needs a login unless it has `@Public()`. A new route that a developer forgets to protect is safe, not open. A route that must be open has to say so on purpose.
 
-The suspended-account answer is the same `401` as "not logged in", on purpose, so a stranger cannot tell the two cases apart. `studycircle_api_shape_v6.md` (Section 6) lists it under `401` too.
+The suspended-account answer is the same `401` as "not logged in", on purpose, so a stranger cannot tell the two cases apart. `studycircle_api_shape.md` (Section 6) lists it under `401` too.
 
 The guards come from `AuthModule` through `APP_GUARD`, not from `main.ts`. So they were active in the e2e tests even before Part 8.
 

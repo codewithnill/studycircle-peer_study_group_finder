@@ -3,7 +3,7 @@
 **Tests done up to:** test 149, on 26 December 2026.
 **Next test number:** 150.
 
-**Last change (26 December 2026):** split the old single test file into this guide and two test files. No test was changed or removed.
+**Last change (26 December 2026):** the API shape file is now named `studycircle_api_shape.md`. Before that, the old single test file was split into this guide and two test files. No test was changed or removed.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file. After its 100th test, start a new file (the next one is `postman_manual_api_tests_201_to_300.md`).
 
@@ -28,7 +28,7 @@ Use this section when a new chat must continue the API tests.
 
 **What to attach to the new chat:**
 1. This guide (`postman_manual_api_tests_guide.md`) and the test files (`postman_manual_api_tests_1_to_100.md` and `postman_manual_api_tests_101_to_200.md`, and any newer one).
-2. The newest `studycircle_api_shape_v6.md` (the reply rules), or a newer one.
+2. `studycircle_api_shape.md` (the reply rules).
 3. `studycircle_database_schema_mvp_v5.md` and `studycircle_fixed_values.md`.
 4. The setup files in `documentation/backend_setups/` (the `postgresql`, `prisma`, and `nestjs` folders).
 
