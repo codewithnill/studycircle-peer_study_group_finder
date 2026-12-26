@@ -49,6 +49,7 @@ import {
   ATTENDANCE_DUPLICATE_MESSAGE,
   ATTENDANCE_PERSON_NOT_ALLOWED_MESSAGE,
   SESSION_ATTEND_CLOSED_MESSAGE,
+  SESSION_ENDED_EDIT_MESSAGE,
   SESSION_GROUP_ARCHIVED_MESSAGE,
   SESSION_LINK_NOT_ALLOWED_MESSAGE,
   SESSION_LINK_REQUIRED_MESSAGE,
@@ -458,6 +459,14 @@ export class SessionsService {
     await runSerializable(this.prisma, async (tx) => {
       const { session } = await this.loadForLeader(tx, sessionId, userId);
       assertScheduled(session);
+
+      // a session that has ended is history, even when it is not marked as completed yet.
+      // the end uses the saved start and length, not the new ones, so an old session cannot be moved back into the future.
+      // "<=" matches the "past" list, where a session is past from the exact moment it ends.
+      // safety: hiding the "Edit" button is not enough, because the api can be called directly.
+      if (endsAt(session).getTime() <= Date.now()) {
+        throw new ConflictException(SESSION_ENDED_EDIT_MESSAGE);
+      }
 
       // the place and link rule looks at the new value of each field, or the old value when the field was not sent.
       const mode = dto.mode ?? session.mode;

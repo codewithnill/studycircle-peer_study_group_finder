@@ -15,6 +15,7 @@ import {
   ATTENDANCE_DUPLICATE_MESSAGE,
   ATTENDANCE_PERSON_NOT_ALLOWED_MESSAGE,
   SESSION_ATTEND_CLOSED_MESSAGE,
+  SESSION_ENDED_EDIT_MESSAGE,
   SESSION_GROUP_ARCHIVED_MESSAGE,
   SESSION_LINK_NOT_ALLOWED_MESSAGE,
   SESSION_LINK_REQUIRED_MESSAGE,
@@ -444,6 +445,33 @@ describe('SessionsService', () => {
           meetingLink: null,
         }),
       ).resolves.toMatchObject({ id: SESSION_ID });
+    });
+
+    // safety: a session that has ended cannot be edited, not even by moving it to a new time.
+    it('gives 409 after the end time and saves nothing', async () => {
+      // it started 3 hours ago and lasted 90 minutes, so it is over.
+      sessionFindUnique.mockResolvedValue(sessionRow({ scheduledAt: hoursFromNow(-3) }));
+
+      await expectHttpError(
+        service.updateSession(SESSION_ID, LEADER_ID, { title: 'X title' }),
+        ConflictException,
+        SESSION_ENDED_EDIT_MESSAGE,
+      );
+      await expectHttpError(
+        service.updateSession(SESSION_ID, LEADER_ID, { scheduledAt: hoursFromNow(24).toISOString() }),
+        ConflictException,
+        SESSION_ENDED_EDIT_MESSAGE,
+      );
+      expect(sessionUpdate).not.toHaveBeenCalled();
+    });
+
+    // a session that is running right now has not ended, so it may still be edited.
+    it('lets the leader edit a session that is still running', async () => {
+      sessionFindUnique.mockResolvedValue(sessionRow({ scheduledAt: hoursFromNow(-1) }));
+
+      await service.updateSession(SESSION_ID, LEADER_ID, { title: 'Trees practice' });
+
+      expect(sessionUpdate).toHaveBeenCalledTimes(1);
     });
 
     // a new start must be in the future. the same start sent again is not checked, even after the session began.
