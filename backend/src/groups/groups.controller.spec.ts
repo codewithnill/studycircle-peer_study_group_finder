@@ -4,6 +4,7 @@ import type { CreateGroupDto } from './dto/create-group.dto';
 import type { SearchGroupsDto } from './dto/search-groups.dto';
 import type { UpdateGroupDto } from './dto/update-group.dto';
 import type { GroupsService } from './groups.service';
+import type { GroupStatusService } from './group-status.service';
 // import: the fixed role words, so the made-up person has a real role.
 import { Role } from '../generated/prisma/client';
 // import: the controller under test.
@@ -35,8 +36,28 @@ function makeController() {
       return Promise.resolve({ id: 12 });
     },
   };
-  // "as unknown as GroupsService" tells typescript to accept the small fake in place of the full service.
-  return { controller: new GroupsController(fakeService as unknown as GroupsService), calls };
+  // the fake status service saves its calls in the same list.
+  const fakeStatus = {
+    closeGroup: (...args: unknown[]) => {
+      calls.push(['closeGroup', ...args]);
+      return Promise.resolve({ id: 12 });
+    },
+    archiveGroup: (...args: unknown[]) => {
+      calls.push(['archiveGroup', ...args]);
+      return Promise.resolve({ id: 12 });
+    },
+    reopenGroup: (...args: unknown[]) => {
+      calls.push(['reopenGroup', ...args]);
+      return Promise.resolve({ id: 12 });
+    },
+  };
+
+  // "as unknown as ..." tells typescript to accept each small fake in place of the full service.
+  const controller = new GroupsController(
+    fakeService as unknown as GroupsService,
+    fakeStatus as unknown as GroupStatusService,
+  );
+  return { controller, calls };
 }
 
 // describe, it and expect are jest tools. they are available without an import.
@@ -78,5 +99,14 @@ describe('GroupsController', () => {
 
     await expect(controller.updateGroup(USER, 12, dto)).resolves.toEqual({ id: 12 });
     expect(calls).toEqual([['updateGroup', 12, 7, dto]]);
+  });
+
+  // each status route passes the group id and the person's id to its own method.
+  it.each(['closeGroup', 'archiveGroup', 'reopenGroup'] as const)('passes the group and the person to %s', async (name) => {
+    const { controller, calls } = makeController();
+
+    await controller[name](USER, 12);
+
+    expect(calls).toEqual([[name, 12, 7]]);
   });
 });

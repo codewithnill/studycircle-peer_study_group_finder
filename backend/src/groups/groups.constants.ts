@@ -60,3 +60,17 @@ export const LEADER_CONFLICT_MESSAGE = 'This group already has a leader. Please 
 // the review note saved on pending join requests when the last person leaves and the group is archived.
 // the student sees it as the reason, so nobody waits for a group that no one runs.
 export const GROUP_ARCHIVED_REVIEW_NOTE = 'This group was archived';
+
+// ---------- closing, archiving, and reopening a group ----------
+
+// 409: only an open group can be closed.
+export const GROUP_NOT_OPEN_FOR_CLOSING_MESSAGE = 'Only an open group can be closed';
+
+// 409: the group is already archived, and that is final.
+export const GROUP_ALREADY_ARCHIVED_MESSAGE = 'This group is already archived';
+
+// 409: only a closed group can be reopened.
+export const GROUP_NOT_CLOSED_MESSAGE = 'Only a closed group can be reopened';
+
+// the reason saved on waiting join requests and unstarted sessions when the leader closes the group.
+export const GROUP_CLOSED_REVIEW_NOTE = 'This group was closed';

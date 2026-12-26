@@ -146,6 +146,16 @@ export class LeadershipService {
   private async archiveGroup(tx: Prisma.TransactionClient, group: Pick<LockedGroup, 'id' | 'title'>): Promise<void> {
     // the group leaves search and is kept for history.
     await tx.group.update({ where: { id: group.id }, data: { status: GroupStatus.archived } });
+    await this.rejectPendingRequests(tx, group, GROUP_ARCHIVED_REVIEW_NOTE);
+  }
+
+  // rejects every waiting join request of a group with one reason, and tells each student.
+  // it is shared by the system archive above and by the leader's close and archive buttons, so the rule is written once.
+  async rejectPendingRequests(
+    tx: Prisma.TransactionClient,
+    group: Pick<LockedGroup, 'id' | 'title'>,
+    reason: string,
+  ): Promise<void> {
 
     // the requests still waiting for an answer. nobody can ever answer them now.
     const pending = await tx.joinRequest.findMany({
@@ -163,7 +173,7 @@ export class LeadershipService {
       where: { id: { in: pending.map((request) => request.id) }, status: JoinRequestStatus.pending },
       data: {
         status: JoinRequestStatus.rejected,
-        reviewNote: GROUP_ARCHIVED_REVIEW_NOTE,
+        reviewNote: reason,
         reviewedAt: new Date(),
         reviewedBy: null,
       },
@@ -179,7 +189,7 @@ export class LeadershipService {
           payload: {
             group_id: group.id,
             group_title: group.title,
-            message: `Your request to join ${group.title} was not accepted. Reason: ${GROUP_ARCHIVED_REVIEW_NOTE}`,
+            message: `Your request to join ${group.title} was not accepted. Reason: ${reason}`,
             related_id: request.id,
           },
         },

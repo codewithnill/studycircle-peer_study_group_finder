@@ -2,7 +2,7 @@
 // notifications.type is a plain text column in the database, so only the code guards the spelling.
 // every part of the app imports the words from here instead of typing them by hand.
  
-// the seven notification types in the mvp.
+// the eight notification types in the mvp.
 // "as const" tells typescript to keep the exact words and make the object read-only.
 // without it, typescript would only know that each value is "some string".
 export const NOTIFICATION_TYPES = {
@@ -20,15 +20,17 @@ export const NOTIFICATION_TYPES = {
   LEADER_POST_CREATED: 'leader_post_created',
   // sent to the new leader after a handover or an automatic promotion.
   BECAME_LEADER: 'became_leader',
+  // sent to group members when the leader closes, archives, or reopens the group.
+  GROUP_STATUS_CHANGED: 'group_status_changed',
 } as const;
  
-// a type that means "any one of the seven words above".
+// a type that means "any one of the eight words above".
 // "typeof NOTIFICATION_TYPES" reads the shape of the object.
 // "keyof" gets its key names, and the square brackets pick the values that belong to those keys.
 export type NotificationType =
   (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
  
-// the same seven words as a list.
+// the same eight words as a list.
 // a dto (a class that checks incoming data) can use this list to confirm that a word is allowed.
 export const NOTIFICATION_TYPE_VALUES: NotificationType[] =
   Object.values(NOTIFICATION_TYPES);

@@ -18,7 +18,7 @@ import { NOTIFICATION_NOT_FOUND_MESSAGE } from './notifications.constants';
 export interface NewNotification {
   // the person who will see the notification in the bell list.
   userId: number;
-  // one of the seven fixed words, like "join_request_approved".
+  // one of the eight fixed words, like "join_request_approved".
   type: NotificationType;
   // the four details: group id, group title, a short sentence, and the related id.
   payload: NotificationPayload;
@@ -40,7 +40,7 @@ type NotificationRow = Prisma.NotificationGetPayload<{ select: typeof NOTIFICATI
 // the four payload keys are lifted to the top level, so the frontend reads every field in the same place.
 export interface NotificationView {
   id: number;
-  // one of the seven fixed words. the frontend picks the icon and the link from it.
+  // one of the eight fixed words. the frontend picks the icon and the link from it.
   type: string;
   // the group this is about. null only if a stored payload were ever broken.
   groupId: number | null;

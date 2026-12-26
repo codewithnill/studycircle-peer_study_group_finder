@@ -17,6 +17,7 @@ import {
   SESSION_ATTEND_CLOSED_MESSAGE,
   SESSION_ENDED_EDIT_MESSAGE,
   SESSION_GROUP_ARCHIVED_MESSAGE,
+  SESSION_GROUP_CLOSED_MESSAGE,
   SESSION_LINK_NOT_ALLOWED_MESSAGE,
   SESSION_LINK_REQUIRED_MESSAGE,
   SESSION_LOCATION_NOT_ALLOWED_MESSAGE,
@@ -260,8 +261,8 @@ describe('SessionsService', () => {
       });
     });
 
-    // an archived group refuses new sessions. a closed group still allows them.
-    it('gives 409 in an archived group, but works in a closed group', async () => {
+    // archived and closed groups both refuse new sessions, each with its own message.
+    it('gives 409 in an archived group and in a closed group', async () => {
       groupFindFirst.mockResolvedValue({ ...GROUP, status: GroupStatus.archived });
       await expectHttpError(
         service.createSession(GROUP.id, LEADER_ID, createBody()),
@@ -271,7 +272,12 @@ describe('SessionsService', () => {
       expect(sessionCreate).not.toHaveBeenCalled();
 
       groupFindFirst.mockResolvedValue({ ...GROUP, status: GroupStatus.closed });
-      await expect(service.createSession(GROUP.id, LEADER_ID, createBody())).resolves.toMatchObject({ id: SESSION_ID });
+      await expectHttpError(
+        service.createSession(GROUP.id, LEADER_ID, createBody()),
+        ConflictException,
+        SESSION_GROUP_CLOSED_MESSAGE,
+      );
+      expect(sessionCreate).not.toHaveBeenCalled();
     });
 
     // the start must be in the future and within one year. the check runs before any database work.
@@ -472,6 +478,18 @@ describe('SessionsService', () => {
       await service.updateSession(SESSION_ID, LEADER_ID, { title: 'Trees practice' });
 
       expect(sessionUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    // a closed group may fix a running session's details, but may not move it to a new time.
+    it('refuses a new start time in a closed group', async () => {
+      groupFindFirst.mockResolvedValue({ ...GROUP, status: GroupStatus.closed });
+
+      await expectHttpError(
+        service.updateSession(SESSION_ID, LEADER_ID, { scheduledAt: hoursFromNow(72).toISOString() }),
+        ConflictException,
+        SESSION_GROUP_CLOSED_MESSAGE,
+      );
+      expect(sessionUpdate).not.toHaveBeenCalled();
     });
 
     // a new start must be in the future. the same start sent again is not checked, even after the session began.

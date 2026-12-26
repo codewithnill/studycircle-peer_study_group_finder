@@ -51,6 +51,7 @@ import {
   SESSION_ATTEND_CLOSED_MESSAGE,
   SESSION_ENDED_EDIT_MESSAGE,
   SESSION_GROUP_ARCHIVED_MESSAGE,
+  SESSION_GROUP_CLOSED_MESSAGE,
   SESSION_LINK_NOT_ALLOWED_MESSAGE,
   SESSION_LINK_REQUIRED_MESSAGE,
   SESSION_LIST_WHEN,
@@ -257,10 +258,17 @@ function assertScheduled(session: SessionRow): void {
   }
 }
 
-// refuses changes in an archived group. active and closed groups may still plan sessions (decision 18).
+// refuses changes in an archived group. a closed group has its own, smaller rule: nothing new is planned.
 function assertGroupNotArchived(group: GroupAccess): void {
   if (group.status === GroupStatus.archived) {
     throw new ConflictException(SESSION_GROUP_ARCHIVED_MESSAGE);
+  }
+}
+
+// refuses planning a new time in a closed group.
+function assertGroupNotClosed(group: GroupAccess): void {
+  if (group.status === GroupStatus.closed) {
+    throw new ConflictException(SESSION_GROUP_CLOSED_MESSAGE);
   }
 }
 
@@ -301,6 +309,8 @@ export class SessionsService {
       await this.assertLeader(tx, group, userId, GROUP_NOT_FOUND_MESSAGE);
       // an archived group never changes.
       assertGroupNotArchived(group);
+      // a closed group takes no new sessions.
+      assertGroupNotClosed(group);
 
       // the session row. each field is copied one by one, so the dto is never spread into the query.
       // safety: created_by comes from the login cookie, never from the body.
@@ -457,7 +467,7 @@ export class SessionsService {
     }
 
     await runSerializable(this.prisma, async (tx) => {
-      const { session } = await this.loadForLeader(tx, sessionId, userId);
+      const { session, group } = await this.loadForLeader(tx, sessionId, userId);
       assertScheduled(session);
 
       // a session that has ended is history, even when it is not marked as completed yet.
@@ -477,6 +487,8 @@ export class SessionsService {
       // the start time is checked only when it really changes.
       // so a leader who resends the old time with the rest of the form is not refused after the session started.
       if (newStart !== undefined && newStart.getTime() !== session.scheduledAt.getTime()) {
+        // moving a session to a new time would plan a new meeting, so a closed group refuses it.
+        assertGroupNotClosed(group);
         assertStartTime(newStart);
       }
 

@@ -41,6 +41,7 @@ const ENDED_EDIT_MESSAGE = 'A session that has ended cannot be edited';
 const ATTEND_CLOSED_MESSAGE = 'Replies close when the session starts';
 const NOT_COMPLETED_MESSAGE = 'Attendance can be marked only after the session is completed';
 const GROUP_ARCHIVED_MESSAGE = 'Sessions cannot be changed in an archived group';
+const GROUP_CLOSED_MESSAGE = 'New sessions cannot be planned in a closed group';
 const ATTENDANCE_DUPLICATE_MESSAGE = 'Each person can appear only once in the list';
 const ATTENDANCE_NOT_ALLOWED_MESSAGE = 'Attendance can be marked only for members of this group';
 
@@ -409,6 +410,17 @@ describe('session routes (e2e)', () => {
       expect((await createSession(leader, groupId, sessionBody()).expect(409)).body).toEqual(
         errorBody(409, GROUP_ARCHIVED_MESSAGE),
       );
+    });
+
+    // a closed group has finished its goal, so it takes no new sessions.
+    it('refuses a new session in a closed group with 409', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id, { status: GroupStatus.closed });
+
+      expect((await createSession(leader, groupId, sessionBody()).expect(409)).body).toEqual(
+        errorBody(409, GROUP_CLOSED_MESSAGE),
+      );
+      expect(await prisma.studySession.count()).toBe(0);
     });
 
     // the rate limit: 10 creates per minute from one address. the 11th gets 429 with the plain sentence.
