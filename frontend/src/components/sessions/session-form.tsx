@@ -74,6 +74,10 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
   const [errors, setErrors] = useState<FieldErrors>({});
   const [problem, setProblem] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  // the moment the form was opened. it is remembered, so drawing the form stays predictable.
+  const [openedAt] = useState(() => Date.now());
+  // true when the session being edited is already running.
+  const isRunning = session !== null && new Date(session.scheduled_at).getTime() <= openedAt;
 
   // true when an edit has changed nothing, so there is nothing to save.
   const isUnchanged =
@@ -158,7 +162,13 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
       className="flex flex-col gap-4 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-6"
     >
       <h3 className="font-display text-lg font-semibold">{session ? "Edit session" : "New session"}</h3>
-      {session && <p className="text-sm text-muted">Members are not told about changes.</p>}
+      {session && !isRunning && <p className="text-sm text-muted">Members are not told about changes.</p>}
+      {/* a running session needs a louder warning, because people may be waiting in the meeting. */}
+      {isRunning && (
+        <p className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
+          This session has started. Members are not told about changes, so post in the group chat.
+        </p>
+      )}
 
       <FormField id="session-title" label="Title" value={title} maxLength={rules.TITLE_MAX} errors={errors.title}
         onChange={(event) => setTitle(event.target.value)} />

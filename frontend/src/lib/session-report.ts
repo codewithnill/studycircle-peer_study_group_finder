@@ -1,5 +1,7 @@
-// borrows the drawing of the pdf page.
-import { reportBody, reportStyles, type ReportFonts, type ReportPerson } from "@/lib/report-page";
+// borrows the maker of the pdf file.
+import { buildPdf } from "@/lib/pdf";
+// borrows the drawing of the report pages.
+import { drawReport, type ReportFonts, type ReportPerson } from "@/lib/report-page";
 // borrows the helpers that split and write bangladesh time.
 import { formatClock, toBangladeshParts, type TimeFormat } from "@/lib/session-time";
 // borrows the excel file writer.
@@ -82,12 +84,16 @@ export function downloadExcel(session: SessionDetails, members: GroupMember[], f
   // one table row per person. an unknown year stays an empty cell.
   const rows = report.people.map((person) => [person.name, person.department, person.year ?? "", reportWord(person.attended)]);
 
-  const blob = buildXlsx("Attendance", facts, COLUMNS, rows);
+  saveFile(buildXlsx("Attendance", facts, COLUMNS, rows), `${report.fileName}.xlsx`);
+}
+
+// downloads data from memory as a file.
+function saveFile(blob: Blob, fileName: string) {
   // a hidden link is the usual way to start a download from data in memory.
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${report.fileName}.xlsx`;
+  link.download = fileName;
   link.click();
   // frees the memory a little later, after the download has started.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -105,72 +111,52 @@ function readFonts(): ReportFonts {
   return { display, body: getComputedStyle(document.body).fontFamily };
 }
 
-// copies the app's font files list, because a new window does not get the app's styles by itself.
-function fontRules(): string {
-  const rules: string[] = [];
-  // looks through every style sheet of the current page.
-  for (const sheet of Array.from(document.styleSheets)) {
-    try {
-      for (const rule of Array.from(sheet.cssRules)) {
-        // only the "@font-face" rules are needed. they say where a font file is.
-        if (!(rule instanceof CSSFontFaceRule)) continue;
-        // turns a short file address into a full one, so the new window can find the file.
-        rules.push(rule.cssText.replace(/url\("([^"]+)"\)/g, (_, path: string) => `url("${new URL(path, sheet.href ?? window.location.href).href}")`));
-      }
-    } catch {
-      // a style sheet from another website cannot be read. it is skipped.
-    }
+// waits until the fonts are ready, because a drawing does not redraw itself when a font arrives late.
+async function loadFonts(fonts: ReportFonts, sample: string) {
+  try {
+    await Promise.all([
+      document.fonts.load(`700 23px ${fonts.display}`, sample),
+      document.fonts.load(`400 11px ${fonts.body}`, sample),
+      document.fonts.load(`600 11px ${fonts.body}`, sample),
+    ]);
+  } catch {
+    // a missing font must not stop the report. the browser uses another font.
   }
-  return rules.join("");
 }
 
-// waits for the logo and the fonts, then opens the print window.
-async function printWhenReady(page: Window) {
+// loads the logo. null means it could not be loaded, and the report is made without it.
+async function loadLogo(): Promise<HTMLImageElement | null> {
+  const logo = new Image();
+  // the dark-background logo from the public folder.
+  logo.src = "/logos/studycircle-logo-dark.png";
   try {
     // "decode" finishes when the picture is ready to be drawn.
-    await page.document.querySelector("img")?.decode();
-    // finishes when the fonts in use have loaded.
-    await page.document.fonts.ready;
+    await logo.decode();
+    return logo;
   } catch {
-    // a missing logo or font must not stop the report. printing goes on without it.
+    return null;
   }
-  // the student may have closed the window while it was loading.
-  if (page.closed) return;
-  page.focus();
-  page.print();
 }
 
 /**
- * opens the report page and the print window. the student picks "Save as PDF" there.
- * the browser does the drawing, so bangla names show correctly.
- * returns false when the browser blocked the new window.
+ * draws the report and downloads it as a pdf file, without a print window.
+ * the browser draws the letters, so bangla names show correctly.
  */
-export function printPdf(session: SessionDetails, members: GroupMember[], format: TimeFormat): boolean {
+export async function downloadPdf(session: SessionDetails, members: GroupMember[], format: TimeFormat) {
   const report = buildReport(session, members, format);
-  // the window must open right away, during the click, or the browser blocks it.
-  const page = window.open("", "_blank", "width=850,height=1000");
-  if (!page) return false;
-
   // the page shows the department and year together.
   const people: ReportPerson[] = report.people.map((person) => ({
     name: person.name,
     detail: [person.department, person.year && person.year !== "—" ? `Year ${person.year}` : ""].filter(Boolean).join(" · "),
     attended: person.attended,
   }));
-
-  // the title becomes the suggested file name of the pdf.
-  page.document.title = report.fileName;
-  page.document.head.insertAdjacentHTML("beforeend", `<style>${fontRules()}${reportStyles(readFonts())}</style>`);
-  // safety: reportBody makes every typed word safe before it becomes html.
-  page.document.body.innerHTML = reportBody(
+  const fonts = readFonts();
+  // every typed word is given to the font loader, so fonts for other alphabets load too.
+  await loadFonts(fonts, [session.title, session.group_title, ...people.map((person) => person.name)].join(" "));
+  const pages = drawReport(
     { sessionId: session.id, groupTitle: session.group_title, sessionTitle: session.title, date: report.date, time: report.time, people },
-    // the dark-background logo from the public folder.
-    `${window.location.origin}/logos/studycircle-logo-dark.png`,
+    fonts,
+    await loadLogo(),
   );
-
-  // closes the window after printing or cancelling.
-  page.onafterprint = () => page.close();
-  // "void" says that the click does not wait for this to finish.
-  void printWhenReady(page);
-  return true;
+  saveFile(buildPdf(pages), `${report.fileName}.pdf`);
 }

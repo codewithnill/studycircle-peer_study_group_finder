@@ -146,7 +146,7 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
           <span className={state.chip}>{state.words}</span>
           <span className={session.mode === "online" ? CYAN : VIOLET}>{session.mode === "online" ? "Online" : "In person"}</span>
           {canManage && (
-            <SessionMenu hasStarted={hasStarted} onEdit={onEdit}
+            <SessionMenu hasStarted={hasStarted} canEdit={!hasEnded} onEdit={onEdit}
               onCancelSession={() => setPanel("cancel")} onComplete={() => setPanel("complete")} />
           )}
         </div>
@@ -163,7 +163,9 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
           <button type="button" className={toggleButton} aria-expanded={panel === "people"}
             onClick={() => setPanel(panel === "people" ? null : "people")}>
             {/* after completion the count also holds absent people, so it is not shown. */}
-            {isCompleted ? "Show who came" : `${session.attending_count} attending · Show who`}
+            {isCompleted
+              ? panel === "people" ? "Hide who came" : "Show who came"
+              : `${session.attending_count} attending · ${panel === "people" ? "Hide" : "Show who"}`}
           </button>
           <div className="flex flex-wrap items-center gap-2">
             {joinLink && (
@@ -187,7 +189,7 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
             {isLeader && isCompleted && (
               <button type="button" aria-expanded={panel === "attendance"} className={buttonStyles({ variant: "outline", size: "sm" })}
                 onClick={() => setPanel(panel === "attendance" ? null : "attendance")}>
-                Attendance and report
+                {panel === "attendance" ? "Hide attendance ▴" : "Attendance and report ▾"}
               </button>
             )}
           </div>

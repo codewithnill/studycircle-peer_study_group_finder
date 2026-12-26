@@ -43,6 +43,8 @@ function MenuItem({ icon, tile, label, hint, danger = false, disabled = false, o
 type SessionMenuProps = {
   // a session can be marked as completed only after it starts.
   hasStarted: boolean;
+  // false after the end time, because a finished session should not be moved.
+  canEdit: boolean;
   onEdit: () => void;
   onCancelSession: () => void;
   onComplete: () => void;
@@ -52,7 +54,7 @@ type SessionMenuProps = {
  * the leader's "Manage" button and the list of actions it opens.
  * safety: hiding this from members is only for tidiness. the server checks the leader on every action.
  */
-export function SessionMenu({ hasStarted, onEdit, onCancelSession, onComplete }: SessionMenuProps) {
+export function SessionMenu({ hasStarted, canEdit, onEdit, onCancelSession, onComplete }: SessionMenuProps) {
   // true while the list is open.
   const [isOpen, setIsOpen] = useState(false);
   // "useRef" keeps a handle on the menu's box, to know whether a click was inside it.
@@ -102,9 +104,11 @@ export function SessionMenu({ hasStarted, onEdit, onCancelSession, onComplete }:
 
       {isOpen && (
         <div id={listId} className="absolute right-0 z-10 mt-2 flex w-64 flex-col rounded-2xl border border-line bg-surface-raised p-1.5 shadow-glow">
-          <MenuItem label="Edit" hint="Change time, place or text" tile="bg-primary/20 text-primary"
-            icon={<Icon><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Icon>}
-            onClick={() => choose(onEdit)} />
+          {canEdit && (
+            <MenuItem label="Edit" hint="Change time, place or text" tile="bg-primary/20 text-primary"
+              icon={<Icon><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Icon>}
+              onClick={() => choose(onEdit)} />
+          )}
           {/* a lock is shown until the session starts, and a tick after that. */}
           <MenuItem label="Mark as completed" hint={hasStarted ? "Then mark who came" : "Opens after it starts"}
             disabled={!hasStarted} tile={hasStarted ? "bg-accent/15 text-accent" : "bg-background text-muted/60"}

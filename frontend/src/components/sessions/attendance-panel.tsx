@@ -6,8 +6,10 @@ import { useEffect, useState } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+// borrows the shared tick box.
+import { TickBox } from "@/components/ui/tick-box";
 // borrows the report makers.
-import { downloadExcel, printPdf } from "@/lib/session-report";
+import { downloadExcel, downloadPdf } from "@/lib/session-report";
 import type { TimeFormat } from "@/lib/session-time";
 // borrows the session calls.
 import { getSession, getSessionErrorText, listMembers, saveAttendance } from "@/lib/sessions";
@@ -38,6 +40,8 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
   // true when the ticks differ from what is saved.
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // true while the pdf is being drawn.
+  const [isMakingPdf, setIsMakingPdf] = useState(false);
   const [notice, setNotice] = useState<{ good: boolean; text: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -100,6 +104,18 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
     setIsSaving(false);
   }
 
+  // draws the pdf and downloads it. a failure shows a message.
+  async function savePdf(details: SessionDetails, people: GroupMember[]) {
+    setIsMakingPdf(true);
+    setNotice(null);
+    try {
+      await downloadPdf(details, people, timeFormat);
+    } catch {
+      setNotice({ good: false, text: "The PDF could not be made. Please try again." });
+    }
+    setIsMakingPdf(false);
+  }
+
   // the report buttons wait until the ticks are saved.
   const canExport = hasMarks && !isDirty && !isSaving;
 
@@ -107,7 +123,7 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">
-          Attendance: {came.length} of {members.length} came
+          Attendance: {came.length} of {members.length} present
         </p>
         {!isArchived && (
           <button type="button" disabled={isSaving} className={buttonStyles({ variant: "ghost", size: "sm" })}
@@ -121,22 +137,29 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
         )}
       </div>
 
-      <ul className="flex flex-col divide-y divide-line">
-        {members.map((member) => (
-          <li key={member.user_id}>
-            {/* the whole row is the label, so a tap anywhere on it changes the tick. */}
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-sm">
-              <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={came.includes(member.user_id)}
-                disabled={isArchived || isSaving} onChange={(event) => toggle(member.user_id, event.target.checked)} />
-              <span className="min-w-0 flex-1 wrap-break-word">{member.name}</span>
-              <span className="shrink-0 text-xs text-muted">
-                Came
+      <ul className="flex flex-col gap-2">
+        {members.map((member) => {
+          const isPresent = came.includes(member.user_id);
+          return (
+            <li key={member.user_id}>
+              {/* the whole row is the label, so a tap anywhere on it changes the tick.
+                  "has-checked:" colours the row while the box inside it is ticked. */}
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-background/60 px-3 py-2 text-sm transition hover:border-primary/60 has-checked:border-primary has-checked:bg-primary/10">
+                <TickBox checked={isPresent} disabled={isArchived || isSaving}
+                  onChange={(event) => toggle(member.user_id, event.target.checked)} />
+                <span className="min-w-0 flex-1 wrap-break-word">{member.name}</span>
                 {/* before the first save, a reply "I will attend" helps the leader remember. */}
-                {!hasMarks && marks.has(member.user_id) && " · said will attend"}
-              </span>
-            </label>
-          </li>
-        ))}
+                {!hasMarks && marks.has(member.user_id) && (
+                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-muted">Said yes</span>
+                )}
+                {/* the word changes with the tick, so the meaning does not depend on colour. */}
+                <span className={`w-14 shrink-0 text-right text-xs font-semibold ${isPresent ? "text-accent" : "text-muted"}`}>
+                  {isPresent ? "Present" : "Absent"}
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
 
       {notice && (
@@ -155,13 +178,9 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
           onClick={() => downloadExcel(session, members, timeFormat)}>
           Download Excel
         </button>
-        <button type="button" disabled={!canExport} className={buttonStyles({ variant: "outline", size: "sm" })}
-          onClick={() => {
-            if (!printPdf(session, members, timeFormat)) {
-              setNotice({ good: false, text: "The browser blocked the report window. Allow pop-ups for this site." });
-            }
-          }}>
-          Save as PDF
+        <button type="button" disabled={!canExport || isMakingPdf} className={buttonStyles({ variant: "outline", size: "sm" })}
+          onClick={() => savePdf(session, members)}>
+          {isMakingPdf ? "Making PDF..." : "Download PDF"}
         </button>
       </div>
       {!canExport && <p className="text-xs text-muted">Save the attendance first to export the report.</p>}

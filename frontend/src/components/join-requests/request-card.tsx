@@ -147,7 +147,7 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
         <div className="min-w-0 flex-1">
           {/* the name opens the public profile, so the leader can read it before answering. */}
           <h3 className="font-display text-base font-semibold wrap-break-word">
-            <Link href={`/users/${student.id}`} className="underline underline-offset-4 transition hover:text-accent">
+            <Link href={`/users/${student.id}`} className="transition hover:text-accent">
               {student.name}
             </Link>
           </h3>

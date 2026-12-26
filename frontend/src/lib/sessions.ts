@@ -20,7 +20,7 @@ export const DURATION_MIN = 15;
 export const DURATION_MAX = 480;
 
 // how many sessions one page shows.
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 // the body of a create or edit request. the keys are snake_case, as the api expects.
 export type SessionBody = {
