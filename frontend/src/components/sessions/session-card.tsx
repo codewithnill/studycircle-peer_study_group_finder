@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // borrows the other pieces of this tab.
 import { AttendancePanel } from "@/components/sessions/attendance-panel";
 import { lengthWords } from "@/components/sessions/session-form";
+import { SessionText } from "@/components/sessions/session-text";
 // borrows the shared button look, the "are you sure?" box, and the text box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
@@ -205,16 +206,8 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="font-display text-lg font-semibold wrap-break-word">{session.title}</h3>
-        {(session.topic || session.description) && (
-          <p className="text-sm wrap-break-word whitespace-pre-line text-muted">
-            {session.topic && <span className="font-semibold text-foreground">{session.topic}</span>}
-            {session.topic && session.description && " — "}
-            {session.description}
-          </p>
-        )}
-      </div>
+      {/* the title, topic and description, cut short when long. */}
+      <SessionText title={session.title} topic={session.topic} description={session.description} />
 
       {session.location && <p className="text-sm wrap-break-word text-muted">Place: {session.location}</p>}
       {session.cancel_reason && <p className="text-sm wrap-break-word text-danger">Reason: {session.cancel_reason}</p>}
@@ -268,9 +261,12 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
               <p className="mb-2 font-semibold">
                 {shownPeople.length} {isCompleted ? "came" : "attending"}
               </p>
-              <ul className="flex flex-wrap gap-2">
+              {/* a long list scrolls inside its own box, so the card stays short. */}
+              <ul className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
                 {shownPeople.map((person) => (
-                  <li key={person.user_id} className="rounded-full border border-line bg-surface-raised px-3 py-1 text-xs">
+                  // a very long name is cut with "...". resting the mouse on it shows the whole name.
+                  <li key={person.user_id} title={person.name}
+                    className="max-w-48 truncate rounded-full border border-line bg-surface-raised px-3 py-1 text-xs">
                     {person.name}
                   </li>
                 ))}
