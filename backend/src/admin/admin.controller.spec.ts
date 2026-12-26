@@ -20,9 +20,10 @@ describe('AdminController', () => {
     const service = { getDashboard: jest.fn(), listUsers: jest.fn(), listGroups: jest.fn() };
     const controller = new AdminController(service as unknown as AdminService);
 
-    controller.getDashboard();
-    controller.listUsers({ q: 'a' });
-    controller.listGroups({ subjectId: 1 });
+    // "void" says that the result is ignored on purpose.
+    void controller.getDashboard();
+    void controller.listUsers({ q: 'a' });
+    void controller.listGroups({ subjectId: 1 });
 
     expect(service.getDashboard).toHaveBeenCalled();
     expect(service.listUsers).toHaveBeenCalledWith({ q: 'a' });

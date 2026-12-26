@@ -20,8 +20,9 @@ describe('AdminLookupsController', () => {
     const controller = new AdminLookupsController(service as unknown as AdminLookupsService);
     const admin = { userId: 7, role: Role.admin };
 
-    controller.createSubject(admin, { name: 'Algebra' });
-    controller.updateLevel(admin, 3, { isActive: false });
+    // "void" says that the result is ignored on purpose.
+    void controller.createSubject(admin, { name: 'Algebra' });
+    void controller.updateLevel(admin, 3, { isActive: false });
 
     expect(service.createSubject).toHaveBeenCalledWith(7, { name: 'Algebra' });
     expect(service.updateLevel).toHaveBeenCalledWith(7, 3, { isActive: false });
