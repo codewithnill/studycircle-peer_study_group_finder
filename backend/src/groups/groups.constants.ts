@@ -50,6 +50,9 @@ export const ALREADY_LEADER_MESSAGE = 'You are already the leader of this group'
 // 409: an archived group is kept only for history, so its members cannot be removed and its leader cannot change.
 export const GROUP_ARCHIVED_MESSAGE = 'Members cannot be changed in an archived group';
 
+// 409: the leader tried to edit the details of an archived group. history stays as it was.
+export const GROUP_ARCHIVED_EDIT_MESSAGE = 'An archived group cannot be edited';
+
 // 409: the database refused a second active leader (P2002 from the one-leader index).
 // the shared filter would say "This value is already in use", so this clearer sentence is given instead.
 export const LEADER_CONFLICT_MESSAGE = 'This group already has a leader. Please try again';

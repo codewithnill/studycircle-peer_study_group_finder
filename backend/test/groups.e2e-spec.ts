@@ -34,6 +34,7 @@ const EXAM_DATE_IN_PAST_MESSAGE = 'The exam date cannot be in the past';
 const SIZE_BELOW_MEMBERS_MESSAGE = 'The group already has more members than this size';
 const NOTHING_TO_UPDATE_MESSAGE = 'Send at least one field to change';
 const EXAM_RANGE_INVALID_MESSAGE = 'The first exam day cannot be after the last exam day';
+const GROUP_ARCHIVED_EDIT_MESSAGE = 'An archived group cannot be edited';
 
 // the test accounts.
 // safety: these are made-up passwords for the empty test database only.
@@ -581,6 +582,36 @@ describe('group routes (e2e)', () => {
         .send({ title: 'Taken over' })
         .expect(404);
       expect(hidden.body).toEqual(errorBody(404, GROUP_NOT_FOUND_MESSAGE));
+    });
+
+    // safety: a direct api call must not change an archived group, even when the leader sends it.
+    it('refuses the leader of an archived group with 409 and changes nothing', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const group = await createGroup(leader);
+      await prisma.group.update({ where: { id: group.id }, data: { status: GroupStatus.archived } });
+
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/groups/${group.id}`)
+        .set('Cookie', leader.cookie)
+        .send({ title: 'Changed later' })
+        .expect(409);
+
+      expect(res.body).toEqual(errorBody(409, GROUP_ARCHIVED_EDIT_MESSAGE));
+      const row = await prisma.group.findUniqueOrThrow({ where: { id: group.id } });
+      expect(row.title).toBe('Data Structures exam prep');
+    });
+
+    // a closed group is not archived, so the leader may still edit it.
+    it('lets the leader edit a closed group', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const group = await createGroup(leader);
+      await prisma.group.update({ where: { id: group.id }, data: { status: GroupStatus.closed } });
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/groups/${group.id}`)
+        .set('Cookie', leader.cookie)
+        .send({ title: 'Changed later' })
+        .expect(200);
     });
 
     // the group can never be smaller than the number of people inside. the leader counts too.
