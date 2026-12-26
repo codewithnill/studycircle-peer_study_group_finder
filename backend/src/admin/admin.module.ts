@@ -4,16 +4,19 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 // import: the service that reads the admin data.
 import { AdminService } from './admin.service';
+// import: the controller and service for subjects and levels.
+import { AdminLookupsController } from './admin-lookups.controller';
+import { AdminLookupsService } from './admin-lookups.service';
 
 // the admin module.
-// it holds the dashboard and the users and groups tables. subjects, levels,
-// suspensions and the activity log come later.
+// it holds the dashboard, the users and groups tables, and the subjects and levels.
+// suspensions and the activity log page come later.
 // safety: every route here needs a valid login and the admin role, checked on the server.
 // "@Module()" tells nestjs that this class is a module.
 @Module({
   // controllers hold routes.
-  controllers: [AdminController],
+  controllers: [AdminController, AdminLookupsController],
   // providers are the classes that nestjs creates inside this module.
-  providers: [AdminService],
+  providers: [AdminService, AdminLookupsService],
 })
 export class AdminModule {}
