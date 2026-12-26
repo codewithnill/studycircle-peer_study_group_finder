@@ -22,6 +22,16 @@ import * as rules from "@/lib/sessions";
 import type { GroupMode } from "@/types/group";
 import type { StudySession } from "@/types/session";
 
+// adds "https://" to a google meet or zoom link that was pasted without it.
+export function completeLink(text: string): string {
+  // removes spaces that often come along with a copied link.
+  const link = text.trim();
+  // safety: only these two known websites are completed. any other text stays as typed.
+  const isKnown = /^(meet\.google\.com|([a-z0-9-]+\.)?zoom\.us)\/\S+$/i.test(link);
+  // an unfinished or unknown text is returned unchanged, so typing by hand still works.
+  return isKnown ? `https://${link}` : text;
+}
+
 // writes a number of minutes in words, for example "1 hour 30 minutes".
 export function lengthWords(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -152,7 +162,8 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
       {mode === "online" ? (
         <FormField id="session-link" label="Meeting link" type="url" value={link} maxLength={rules.LINK_MAX}
           placeholder="https://meet.example.com/abc" errors={errors.meeting_link}
-          onChange={(event) => setLink(event.target.value)} />
+          // a known meeting link gets "https://" as soon as it is pasted.
+          onChange={(event) => setLink(completeLink(event.target.value))} />
       ) : (
         <FormField id="session-location" label="Location" value={location} maxLength={rules.PLACE_MAX}
           errors={errors.location} onChange={(event) => setLocation(event.target.value)} />
