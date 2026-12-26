@@ -757,7 +757,7 @@ The register form and the profile edit form must never disagree, so their rules 
 | Unit tests | `npm test` | 163 tests pass in 16 suites (165 in 17 after Step 57) |
 | E2E tests | `npm run test:e2e` | 44 tests pass in 4 suites, and the output names `studycircle_test` |
 | Real server | `npm run start:dev` | The five `Mapped {/api/v1/users/...}` lines appear, and `http://localhost:3000/api/v1` gives `{"data":"Hello World!"}` |
-| Postman | Tests 20 to 29 in `postman_manual_api_tests.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
+| Postman | Tests 20 to 29 in `postman_manual_api_tests_1_to_100.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
 | Development data | DBeaver on `studycircle`: `SELECT COUNT(*) FROM users;` | Not `0` |
 | `package.json` | `git --no-pager diff package.json` | No change |
 
@@ -1067,7 +1067,7 @@ backend/
 | Check refresh token hashes (DBeaver, `studycircle`) | The query in Part 7, Step 43 (it never selects `token_hash`) |
 | Check password hashes (DBeaver, `studycircle`) | The query in Part 7, Step 43 (it shows only `left(password_hash, 4)`) |
 | Run only the profile e2e tests | `npm run test:e2e -- users.e2e-spec` |
-| Check the two seed students after a Postman round (DBeaver, `studycircle`) | The query in `postman_manual_api_tests.md`, "Check the two seed students after round 2" |
+| Check the two seed students after a Postman round (DBeaver, `studycircle`) | The query in `postman_manual_api_tests_guide.md`, "Check the two seed students after round 2" |
 | See the own profile (Postman, logged in) | `GET http://localhost:3000/api/v1/users/me/profile` |
 | See another student's public profile (Postman, logged in) | `GET http://localhost:3000/api/v1/users/3/profile` |
 | Run only the subject and level e2e tests | `npm run test:e2e -- lookups.e2e-spec` |

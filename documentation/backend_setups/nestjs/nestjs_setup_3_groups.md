@@ -164,7 +164,7 @@ The service has no unit test of its own for create, view, and edit. Its real wor
 | Unit tests | `npm test` | 185 tests pass in 21 suites |
 | E2E tests | `npm run test:e2e` | 62 tests pass in 6 suites, and the output names `studycircle_test` |
 | Real server | `npm run start:dev` | The three `Mapped {/api/v1/groups...}` lines appear |
-| Postman (round 3) | Tests 30 to 39 in `postman_manual_api_tests.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
+| Postman (round 3) | Tests 30 to 39 in `postman_manual_api_tests_1_to_100.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
 
 **Postman round 3 (22 November 2026).** Run as the seed students Anika Rahman (`student01`, id 2, the leader) and Rafi Sarker (`student02`, id 3). It created group 26 in the development database. Create gave `201` with `my_role: "leader"`, the three bad creates gave `400`, Rafi saw the group with `my_role: null` and no email, an unknown id gave `404`, Rafi's edit gave `403`, Anika's edit trimmed the title and set the size to 8 (`seats_left: 7`), an empty edit gave `400`, and DBeaver showed exactly one `group_members` row for group 26, with `role = leader`. The `409` size case needs more members, so it is covered only by the e2e test until join requests exist (week 5).
 
@@ -295,7 +295,7 @@ The e2e search tests make their groups straight in the test database with a smal
 | Unit tests | `npm test` | 214 tests pass in 22 suites |
 | E2E tests | `npm run test:e2e` | 67 tests pass in 6 suites, the output names `studycircle_test`, and no `DeprecationWarning` line appears |
 | Real server | `npm run start:dev` | The `Mapped {/api/v1/groups, GET}` line appears |
-| Postman (round 4) | Tests 40 to 48 in `postman_manual_api_tests.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
+| Postman (round 4) | Tests 40 to 48 in `postman_manual_api_tests_1_to_100.md` | All pass. The screenshots are saved in `screenshots/postman_manual_api_testing/` |
 
 **Postman round 4 (22 November 2026).** Run as the seed student Anika Rahman (`student01`). No data was changed. With the seed data and group 26, the search showed 13 groups on 2 pages, group 26 first. `subject_id=2` gave 3 Algorithms groups. `sort=exam_soonest&limit=20` gave the nearest exam first and the 3 groups with no exam date last. `q=quantum` gave an empty list. A bad exam range, `subject_id=abc`, and `status=removed` gave `400`, and a search after logout gave `401`. These numbers change as exam dates pass, because past-exam groups drop out of the search.
 
@@ -500,7 +500,7 @@ The service tests use small hand-written fakes. The fake `$transaction` simply r
 | Unit tests | `npm test` | 267 tests pass in 27 suites |
 | E2E tests | `npm run test:e2e` | 85 tests pass in 7 suites, and the output names `studycircle_test` |
 | Real server | `npm run start:dev` | Six new `Mapped {/api/v1/...}` lines for the join request routes |
-| Postman (round 5) | Tests 49 to 60 in `postman_manual_api_tests.md` | All pass. The transaction success and rollback are shown with the DBeaver rows. |
+| Postman (round 5) | Tests 49 to 60 in `postman_manual_api_tests_1_to_100.md` | All pass. The transaction success and rollback are shown with the DBeaver rows. |
 | `package.json` | `git --no-pager diff package.json` | No change |
 
 **Postman round 5 (22 November 2026).** The leader is Anika Rahman (`student01`, id 2) of group 26. Rafi Sarker (`student02`, id 3) sends a request, and a third account (`postman01`) sends two more. The success test shows the request `approved`, 2 active members, and one approved notification. The rollback test makes the group full first (`max_size` 2), and then the approve gives `409`. DBeaver shows the second request still `pending`, the same 2 member rows, and no notification. Afterwards the size is set back to 8. Rafi stays a member of group 26 in the development database.
@@ -623,7 +623,7 @@ Every change runs through one private helper, `runMembershipChange`. It calls `r
 
 The race has two safe endings. If the handover wins, the leave runs for a normal member (`200` and `200`). If the leave wins, the oldest member is promoted, and the handover finds a non-member (`200` and `404`).
 
-**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (305 in 31 suites), and `npm run test:e2e` (104 in 8 suites, the output names `studycircle_test`). Then run Postman round 6 (tests 61 to 70 in `postman_manual_api_tests.md`). `git --no-pager diff package.json` shows no change.
+**Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (305 in 31 suites), and `npm run test:e2e` (104 in 8 suites, the output names `studycircle_test`). Then run Postman round 6 (tests 61 to 70 in `postman_manual_api_tests_1_to_100.md`). `git --no-pager diff package.json` shows no change.
 
 **Postman round 6 (16 December 2026).** Group 26, with Anika Rahman (id 2) as the leader, Rafi Sarker (id 3), and `postman01` (id 34). Anika handed over to Rafi, a made-up bug was refused by the one-leader index with `409` and put back, Rafi removed `postman01`, who then got `404` with their own login, and Rafi left, so Anika was promoted again.
 

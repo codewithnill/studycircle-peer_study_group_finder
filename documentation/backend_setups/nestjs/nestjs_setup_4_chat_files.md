@@ -162,7 +162,7 @@ Each broken rule adds its own item to `errors`. A short and weak password like `
 | A password with a character that is not allowed (`Shapla ফুল 2026!`) | `400`, exactly one `password` item with the allowed-characters message, and no user row |
 | A strong password with spaces (`Shapla Flower 26!`) | `201`, one user row, and a login with the same password gives `200`, so the password was saved untrimmed |
 
-**Postman test 99** (in `postman_manual_api_tests.md`):
+**Postman test 99** (in `postman_manual_api_tests_1_to_100.md`):
 
 | # | Test | Expected |
 |---|---|---|
@@ -353,7 +353,7 @@ How a refused connection looks:
 | History | 35 messages in two cursor pages, a fixed limit, a refused `before_id` and unknown key, hidden deleted messages and suspended authors, kept messages of a member who left, a stranger and a removed member refused with `404`, and an archived group's readable history. |
 | Delete | The author's soft delete with the live `message_deleted` and the history update, a member refused with `403`, the leader allowed, the same `404` for every hidden or impossible id, and `409` in an archived group. |
 
-**Postman tests 100 to 116** (in `postman_manual_api_tests.md`). Postman does not send its cookie jar with a Socket.IO request, so a small post-response script on the login request copies the cookie into a Postman global variable, and the Socket.IO request sends it as a `Cookie` header. The variable and the script are removed after the tests.
+**Postman tests 100 to 116** (in `postman_manual_api_tests_1_to_100.md` and `postman_manual_api_tests_101_to_200.md`). Postman does not send its cookie jar with a Socket.IO request, so a small post-response script on the login request copies the cookie into a Postman global variable, and the Socket.IO request sends it as a `Cookie` header. The variable and the script are removed after the tests.
 
 **Verify.** Run from `backend/`: `npx tsc --noEmit` (prints nothing), `npm run lint` (0 warnings and 0 errors), `npm test` (569 in 56 suites), and `npm run test:e2e` (176 in 14 suites, or only `npm run test:e2e -- chat`). `npm run start:dev` lists `Mapped {/api/v1/groups/:id/messages, GET}` and `Mapped {/api/v1/messages/:id, DELETE}`.
 
@@ -565,7 +565,7 @@ No package and no migration. `groups.status` already had `closed` and `archived`
 | `npm run lint` | 0 warnings and 0 errors (on 203 files) |
 | `npm test` | 650 tests in 62 suites |
 | `npm run test:e2e` | 224 tests in 17 suites |
-| Postman | Tests 139 to 149 (see `postman_manual_api_tests.md`) |
+| Postman | Tests 139 to 149 (see `postman_manual_api_tests_101_to_200.md`) |
 
 > **Status (26 December 2026):** the work in this part is written and checked, with the results above.
 
