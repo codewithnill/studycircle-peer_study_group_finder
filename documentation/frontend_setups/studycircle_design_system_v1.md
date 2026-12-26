@@ -1,6 +1,6 @@
 # StudyCircle — Design System (v1)
 
-**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added.
+**Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
 **Related files:** `nextjs_setup_v2.md` (frontend setup and code structure).
 
@@ -377,7 +377,7 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 
 ### The checkbox
 
-A real checkbox with its own look, so the keyboard and screen readers work as usual. Used on the group form ("Members can write posts").
+A real checkbox with its own look, so the keyboard and screen readers work as usual. It is one shared piece, `TickBox` in `ui/tick-box.tsx`, used on the group form ("Members can write posts") and on the attendance rows.
 
 | Part | Look and behavior |
 |---|---|
@@ -625,6 +625,38 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 
 ---
 
+## Part 23. Sessions (the group page tab)
+
+| Part | Rule |
+|---|---|
+| Small switches | "Upcoming / Past" and "12-hour / 24-hour": `h-9 rounded-lg border`, the chosen one cyan (`border-accent/40 bg-accent/10 text-accent`) |
+| Card | `rounded-2xl border border-l-4`, the left edge shows the state: violet for coming, cyan for happening or completed, grey for not marked, red for cancelled |
+| Card top | The start time in `font-display text-2xl font-bold`, then the day and length, then the status chip, the mode chip, and "Manage" |
+| Long text | Title and description cut to 2 lines, topic to 1, with "Show more" |
+| Attendee names | Rounded pills with a violet border on hover, no underline, in a box that scrolls |
+| Menu | A rounded button that opens `rounded-2xl border border-line bg-surface-raised p-1.5 shadow-glow`. Each row has an icon square, a name, and one line of help. A dangerous row is red. |
+| Time and length | A clock face with two dots to drag. Each value can also be tapped and typed. |
+| Attendance rows | `min-h-12 rounded-xl border`, ticked rows turn violet (`has-checked:`), with the word "Present" or "Absent" |
+| PDF report | A dark header with the logo, a percent ring, and "Present" and "Absent" columns |
+
+## Part 24. Posts (the group page tab)
+
+| Part | Rule |
+|---|---|
+| Switch | `role="switch"`, `h-6 w-11`, violet when on, in a card with a title and one line of help |
+| Card | `rounded-2xl border bg-surface/70 p-5`. A pinned post has a cyan border (`border-accent/40`) and a "Pinned" chip. |
+| Writer line | Name circle, name (no underline), a violet "Leader" chip, then the time and "x hours ago" |
+| Message | 3 lines, then "View full" |
+| Menu | The three dots in a round button, with the same rows as the session menu |
+| Danger confirm | `ConfirmBox` with `tone="danger"`: red border and a red confirm button |
+| Writing box | `rounded-2xl border border-primary/50`, with "Cancel" and "Post" or "Save changes" on the right |
+
+## Names and member lists
+
+A person's name that links to a profile has **no underline**, also on hover. It may change color on hover. A members list longer than 4 scrolls inside its card with a thin scrollbar.
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -639,3 +671,4 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 | v1 (edit) | 25 December 2026 | Part 19 (the study hub: stat boxes, filter buttons, clear filters), Part 20 (the shared pagination, also used on the search page and the join requests page), the `secondaryAction` of the empty state, and the plus icon. |
 | v1 (edit) | 25 December 2026 | Part 21 (group files): the file type icons and their colors, the upload box, the file row, delete multiple, and the checkbox with a half ticked look. |
 | v1 (edit) | 25 December 2026 | Part 22 (the profile pages): the top card, the photo tools and cover placement, the completeness ring, the account card, and the comparison on another student's page. |
+| v1 (edit) | 26 December 2026 | The shared `TickBox`, the `tone="danger"` confirm box, Part 23 (sessions), Part 24 (posts), and the rule for names and member lists. |

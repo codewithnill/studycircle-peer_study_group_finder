@@ -1,6 +1,6 @@
 # StudyCircle — Next.js Frontend Setup (v2)
 
-**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added. Edited on 25 December 2026 (the version stays v2): the study hub, the group files tab, and the same account in every tab were added. Edited on 25 December 2026 (the version stays v2): the own profile page and the public profile page were added.
+**Written:** 21 November 2026 (v1), 18 December 2026 (v2). Edited on 19 December 2026 (the version stays v2): the login and sign up screen, the logout button, the route groups, the shared form pieces, the image quality setting, the automatic refresh after a `401`, and the protected pages were added. Edited on 23 December 2026 (the version stays v2): the group page, the group chat, `socket.io-client`, and the footer rule were added. Edited on 24 December 2026 (the version stays v2): the search page, the custom date field, and the create group form were added. Edited on 24 December 2026 (the version stays v2): join requests were added, for the student and for the leader. Edited on 24 December 2026 (the version stays v2): leaving a group, removing a member, handing over leadership, and the edit group page were added. Edited on 25 December 2026 (the version stays v2): the study hub, the group files tab, and the same account in every tab were added. Edited on 25 December 2026 (the version stays v2): the own profile page and the public profile page were added. Edited on 26 December 2026 (the version stays v2): the Sessions tab with the attendance report, and the Posts tab, were added.
 **Scope:** How the Next.js frontend in `frontend/` was created, set up, and checked, and how its shared frame works (layouts, shared states, login state, the automatic refresh, the protected pages, landing page, login and sign up screen, form pieces). This file grows the same way as the backend setup file: when the setup changes, make a new version (v2, v3) and add a row to the change log.
 **Status (19 December 2026):** The project runs on `http://localhost:3001`. Lint and the production build pass. The normal pages share the full header and footer, and the login and sign up screen has its own slim header. The header asks `GET /auth/me` once and shows the logged-in or logged-out state, with a working logout button. An expired access cookie is renewed by itself: after a `401`, the shared Axios client calls `POST /auth/refresh` once and repeats the request, so a person stays logged in for the 7 days of the refresh cookie. Every page in the `(site)/(protected)` folder is shown only to a logged-in person: a logged-out person goes to `/login` and comes back to that page after logging in or signing up. The landing page (`/`) and the login and sign up screen (`/login` and `/register`) are built. The cross-port cookie test from v1 still passes. No package was added in v2 or in the 19 December edits.
 **Update (23 December 2026):** The group page (`/groups/[id]`) and its live chat are built. One package was added: `socket.io-client` `4.8.4`. Pages that need a login have no footer.
@@ -10,6 +10,7 @@
 **Study hub (25 December 2026):** The study hub (`/dashboard`) is built and is the page after login. All page lists use one shared pagination, and the header has new links (Decisions 32 and 33, Step 31). No package was added.  
 **Group files (25 December 2026):** Members share files on the **Files** tab of the group page (Decisions 34 and 35, Step 32). All open tabs now follow one logged in account (Decision 36). No package was added.
 **Profile pages (25 December 2026):** A student can view and edit the own profile at `/profile`, with photos and subjects, and see another student at `/users/[id]` (Decisions 37 to 40, Step 33). No package was added.
+**Sessions and posts (26 December 2026):** The group page has a **Sessions** tab, with PDF and Excel attendance reports, and a **Posts** tab (Decisions 41 to 43, Steps 34 and 35). No package was added.
 **Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
@@ -111,6 +112,8 @@ The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings 
 | `/groups/[id]` | Built (23 December 2026), needs a login | The group page (Decision 22). `?chat=open` opens the chat window (Decision 23). |
 | `/groups/[id]?tab=requests` | Built (24 December 2026), leader only | The waiting join requests of the group (Decision 29) |
 | `/groups/[id]?tab=files` | Built (25 December 2026), members only | The shared files of the group (Decision 34) |
+| `/groups/[id]?tab=posts` | Built (26 December 2026), members only | The posts of the group (Decision 43) |
+| `/groups/[id]?tab=sessions` | Built (26 December 2026), members only | The study sessions (Decision 41). `&when=past` opens the past list. |
 | `/requests` | Built (24 December 2026), needs a login | The student's own join requests, titled "Join requests". `?page=` picks the page (Decision 28). |
 | `/dashboard` | Built (25 December 2026), needs a login | Study hub, the home page after login (Decision 32) |
 | `/profile` | Built (25 December 2026), needs a login | The own profile: view and edit (Decision 37) |
@@ -224,7 +227,7 @@ It helps a student check a group (topic, exam date, free seats, people) in one p
 | A non-member | Sees the group details and "Ask to join" (Decision 28), but no member list and no chat button | The server gives members and messages to members only |
 | A wrong id or a `404` | One view: "This group does not exist". An id that is not a positive whole number sends no request. | The same answer for every missing group |
 | Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
-| Tabs | "Overview", "Files" for members (Decision 34), and "Requests" for the leader | Later tabs (sessions, posts) go beside them. No empty tabs are shown. |
+| Tabs | "Overview", then "Posts", "Sessions", and "Files" for members, and "Requests" for the leader | No empty tabs are shown. On a narrow phone the tab bar scrolls sideways by itself. |
 | Leader actions | Join requests (Decision 29), managing members (Decision 30), and editing the group (Decision 31) | Everything a leader needs is on the group page |
 | The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
 
@@ -329,6 +332,7 @@ A group stays usable when people stop studying together, without help from an ad
 |---|---|---|
 | Where | On the members card of the group page | The people are already listed there |
 | Leader actions | A "⋯" button on each other member, with "Make leader" and "Remove" | The list stays tidy |
+| Long member list | Four members show at once, and the list scrolls inside the card | A group of 30 does not make the page very long |
 | "Leave group" | At the bottom of the members card, for every member | It is used rarely, so it stays out of the way |
 | Confirm | Every action asks first, in place (`ui/confirm-box.tsx`). The quiet choice comes first and gets the keyboard focus. | No action by mistake |
 | The leader leaves | The box names the next leader, or warns that the group will be archived | The leader knows the result before pressing |
@@ -374,7 +378,7 @@ A student sees every group and the next study times in one place.
 
 | Choice | What was chosen | Why |
 |---|---|---|
-| One pagination | `components/ui/pagination.tsx` on the study hub, the search page, and the join requests page | One look, and any page is easy to reach |
+| One pagination | `components/ui/pagination.tsx` on every list with pages: the study hub, the search page, the join requests page, and the Files, Sessions, and Posts tabs | One look, and any page is easy to reach |
 | Many pages | Above 7 pages, "…" opens a "Jump to page" box | The row stays short |
 | Header order | Study hub, Find groups, Create group, Join requests | The home page comes first, and creating a group is easy to find |
 | Landing page | A logged-in person sees "Study hub" (main button), then "Find groups" | The same order as the header |
@@ -463,6 +467,58 @@ It helps a student see quickly whether another student is a good study partner.
 | Words | "Same", "Different", "None in common", "Not added" (they have not filled it), and "Add yours" (the own value is missing) | A missing value is not shown as a difference |
 | Shared groups | Reads the own groups, then the members of each one, 5 at a time, then the details of the shared ones | Only the own groups are checked, so no other group of that student is shown. No backend change. |
 | Cost | One request per own group | Fine for a few groups. A backend route would be better if students join many groups. |
+
+### Decision 41 — the Sessions tab (26 December 2026)
+
+It helps a group agree on study times and see who is coming, without searching old chats.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Who sees it | Active members only, as `?tab=sessions` | The server gives sessions to members only |
+| Lists | "Upcoming" and "Past" (`&when=past`), 5 per page | The list stays short |
+| Past sessions | Never deleted. An ended session moves to "Past", and a cancelled one is kept. | The history and the attendance stay |
+| Time format | A "12-hour" and "24-hour" switch, saved in `localStorage` as `studycircle-time-format` | Each person reads time in the usual way. All times are Bangladesh time. |
+| Card | A big start time, day and length, a status chip (days left, "Happening now", "Not marked yet", "Completed", "Cancelled"), and the mode chip | The most needed facts come first |
+| Long text | The description shows 2 lines, then "Show more" | One long session does not fill the screen |
+| Replies | "I will attend" and "Take back" before the start. "Show who" lists the names, and each name opens that profile. | Members see who is coming |
+| Meeting link | "Join meeting" opens an `https` link in a new tab. A pasted Google Meet or Zoom link without `https://` gets it added. | One press to join |
+| Leader actions | "+ New session", and a "Manage" menu with "Edit", "Mark as completed", and "Cancel session" | The card stays tidy |
+| Time and length | A clock face: drag a dot, or tap a value and type it. A new session starts with 7:00 PM and 60 minutes. | Any time and any length can be chosen, not only a fixed list |
+| Editing | "Edit" hides after the end time. A running session shows a warning, because an edit sends no notification. An edit with no change shows "No changes yet." | A leader can still move a late meeting |
+| Archived group | Read only | The server refuses every change |
+
+"Edit" is hidden only by the frontend after the end time. The server does not refuse it yet (Part 9).
+
+### Decision 42 — attendance and the report (26 December 2026)
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where | "Attendance and report" on a completed session, for the leader. The same button hides it. | Attendance belongs to one session |
+| Marking | One row per member with the shared tick box, "Present" or "Absent", and "Select all". "Said yes" shows before the first save. | Quick to mark, and clear without color |
+| Export | "Download Excel" and "Download PDF", only after the marks are saved | The report always matches the saved marks |
+| People who left | A person with a saved mark stays in the report | Old counts do not change |
+| Excel | The project's own small writer (`lib/xlsx.ts`) | No package |
+| PDF | A4 pages with the StudyCircle logo, drawn on a canvas and wrapped in a small PDF file (`lib/report-page.ts`, `lib/pdf.ts`). It downloads at once, with no print window. | No package, and Bangla names show correctly. The text in the PDF is a picture, so it cannot be selected. |
+
+### Decision 43 — the Posts tab (26 December 2026)
+
+Plans and notices stay easy to find, instead of getting buried in the chat.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Who sees it | Active members only, as `?tab=posts` | There is no global feed |
+| Order and pages | Pinned first, then the newest, 5 per page | Important posts stay on top |
+| Who writes | The leader always. A member only while "Members can post" is on. A member sees why when it is off. | The same rule as the server |
+| The switch | At the top of the tab, for the leader | It sits where its effect is seen |
+| New post | "+ New post" opens a box: an optional title (150) and a message (2000) with a counter. A leader sees that all members get a notification. | The same pattern as "+ New session" |
+| Long posts | 3 lines, then "View full" | The list stays short |
+| Age | "just now", "x minutes ago", or "x hours ago" after the time, for the first 24 hours. It updates every minute. | New posts are easy to spot |
+| Menu | "⋯" with "Pin" or "Unpin" (leader), "Edit" (the writer), and "Delete" (the writer or the leader) | Only allowed actions show |
+| Delete | Asks "Delete this post?" in a red confirm box | No delete by mistake |
+| Messages | A failed pin, unpin, or delete shows below that post. A success shows at the top of the tab, and the screen scrolls there. | The result is always in view |
+| Posting turned off while writing | The typed words stay in the box, with the server's message | Nothing is lost |
+| Lost access | A `404` on the list closes the tab and loads the group again | A removed member loses the posts at once |
+| Comments and reactions | Not built. Talk happens in the chat. | Replies are planned for later |
 
 ---
 
@@ -1013,6 +1069,35 @@ No package was added. A photo upload waits up to 2 minutes, because a slow netwo
 
 **Checks that passed:** `npm run lint`, `npm run build` (`/profile` is `○ (Static)`, `/users/[id]` is `ƒ (Dynamic)`), and 21 browser tests: editing each field, year 7 refused by the server, adding and removing subjects and an 11th subject refused, both photos with cover placement and removal, a non-photo file and a file over 5 MB, the completeness ring, suggested groups, the account card, another student's profile and the comparison states, a missing and a suspended account, the name links, keyboard use, a 360px width, and the API stopped.
 
+### Step 34 — The Sessions tab (26 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/sessions/group-sessions.tsx` | The whole tab: the lists, the switches, the form, and the pages |
+| `components/sessions/session-card.tsx`, `session-text.tsx`, `session-menu.tsx` | One session, its long text, and the leader's "Manage" menu |
+| `components/sessions/session-form.tsx`, `time-clock.tsx`, `clock-face.tsx` | The new and edit form with the clock |
+| `components/sessions/attendance-panel.tsx` | Marking and the two downloads |
+| `lib/sessions.ts`, `types/session.ts` | The calls, limits, error texts, and reply shapes |
+| `lib/session-report.ts`, `report-page.ts`, `pdf.ts`, `xlsx.ts` | The report |
+| `hooks/use-time-format.ts` | The 12 or 24 hour choice |
+| `components/ui/tick-box.tsx` | The shared tick box, also used by the group form |
+| `components/groups/group-view.tsx` | The "Sessions" tab |
+| `components/groups/group-members-card.tsx` | Four members at once, then scroll |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and 12 browser tests.
+
+### Step 35 — The Posts tab (26 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/posts/group-posts.tsx` | The whole tab: the switch, the list, the messages, and the pages |
+| `components/posts/post-card.tsx`, `post-menu.tsx`, `post-form.tsx` | One post, its menu, and the writing box |
+| `lib/posts.ts`, `types/post.ts` | The calls, limits, error texts, and reply shape |
+| `components/ui/confirm-box.tsx` | New `tone="danger"` setting |
+| `components/groups/group-view.tsx` | The "Posts" tab and the new switch value |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and 8 browser tests (the list and pages, pinning and the limit, writing, editing, deleting, a member with posting on and off, the API stopped, and a narrow phone width).
+
 ---
 
 ## Part 4. The Cookie Test (21 November 2026)
@@ -1084,6 +1169,7 @@ The red error count in DevTools after the last step is expected. The browser log
 | "Element type is invalid" for a component that does exist | The dev server still holds old saved files. | Stop `npm run dev`, delete `.next` (Part 7), start again, and press `Ctrl + F5`. |
 | The build stops at "Running TypeScript" with errors inside `.next/dev/types/` | The type files that the dev server wrote are broken. | Stop `npm run dev`, delete `.next` (Part 7), and build again. |
 | A blocked address in DevTools "Request conditions" stays ticked after a test | Requests fail with "Cannot reach the server" although the API runs. | Untick the line when the test ends. |
+| Browser zoom is not 100% during a phone width test | The page looks cut off in the DevTools phone view, although the layout is fine. | Press `Ctrl + 0`, then reload. |
 
 ---
 
@@ -1154,6 +1240,8 @@ studycircle-peer_study_group_finder/
     │   │   ├── dashboard/                       (NEW: the study hub pieces, Step 31)
     │   │   ├── files/                           (NEW: the group files tab, Step 32)
     │   │   ├── profile/                         (NEW: both profile pages, Step 33)
+    │   │   ├── sessions/                        (NEW: the Sessions tab, Step 34)
+    │   │   ├── posts/                           (NEW: the Posts tab, Step 35)
     │   │   ├── site-footer.tsx
     │   │   ├── site-header.tsx
     │   │   └── ui/
@@ -1167,7 +1255,8 @@ studycircle-peer_study_group_finder/
     │   │       ├── loading-state.tsx
     │   │       ├── pagination.tsx               (NEW: the shared page numbers)
     │   │       ├── reveal.tsx
-    │   │       └── select.tsx                   (NEW: the custom dropdown)
+    │   │       ├── select.tsx                   (NEW: the custom dropdown)
+    │   │       └── tick-box.tsx                 (NEW: the shared tick box)
     │   ├── hooks/
     │   │   ├── use-auth.ts
     │   │   ├── use-group-chat.ts                (NEW)
@@ -1175,6 +1264,7 @@ studycircle-peer_study_group_finder/
     │   │   ├── use-join-request.ts              (NEW)
     │   │   ├── use-photo.ts                     (NEW)
     │   │   ├── use-photo-editor.ts              (NEW)
+    │   │   ├── use-time-format.ts               (NEW)
     │   │   └── use-refresh-on-return.ts         (NEW)
     │   ├── lib/
     │   │   ├── api.ts                           (the one Axios client, CHANGED: the automatic refresh)
@@ -1193,6 +1283,12 @@ studycircle-peer_study_group_finder/
     │   │   ├── session-time.ts                  (NEW)
     │   │   ├── profile.ts                       (NEW)
     │   │   ├── cover-crop.ts                    (NEW)
+    │   │   ├── sessions.ts                      (NEW)
+    │   │   ├── session-report.ts                (NEW)
+    │   │   ├── report-page.ts                   (NEW)
+    │   │   ├── pdf.ts                           (NEW)
+    │   │   ├── xlsx.ts                          (NEW)
+    │   │   ├── posts.ts                         (NEW)
     │   │   └── initials.ts                      (NEW)
     │   └── types/
     │       ├── chat.ts                          (NEW)
@@ -1201,6 +1297,8 @@ studycircle-peer_study_group_finder/
     │       ├── group-file.ts                    (NEW)
     │       ├── join-request.ts                  (NEW)
     │       ├── profile.ts                       (NEW)
+    │       ├── session.ts                       (NEW)
+    │       ├── post.ts                          (NEW)
     │       └── user.ts
     ├── .env.example                             (committed, public values only)
     ├── .env.local                               (never committed)
@@ -1300,6 +1398,10 @@ studycircle-peer_study_group_finder/
 22. **Archived groups can still be changed by the API.** `PATCH /groups/:id` does not refuse an archived group. The frontend hides the form. A small backend task.
 23. **Member and edit tests.** `lib/members.ts`, the member row, and the checks and `PATCH` body in `lib/group-form.ts` are good candidates for Jest tests.
 24. **Profile tests.** `lib/profile.ts` (`checkPhoto`, `getProfileItems`), the math in `lib/cover-crop.ts`, and the words of the comparison in `you-and-them.tsx` are good candidates for Jest tests.
+25. **Session edits after the end time.** The frontend hides "Edit", but the API still accepts `PATCH /sessions/:id`. A small backend task.
+26. **Closing or archiving a group.** No route lets a leader do it by hand. It needs a team decision, a backend route, and a button.
+27. **Ideas for the group card.** A "Copy link" button, a "Close group" button (needs note 26 first), and a new card style.
+28. **Session and post tests.** `completeLink()`, the time and length readers in `time-clock.tsx`, `lib/xlsx.ts`, `lib/pdf.ts`, `lib/session-report.ts`, and the post age words are good candidates for Jest tests.
 
 ---
 
@@ -1323,7 +1425,7 @@ studycircle-peer_study_group_finder/
 - Real pages follow the UI workflow: blueprint, then design. The skeleton step may be skipped on purpose, as it was for the login and sign up screen.
 - Every page that loads data uses `LoadingState`, `EmptyState`, and `ErrorState`.
 - Every list with pages uses `Pagination` from `src/components/ui/pagination.tsx`.
-- `localStorage` holds no private data. The account note is only an id number or `out`.
+- `localStorage` holds no private data. The account note is only an id number or `out`, and the time format is only `12` or `24`.
 - Every text box uses `FormField` (or the shared field pieces), and every dropdown uses `Select`. Never a raw `<input>` style or a browser `<select>` in a page.
 - The password rules and field limits come only from `src/lib/auth-rules.ts`, and they must stay exact copies of the backend rules.
 - A new normal page goes in the `(site)` group. Only login, sign up, and the later password reset pages go in the `(auth)` group.
@@ -1347,3 +1449,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 25 December 2026 | The study hub at `/dashboard` (Decision 32, Step 31), the shared pagination and new header links (Decision 33), `AFTER_AUTH_PATH` changed to `/dashboard`, one rule, and the new files in the folder tree. No package added. |
 | v2 (edit) | 25 December 2026 | The group files tab (Decisions 34 and 35, Step 32) with upload of up to 10 files, ZIP, download, and deleting one or several, the file type icons, the `test_files/` folder, and the same account in every tab (Decision 36). No package added. |
 | v2 (edit) | 25 December 2026 | The own profile page at `/profile` and the public profile page at `/users/[id]` (Decisions 37 to 40, Step 33): editing, subjects, photos with cover placement, the completeness ring, suggested groups, the account card, the comparison of two students, and the shared groups. No package added. |
+| v2 (edit) | 26 December 2026 | The Sessions tab with the clock, attendance, and PDF and Excel reports (Decisions 41 and 42, Step 34), the Posts tab (Decision 43, Step 35), the shared tick box, the danger confirm box, four members at once on the members card, the scrolling tab bar, a new trap, four notes, and the new files in the folder tree. No package added. |
