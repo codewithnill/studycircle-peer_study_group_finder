@@ -1,6 +1,6 @@
 # StudyCircle — Backend Setup (NestJS + Prisma + PostgreSQL)
 
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 ## What Changed in This Version
 
@@ -66,6 +66,8 @@ This version keeps everything from v10 (Steps 1 to 50). It adds Part 10 (Steps 5
 | UPDATED | The "What This Setup Produces" table counts the new files | What This Setup Produces |
 | ADDED | Part 22: the shared file service, the group files routes, and the profile and cover photos, with `sharp` and one migration | Part 22, Steps 94 to 97 |
 | ADDED | Step 98: ZIP group files and the refusal of duplicate uploads | Part 22, Step 98 |
+| ADDED | Part 23: the four group rule fixes (a clear "not open" message, no edits to an archived group or an ended session) and closing, archiving, and reopening a group | Part 23, Steps 99 to 101 |
+| ADDED | Folder tree after group closing | Final Folder Structure (After Group Closing) |
 | ADDED | Folder tree, troubleshooting rows, cheat sheet rows, and rules for files and photos | Final Folder Structure (After Files and Photos), Troubleshooting, Quick Cheat Sheet, Rules to Never Forget |
 
 ## What This Setup Produces
@@ -2165,8 +2167,8 @@ Commit: `src/auth/guards/jwt-auth.guard.spec.ts` and `src/auth/guards/roles.guar
 
 | Limit | Plain-English explanation |
 |---|---|
-| No close or reopen yet | The status never changes through these routes. Since Part 15, the system archives a group when the last person leaves. A leader button to close or archive a group is still open. |
-| A closed or archived group can still be edited by its leader | Harmless for now. Decide later whether a closed group should be read-only. |
+| Removing a group is not built | `removed` is set only by the admin, which comes in week 9. |
+| A closed group can still be edited by its leader | An archived group is refused since Part 23. A closed group can be reopened, so its details stay editable. |
 | "Today" means the server's UTC date | Late at night in Bangladesh (UTC+6), UTC can still be yesterday, so the check is a little kind and never unfair. |
 | The leader's name is shown to every logged-in user | Only the name and id, the same as a public profile. The email is never sent. |
 | The admin cannot open a removed group yet | Admin views come in week 9. |
@@ -2318,7 +2320,7 @@ The e2e search tests make their groups straight in the test database with a smal
 1. Approve and reject answer a stranger with `404` and the request message (`This join request does not exist`), not the group message, because these routes use the request's number.
 2. The leader's list shows the student's `id`, `name`, `department`, and `academic_year` only, the same safe fields as a public profile. It never shows an email.
 3. The leader's list and approve hide a suspended or deleted student, the same way public views do (API shape rules, Section 7).
-4. Approve on a group that is not `active` (for example closed) gives `409` with the message `This group is full`, because no new person may come in.
+4. Approve on a group that is not `active` (for example closed) gives `409` with the message `This group is not open` (Part 23), because no new person may come in.
 5. The leader check runs before the "already answered" check, so a stranger can never learn the status of a request.
 
 ## Step 63 — The Shared Retry Helper
@@ -2486,7 +2488,6 @@ The service tests use small hand-written fakes. The fake `$transaction` simply r
 |---|---|
 | The "group is full" check when sending is only a courtesy | Sending does not add a member, so it runs at the default level. Approve is the real guard, and it runs Serializable. |
 | A request that was pending when the group filled stays pending | The leader can still reject it with a reason. A waitlist is in the "Later" list. |
-| Approve on a closed group says `This group is full` | One message covers both cases for now. Add a separate message if the frontend needs to tell them apart. |
 | The leader's list hides requests of a suspended or deleted student | They stay in the table as history. The list shows pending requests of active students only. |
 | The bell list does not exist yet | The notification rows are saved, but the routes to read them and mark them as read come in week 8. |
 | The reject reason is also inside the notification message | The message holds the whole reason (up to 500 characters). Shorten it in the bell list if the frontend needs to. |
@@ -2645,7 +2646,7 @@ The race has two safe endings. If the handover wins, the leave runs for a normal
 | 15 | A "my groups" route | `GET /users/me/groups`, built in this part | The home page needs it, and no route listed a person's own groups. |
 | 16 | Who gets the notifications | `session_created` and `session_cancelled` go to every active member except the leader who acted. Suspended and deleted accounts are skipped. They are saved in the same transaction as the session. The message holds no time. `related_id` is the session id. | The person who acted already knows. A time in the text would be in UTC, so the frontend shows the time from the session instead. |
 | 17 | Saving many notifications | A new `createMany()` in `NotificationsService`, inside the caller's transaction | One command for up to 29 members, and Part 17 reuses it. |
-| 18 | A non-member and the group status | A non-member gets `404` "This session does not exist" for any session id, and the group's `404` on the group routes. A closed group can still have sessions. An archived group gives `409` on every change. | The same rule as the member routes. The reply never shows that a session or a private group exists. |
+| 18 | A non-member and the group status | A non-member gets `404` "This session does not exist" for any session id, and the group's `404` on the group routes. A closed group keeps its sessions, but takes no new session and no new time (Part 23). An archived group gives `409` on every change. | The same rule as the member routes. The reply never shows that a session or a private group exists. |
 | 19 | What counts as "delete" for the course | Cancel is the delete. A session row is never removed. | Reviews and attendance point to it. |
 | 20 | Rate limits | Create 10, edit 20, cancel 10, complete 10, attend and take back 30 each, mark attendance 10 per minute. Reads keep the default of 100. | Like every route, the limits count requests from one address, not per person. |
 
@@ -3402,6 +3403,76 @@ Only files of the same size are compared, so most uploads read no old file.
 
 ---
 
+# Part 23 — Group Rule Fixes and Closing a Group (ADDED)
+
+**What problem this solves:** a finished or full group should not keep collecting requests from students who are still looking. Now the leader can close or archive it, waiting students get a clear answer, and old records cannot be changed by a direct API call.
+
+No package and no migration. `groups.status` already had `closed` and `archived`, and `notifications.type` is plain text.
+
+## Step 99 — Three Rule Fixes
+
+| Rule | Reply |
+|---|---|
+| Approving a join request in a group that is not `active` | `409`, `This group is not open`. A group that is really full still gives `This group is full`. The "open" check comes first. |
+| `PATCH /groups/:id` on an archived group | `409`, `An archived group cannot be edited`. The leader check comes first. A closed group can still be edited. |
+| `PATCH /sessions/:id` after the session has ended | `409`, `A session that has ended cannot be edited`. The end is the saved start plus the saved length. |
+
+| File | Change |
+|---|---|
+| `src/join-requests/join-requests.constants.ts`, `join-requests.service.ts` | `GROUP_NOT_OPEN_MESSAGE` |
+| `src/groups/groups.constants.ts`, `groups.service.ts` | `GROUP_ARCHIVED_EDIT_MESSAGE` |
+| `src/sessions/sessions.constants.ts`, `sessions.service.ts` | `SESSION_ENDED_EDIT_MESSAGE` |
+| Their specs and e2e tests | One case or more for each rule |
+
+## Step 100 — Close, Archive, and Reopen
+
+| Question | Decision |
+|---|---|
+| Who can do it? | Only the active leader. A member gets `403`. A non-member gets `404`. This check comes before the status check. |
+| Which moves are allowed? | `active` to `closed` or `archived`, and `closed` to `archived` or `active`. Nothing leaves `archived`. |
+| Waiting join requests | Close and archive reject them, with the reason `This group was closed` or `This group was archived`. Each student is told. |
+| Sessions | Close and archive cancel scheduled sessions that have not started, with the same reason. A running or past session stays as it is. No notification is sent for each session. |
+| Members | Every other active member gets one `group_status_changed` notification, like `<title> was closed by the leader`. |
+| Reopen | The status goes back to `active`. Rejected requests and cancelled sessions stay as they are. |
+| A closed group | Members keep the chat, posts, and files. It takes no new session and no new session time. |
+
+| Route | Success | Limit | Wrong status |
+|---|---|---|---|
+| `POST /groups/:id/close` | `200` with the group page | 10 per minute | `409`, `Only an open group can be closed` |
+| `POST /groups/:id/archive` | `200` with the group page | 10 per minute | `409`, `This group is already archived` |
+| `POST /groups/:id/reopen` | `200` with the group page | 10 per minute | `409`, `Only a closed group can be reopened` |
+
+| File | Change |
+|---|---|
+| `src/groups/group-status.service.ts` (NEW, + spec) | The three actions, in one Serializable transaction that locks the group row |
+| `src/groups/groups.controller.ts` (+ spec), `groups.module.ts`, `groups.constants.ts` | The three routes, the wiring, and the messages |
+| `src/groups/leadership.service.ts` | `rejectPendingRequests()` is now public, so close, archive, and the system archive share it |
+| `src/common/constants/notification-types.ts`, `src/notifications/notifications.service.ts` | The 8th type, `group_status_changed` |
+| `src/sessions/sessions.constants.ts`, `sessions.service.ts` (+ spec) | `New sessions cannot be planned in a closed group`, on create and on a changed start time |
+| `test/group-status.e2e-spec.ts` (NEW), `test/sessions.e2e-spec.ts` | The rules through the real routes |
+
+## Step 101 — Tests and Verify Part 23
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | No errors |
+| `npm run lint` | 0 warnings and 0 errors (on 203 files) |
+| `npm test` | 650 tests in 62 suites |
+| `npm run test:e2e` | 224 tests in 17 suites |
+| Postman | Tests 139 to 149 (see `postman_manual_api_tests.md`) |
+
+> **Status (26 December 2026):** the work in this part is written and checked, with the results above.
+
+## Known Limits of Closing a Group
+
+| Limit | Plain-English explanation |
+|---|---|
+| No button in the frontend yet | The routes work. The page comes in a separate piece of work. |
+| Reopen does not bring things back | The leader plans new sessions, and students send new requests. |
+| A running session cannot get a new time in a closed group | Its other details can still be edited until it ends. |
+
+---
+
 ## Final Folder Structure (Just After NestJS Setup)
 
 This is the exact folder and file structure immediately after running the NestJS setup commands (Steps 1 to 7). A zipped copy of this repository matches this state. The tree represents the project state **just after the NestJS setup is complete**. Dependency contents are collapsed because `node_modules/` contains thousands of generated files. Git internals are also collapsed to keep the verification tree readable.
@@ -4032,6 +4103,35 @@ backend/
         └── test-env.ts                            (CHANGED: the test upload folder)
 ```
 
+## Final Folder Structure (After Group Closing) (ADDED)
+
+Only the new and changed files are shown.
+
+```text
+backend/
+├── src/
+│   ├── common/constants/notification-types.ts     (CHANGED)
+│   ├── groups/
+│   │   ├── group-status.service.ts                (NEW, + spec)
+│   │   ├── groups.constants.ts                    (CHANGED)
+│   │   ├── groups.controller.ts                   (CHANGED, + spec)
+│   │   ├── groups.module.ts                       (CHANGED)
+│   │   ├── groups.service.ts                      (CHANGED, + spec)
+│   │   └── leadership.service.ts                  (CHANGED)
+│   ├── join-requests/
+│   │   ├── join-requests.constants.ts             (CHANGED)
+│   │   └── join-requests.service.ts               (CHANGED, + spec)
+│   ├── notifications/notifications.service.ts     (CHANGED: comments)
+│   └── sessions/
+│       ├── sessions.constants.ts                  (CHANGED)
+│       └── sessions.service.ts                    (CHANGED, + spec)
+└── test/
+    ├── group-status.e2e-spec.ts                   (NEW)
+    ├── groups.e2e-spec.ts                         (CHANGED)
+    ├── join-requests.e2e-spec.ts                  (CHANGED)
+    └── sessions.e2e-spec.ts                       (CHANGED)
+```
+
 ## Troubleshooting
 
 | Symptom | Cause | Action |
@@ -4132,7 +4232,7 @@ backend/
 | `POST /groups/:id/join-requests` gives `409`, `You already have a pending request for this group` | The student already has a pending request for this group. The partial unique index refused the second one (`P2002`). | This is the rule working. Cancel the old request (`POST /join-requests/:id/cancel`) or wait for the leader's answer. |
 | `POST /groups/:id/join-requests` gives `409`, `You are already a member of this group` | The person is an active member, or the leader, of the group. | This is the rule working. A person who left or was removed may ask again. |
 | `POST /groups/:id/join-requests` gives `404`, `This group does not exist` | The group is closed, archived, removed, deleted, or unknown. Only `active` groups take requests. | Check `status` and `deleted_at` in DBeaver. This is on purpose. |
-| A join request route gives `409`, `This group is full` | The active members (the leader counts) have reached `max_size`. On approve, the group may also not be `active`. | Check `max_size`, the active member count, and `status` in DBeaver. The leader can raise the size with `PATCH /groups/:id`, or reject the request. |
+| A join request route gives `409`, `This group is full` | The active members (the leader counts) have reached `max_size`. A group that is not `active` gives `This group is not open` instead. | Check `max_size`, the active member count in DBeaver. The leader can raise the size with `PATCH /groups/:id`, or reject the request. |
 | Approve, reject, or cancel gives `409`, `This request has already been answered` | Only `pending` can change. Approved, rejected, and cancelled are final. | Check `status` in `join_requests`. The student can send a new request if nothing is pending. |
 | Approve or reject gives `404`, `This join request does not exist` | The id is unknown, the person is not in the group, or the student's account is suspended or deleted. | Check the id, the login, and the student's `status` in DBeaver. |
 | The leader's list or approve gives `403`, `Only the group leader can do this` | The person is a member of the group, but not its leader. | Log in as the leader. The leader is read from `groups.leader_id`. |
@@ -4187,6 +4287,8 @@ backend/
 | A download gives `404`, `This file does not exist`, but the row exists | The person is not an active member, the file is soft deleted, or the bytes are missing from the upload folder. | Check the membership, `deleted_at`, and the server terminal. |
 | A photo view gives `404`, `This photo does not exist` | No photo, or the account is suspended or deleted. | Check `status`, `avatar_path`, and `cover_path` in DBeaver. |
 | TypeScript says `avatarPath` does not exist | The Prisma client is old. | Run `npx prisma generate` in `backend/`. |
+| Approve gives `409`, `This group is not open` | The group is closed or archived. | The leader reopens a closed group with `POST /groups/:id/reopen`. An archived group stays archived. |
+| `PATCH /sessions/:id` gives `409`, `A session that has ended cannot be edited` | The start plus the length is in the past. | This is on purpose. Create a new session. |
 
 ## Quick Cheat Sheet
 
@@ -4294,6 +4396,8 @@ backend/
 | List or download group files | `GET /api/v1/groups/27/files`, `GET /api/v1/files/1/download` |
 | Upload a profile or cover photo (Postman) | `PUT http://localhost:3000/api/v1/users/me/avatar` or `/cover`, form-data `file` |
 | Run only the file and photo e2e tests | `npm run test:e2e -- group-files profile-photos` |
+| Close, archive, or reopen a group (Postman, as the leader) | `POST http://localhost:3000/api/v1/groups/26/close`, `/archive`, or `/reopen`, no body |
+| Run only the group status e2e tests | `npm run test:e2e -- group-status` |
 
 ## Rules to Never Forget
 
@@ -4424,7 +4528,9 @@ backend/
 - Deleting a post is a soft delete that also takes the pin off. Never hard delete a post.
 - A pin count and the pin change run in one Serializable transaction. Never count pins outside the transaction that changes them.
 - Member posts, edits, pins, and deletes send no notification. Only a leader post sends `leader_post_created`.
-- An archived group refuses every change to its sessions and posts with `409`. A closed group still allows them.
+- An archived group refuses every change to the group, its sessions, and its posts with `409`. A closed group still allows posts and edits, but takes no new session and no new session time.
+- A group status changes only through `GroupStatusService`: `active` to `closed` or `archived`, and `closed` to `archived` or `active`. `archived` is final for a leader.
+- A session that has ended cannot be edited. The server checks the saved start time and length, not the new ones.
 - A test that builds a DTO with `plainToInstance()` and uses `@Type()` imports `reflect-metadata` at the top.
 - Every database connection (the app, the seed, and the e2e tests) is built with `createPostgresAdapter()`, so it runs on UTC. Never build a `PrismaPg` adapter by hand.
 - In DBeaver, write a time with plain `now()` or with a full time and its zone (like `2026-12-20 18:00+06`). Never write a time with no zone.

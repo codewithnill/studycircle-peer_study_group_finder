@@ -1,7 +1,7 @@
 # StudyCircle — Postman Manual API Tests
 
-**Tests done up to:** test 138, on 23 December 2026.
-**Next test number:** 139.
+**Tests done up to:** test 149, on 26 December 2026.
+**Next test number:** 150.
 
 ## 1. What This File Is
 
@@ -64,6 +64,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 | Round 9 items | Messages M1 `335` and M2 `338`, Rafi's message `336`, and the rate limit messages `339` to `348` | Made in round 9 on 22 December 2026, all in group 26. `336` is soft deleted (test 112). A new run makes new ids. Write each one down when it is made. |
 | File test accounts | `file.leader@example.com` (id `41`), `file.member@example.com` (id `43`), `file.outsider@example.com` | Made in round 10. Password `Correct-horse-9` for all three (throwaway demo value). |
 | Round 10 items | Group `27` "File Test Group", file `1`, join requests `127` and `128` | Made in round 10 on 23 December 2026. A new run makes new ids. |
+| Round 11 items | Groups `66`, `67`, `68`, sessions `79` and `80`, join requests `169`, `170`, `171` | Made in round 11 on 26 December 2026. `66` and `68` end `archived`, and `67` ends `closed` with `169` still `pending`. A new run makes new ids. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
@@ -241,6 +242,17 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 136 | View a removed photo | `404` | 23 December 2026 |
 | 137 | Photo of a suspended account | `404` | 23 December 2026 |
 | 138 | Photo upload rate limit | `429` | 23 December 2026 |
+| 139 | Edit an archived group | `409` | 26 December 2026 |
+| 140 | Edit a session that has ended | `409` | 26 December 2026 |
+| 141 | Approve in a closed group | `409`, not open | 26 December 2026 |
+| 142 | Approve in a full group | `409`, full | 26 December 2026 |
+| 143 | Close a group | `200`, `closed` | 26 December 2026 |
+| 144 | A member gets the status notification | `200` | 26 December 2026 |
+| 145 | New session in a closed group | `409` | 26 December 2026 |
+| 146 | Reopen a group | `200`, `active` | 26 December 2026 |
+| 147 | Archive a group | `200`, `archived` | 26 December 2026 |
+| 148 | Reopen an archived group | `409` | 26 December 2026 |
+| 149 | A member tries to close a group | `403` | 26 December 2026 |
 
 **Rounds:**
 
@@ -256,6 +268,7 @@ All passwords above except the admin one are throwaway demo values. They are saf
 | 8 | 18 December 2026 | 99 | The password strength rule for register (a weak but long password). Passed. The not-allowed character case and the strong password with spaces are covered by the e2e tests only. |
 | 9 | 22 December 2026 | 100 to 116 | The real-time group chat (connect, join, send, live delivery to a second member, no login and no origin refused, a non-member refused, a blank message, the message rate limit, the history in cursor pages and a bad cursor, a delete refused for another member, the author's soft delete with the live event, a removed member cut off on their own open connection and refused on the history, an archived group, and the soft-deleted row in DBeaver). All passed. The tests ran in a different order than their numbers (see Section 7). Postman does not send its cookie jar with Socket.IO, so the login cookie was sent from a Postman global variable, which was deleted after the round. The first try of test 103 showed Rafi as the author, because that tab had connected again after Rafi's login, which proves the server takes the sender from the login. A wrong (not missing) origin, a suspended account on an open connection, the token expiry, and the leaver with no event are covered by the e2e and unit tests only. Group 26 ends with Anika as the only active member. |
 | 10 | 23 December 2026 | 117 to 138 | Group files (upload, list, download, blocked types, size limit, access, delete, archived group, rate limit) and profile and cover photos (upload, view, profile addresses, refused uploads, remove, suspended account, rate limit). |
+| 11 | 26 December 2026 | 139 to 149 | Group rule fixes and closing a group (archived edit, ended session edit, not open and full messages, close with the DBeaver rows, the notification, a session in a closed group, reopen, archive, a refused move, a member refused). All passed. |
 
 ## 7. Test Details
 
@@ -4161,6 +4174,458 @@ Body: **form-data**, key `file`, type **File**, value `any PNG or JPEG under 5 M
 ```
 
 **Cleanup:** wait 60 seconds.
+
+---
+
+### Round 11: group rule fixes and closing a group (tests 139 to 149)
+
+Run them in order. Tests 143 to 149 use the group made in test 142. Ids change on every run, so write each one down and use it in place of the ids shown. Use future dates for new sessions.
+
+### Test 139 — Editing an archived group is refused
+
+**What it is for:** an archived group is read-only, even through a direct API call.
+
+**Before:** log in as `student01`.
+
+Log in:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345" }
+```
+
+Create a group and note its id (here `66`):
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Archived Edit Test", "subject_id": 1, "description": "A group for Postman test 139.", "mode": "online", "max_size": 5 }
+```
+
+Archive it (`200`, `archived`):
+
+```text
+POST http://localhost:3000/api/v1/groups/66/archive
+```
+
+Body: none.
+
+The test:
+
+```text
+PATCH http://localhost:3000/api/v1/groups/66
+```
+
+```json
+{ "title": "Changed after archive" }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "An archived group cannot be edited", "errors": [] }
+```
+
+**Check in DBeaver:** the title has not changed.
+
+```sql
+SELECT id, title, status FROM groups WHERE id = 66;
+```
+
+---
+
+### Test 140 — Editing an ended session is refused
+
+**What it is for:** a finished session stays as it was.
+
+**Before:** log in as `student01`, the leader of group 26.
+
+Create a session and note its id (here `79`):
+
+```text
+POST http://localhost:3000/api/v1/groups/26/sessions
+```
+
+```json
+{ "title": "Ended Session Test", "scheduled_at": "2026-12-27T10:00:00+06:00", "duration_minutes": 60, "mode": "online", "meeting_link": "https://meet.example.com/test-140" }
+```
+
+Move its start into the past in DBeaver, because the API refuses a past start:
+
+```sql
+UPDATE study_sessions SET scheduled_at = NOW() - INTERVAL '2 days' WHERE id = 79;
+```
+
+The test:
+
+```text
+PATCH http://localhost:3000/api/v1/sessions/79
+```
+
+```json
+{ "title": "Changed after it ended" }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "A session that has ended cannot be edited", "errors": [] }
+```
+
+---
+
+### Test 141 — Approving in a closed group says "not open"
+
+**What it is for:** the message says why, and does not claim the group is full.
+
+**Before:** log in as `student01`.
+
+Create a group (here `67`):
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Closed Approve Test", "subject_id": 1, "description": "A group for Postman test 141.", "mode": "online", "max_size": 5 }
+```
+
+Log in as the second student:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student02@studycircle.test", "password": "Student@12345" }
+```
+
+Ask to join and note the request id (here `169`):
+
+```text
+POST http://localhost:3000/api/v1/groups/67/join-requests
+```
+
+```json
+{ "message": "Please let me join this group." }
+```
+
+Close the group in DBeaver. The close route would also reject the request, and this test needs it to stay pending:
+
+```sql
+UPDATE groups SET status = 'closed' WHERE id = 67;
+```
+
+Log in as the leader again:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345" }
+```
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/join-requests/169/approve
+```
+
+Body: none.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "This group is not open", "errors": [] }
+```
+
+---
+
+### Test 142 — Approving in a full group still says "full"
+
+**What it is for:** the full-group message is still used for a group that is really full.
+
+**Before:** log in as `student01`.
+
+Create a group with 2 seats (here `68`):
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Full Approve Test", "subject_id": 1, "description": "A group for Postman test 142.", "mode": "online", "max_size": 2 }
+```
+
+Log in as the second student:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student02@studycircle.test", "password": "Student@12345" }
+```
+
+Ask to join (here `170`):
+
+```text
+POST http://localhost:3000/api/v1/groups/68/join-requests
+```
+
+```json
+{ "message": "Rafi wants the last seat." }
+```
+
+Log in as the third student:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "postman01@studycircle.test", "password": "Postman@123" }
+```
+
+Ask to join (here `171`):
+
+```text
+POST http://localhost:3000/api/v1/groups/68/join-requests
+```
+
+```json
+{ "message": "I want the last seat too." }
+```
+
+Log in as the leader:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345" }
+```
+
+Take the last seat (`200`):
+
+```text
+POST http://localhost:3000/api/v1/join-requests/170/approve
+```
+
+Body: none.
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/join-requests/171/approve
+```
+
+Body: none.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "This group is full", "errors": [] }
+```
+
+---
+
+### Test 143 — Closing a group
+
+**What it is for:** closing rejects waiting requests and cancels upcoming sessions.
+
+**Before:** test 142, logged in as `student01`.
+
+Create an upcoming session (here `80`):
+
+```text
+POST http://localhost:3000/api/v1/groups/68/sessions
+```
+
+```json
+{ "title": "Upcoming Session Test", "scheduled_at": "2026-12-28T10:00:00+06:00", "duration_minutes": 60, "mode": "online", "meeting_link": "https://meet.example.com/test-143" }
+```
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/close
+```
+
+Body: none.
+
+**Expected:** status `200`, the group page with `"status": "closed"` and `"member_count": 2`.
+
+**Check in DBeaver:**
+
+```sql
+SELECT 'join request' AS item, id, status::text AS status, review_note AS reason
+FROM join_requests WHERE id = 171
+UNION ALL
+SELECT 'session', id, status::text, cancel_reason
+FROM study_sessions WHERE id = 80;
+```
+
+The request is `rejected`, the session is `cancelled`, and both reasons are `This group was closed`.
+
+---
+
+### Test 144 — A member gets the status notification
+
+**What it is for:** members learn that the group was closed.
+
+**Before:** test 143.
+
+Log in as the member:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student02@studycircle.test", "password": "Student@12345" }
+```
+
+The test:
+
+```text
+GET http://localhost:3000/api/v1/users/me/notifications
+```
+
+Body: none.
+
+**Expected:** status `200`. The newest item has `"type": "group_status_changed"`, `"message": "Full Approve Test was closed by the leader"`, and `group_id` and `related_id` equal to the group id.
+
+---
+
+### Test 145 — A closed group refuses a new session
+
+**What it is for:** no new meetings are planned in a finished group.
+
+**Before:** test 143.
+
+Log in as the leader:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345" }
+```
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/sessions
+```
+
+```json
+{ "title": "Session In Closed Group", "scheduled_at": "2026-12-29T10:00:00+06:00", "duration_minutes": 60, "mode": "online", "meeting_link": "https://meet.example.com/test-145" }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "New sessions cannot be planned in a closed group", "errors": [] }
+```
+
+---
+
+### Test 146 — Reopening a closed group
+
+**What it is for:** the leader can open a closed group again.
+
+**Before:** test 145, logged in as `student01`.
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/reopen
+```
+
+Body: none.
+
+**Expected:** status `200`, the group page with `"status": "active"` and `"member_count": 2`.
+
+---
+
+### Test 147 — Archiving a group
+
+**What it is for:** the leader can keep a group only as history.
+
+**Before:** test 146, logged in as `student01`.
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/archive
+```
+
+Body: none.
+
+**Expected:** status `200`, the group page with `"status": "archived"`.
+
+---
+
+### Test 148 — Reopening an archived group is refused
+
+**What it is for:** archiving is final.
+
+**Before:** test 147, logged in as `student01`.
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/reopen
+```
+
+Body: none.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "Only a closed group can be reopened", "errors": [] }
+```
+
+---
+
+### Test 149 — A member cannot close the group
+
+**What it is for:** only the leader changes the status. The leader check comes before the status check.
+
+**Before:** test 147.
+
+Log in as the member:
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student02@studycircle.test", "password": "Student@12345" }
+```
+
+The test:
+
+```text
+POST http://localhost:3000/api/v1/groups/68/close
+```
+
+Body: none.
+
+**Expected:** status `403`.
+
+```json
+{ "status_code": 403, "message": "Only the group leader can do this", "errors": [] }
+```
 
 ---
 
