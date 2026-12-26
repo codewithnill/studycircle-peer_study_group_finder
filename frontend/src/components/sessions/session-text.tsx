@@ -50,7 +50,7 @@ export function SessionText({ title, topic, description }: SessionTextProps) {
         {/* "truncate" keeps the topic on one line. */}
         {topic && <p className={`text-sm font-semibold ${isOpen ? "wrap-anywhere" : "truncate"}`}>{topic}</p>}
         {description && (
-          <p className={`text-sm wrap-anywhere whitespace-pre-line text-muted ${isOpen ? "" : "line-clamp-3"}`}>
+          <p className={`text-sm wrap-anywhere whitespace-pre-line text-muted ${isOpen ? "" : "line-clamp-2"}`}>
             {description}
           </p>
         )}
