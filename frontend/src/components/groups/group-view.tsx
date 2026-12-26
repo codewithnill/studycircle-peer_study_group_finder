@@ -13,6 +13,8 @@ import { ChatDrawer } from "@/components/groups/chat-drawer";
 import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the "Files" tab, where members share study files.
 import { GroupFiles } from "@/components/files/group-files";
+// borrows the "Posts" tab: the notice board of the group.
+import { GroupPosts } from "@/components/posts/group-posts";
 // borrows the "Sessions" tab: the planned study times of the group.
 import { GroupSessions } from "@/components/sessions/group-sessions";
 // borrows the top card and the members card of this page.
@@ -54,8 +56,8 @@ const GROUP_ID_PATTERN = /^[1-9][0-9]*$/;
 // the page column, shared by every state, so nothing jumps sideways.
 const COLUMN = "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6";
 
-// the tabs of this page. members get "sessions" and "files", and only the leader gets "requests".
-type Tab = "overview" | "sessions" | "files" | "requests";
+// the tabs of this page. members get "posts", "sessions" and "files", and only the leader gets "requests".
+type Tab = "overview" | "posts" | "sessions" | "files" | "requests";
 
 // the look of one tab button, and the extra look of the open and closed ones.
 const TAB_BASE = "-mb-px flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 sm:px-4 py-2.5 font-display text-sm font-semibold";
@@ -88,6 +90,8 @@ export function GroupView({ groupId }: GroupViewProps) {
   const wantedTab = searchParams.get("tab");
   // true after the files tab found that this person is not a member any more.
   const [lostFiles, setLostFiles] = useState(false);
+  // true after the posts tab found that this person is not a member any more.
+  const [lostPosts, setLostPosts] = useState(false);
   // true after the sessions tab found that this person is not a member any more.
   const [lostSessions, setLostSessions] = useState(false);
   // which list of the sessions tab is open. it is kept in the address, so a reload keeps it.
@@ -153,6 +157,24 @@ export function GroupView({ groupId }: GroupViewProps) {
     // safety: the role is cleared first, so no file stays on screen even when the reload fails.
     setState((current) =>
       current.status === "ready" ? { status: "ready", group: { ...current.group, my_role: null } } : current,
+    );
+    refreshGroup();
+  }
+
+  // runs when the posts tab is refused. the tab closes at once, then the group is loaded again.
+  function handlePostsLost() {
+    setLostPosts(true);
+    // safety: the role is cleared first, so no post stays on screen even when the reload fails.
+    setState((current) =>
+      current.status === "ready" ? { status: "ready", group: { ...current.group, my_role: null } } : current,
+    );
+    refreshGroup();
+  }
+
+  // shows the new switch value at once, then checks with the server.
+  function handlePostSwitch(value: boolean) {
+    setState((current) =>
+      current.status === "ready" ? { status: "ready", group: { ...current.group, members_can_post: value } } : current,
     );
     refreshGroup();
   }
@@ -266,7 +288,7 @@ export function GroupView({ groupId }: GroupViewProps) {
 
   // the tabs this person may see, in the order on screen.
   const tabs: Tab[] = ["overview"];
-  if (isMember) tabs.push("sessions", "files");
+  if (isMember) tabs.push("posts", "sessions", "files");
   if (isLeader) tabs.push("requests");
   // safety: a tab typed into the address by a person who may not see it still shows the overview.
   const activeTab: Tab = tabs.find((tab) => tab === wantedTab) ?? "overview";
@@ -357,7 +379,6 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
-        {/* the tab bar. later tabs (sessions, posts) are added beside these. */}
         {/* shown after the sessions tab found that this person lost access. */}
         {lostSessions && !isMember && (
           <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/5 px-4 py-4 text-sm">
@@ -366,6 +387,15 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
+        {/* shown after the posts tab found that this person lost access. */}
+        {lostPosts && !isMember && (
+          <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/5 px-4 py-4 text-sm">
+            <p className="font-display text-base font-semibold">The posts are closed for you</p>
+            <p className="mt-1 text-muted">You are not a member of this group. Only members can see its posts.</p>
+          </div>
+        )}
+
+        {/* the tab bar. */}
         <div role="tablist" aria-label="Group sections" onKeyDown={handleTabKeys} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
           <button
             type="button"
@@ -380,6 +410,20 @@ export function GroupView({ groupId }: GroupViewProps) {
           >
             Overview
           </button>
+          {isMember && (
+            <button
+              type="button"
+              role="tab"
+              id="tab-posts"
+              aria-selected={activeTab === "posts"}
+              aria-controls="panel-posts"
+              tabIndex={activeTab === "posts" ? 0 : -1}
+              onClick={() => openTab("posts")}
+              className={`${TAB_BASE} ${activeTab === "posts" ? TAB_ON : TAB_OFF}`}
+            >
+              Posts
+            </button>
+          )}
           {isMember && (
             <button
               type="button"
@@ -463,7 +507,21 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
-        {/* the content of the "Files" tab, for members only. */}
+        {/* the content of the "Posts" tab, for members only. */}
+        {activeTab === "posts" && (
+          <div role="tabpanel" id="panel-posts" aria-labelledby="tab-posts">
+            <GroupPosts
+              groupId={group.id}
+              isLeader={isLeader}
+              isArchived={group.status === "archived"}
+              membersCanPost={group.members_can_post}
+              onSwitched={handlePostSwitch}
+              onLost={handlePostsLost}
+              onGroupChanged={refreshGroup}
+            />
+          </div>
+        )}
+
         {/* the content of the "Sessions" tab, for members only. */}
         {activeTab === "sessions" && (
           <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions">
@@ -480,6 +538,7 @@ export function GroupView({ groupId }: GroupViewProps) {
           </div>
         )}
 
+        {/* the content of the "Files" tab, for members only. */}
         {activeTab === "files" && (
           <div role="tabpanel" id="panel-files" aria-labelledby="tab-files">
             <GroupFiles
