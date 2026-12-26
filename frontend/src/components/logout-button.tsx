@@ -19,16 +19,18 @@ type LogoutButtonProps = {
   className?: string;
   // a drawing shown before the words. only the phone menu passes one.
   icon?: ReactNode;
+  // a second, quiet line under the words. giving it turns the button into a wide list row.
+  detail?: string;
   // runs after a good logout, for example to close the phone menu.
   onLoggedOut?: () => void;
 };
 
 /**
- * the "Log out" button of the header.
+ * the "Log out" button of the header and of the account list.
  * it asks the server to cancel the refresh token and clear both cookies, then forgets the person in the app.
  * the logout route is public, so it works even after the 15 minute access cookie has expired.
  */
-export function LogoutButton({ className = "", icon, onLoggedOut }: LogoutButtonProps) {
+export function LogoutButton({ className = "", icon, detail, onLoggedOut }: LogoutButtonProps) {
   const { clearUser } = useAuth();
   const router = useRouter();
   const [isSending, setIsSending] = useState(false);
@@ -59,6 +61,9 @@ export function LogoutButton({ className = "", icon, onLoggedOut }: LogoutButton
     }
   }
 
+  // the words of the button, which change while the request runs or after it fails.
+  const label = isSending ? "Logging out..." : hasFailed ? "Retry log out" : "Log out";
+
   return (
     <>
       <button
@@ -68,7 +73,21 @@ export function LogoutButton({ className = "", icon, onLoggedOut }: LogoutButton
         className={`${buttonStyles({ variant: "ghost", size: "sm" })} ${className}`}
       >
         {icon}
-        {isSending ? "Logging out..." : hasFailed ? "Retry log out" : "Log out"}
+        {detail ? (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block">{label}</span>
+              <span className="block font-sans font-normal text-muted">
+                {hasFailed ? "The server did not answer. Please try again." : detail}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-2xl font-normal text-muted">
+              ›
+            </span>
+          </>
+        ) : (
+          label
+        )}
       </button>
       {/* a hidden message for screen readers when the logout failed. role="alert" makes them say it at once. */}
       {hasFailed && (

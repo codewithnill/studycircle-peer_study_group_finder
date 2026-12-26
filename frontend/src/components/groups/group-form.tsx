@@ -12,6 +12,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FieldMessages, FormField, TextAreaField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/select";
+// borrows the shared tick box.
+import { TickBox } from "@/components/ui/tick-box";
 // borrows the helpers that read the server's error replies.
 import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
 // borrows "today" in bangladesh. no earlier exam day can be picked.
@@ -303,25 +305,16 @@ export function GroupForm({
         />
       </div>
 
-            <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         {/* the whole row is a label, so a click anywhere on it ticks the box.
             "has-checked:" colors the row while the box inside it is ticked. */}
         <label className="flex cursor-pointer items-center gap-4 rounded-xl border border-line bg-background/60 p-4 transition duration-200 hover:border-primary/60 has-checked:border-primary has-checked:bg-primary/10">
-          {/* the tick box. the real checkbox stays, so the keyboard and screen readers work as usual. */}
-          <span className="relative flex h-6 w-6 shrink-0">
-            {/* "appearance-none" removes the browser's own look. "peer" lets the tick react to this box. */}
-            <input
-              id="group-members_can_post"
-              type="checkbox"
-              checked={values.members_can_post}
-              onChange={(event) => change("members_can_post", event.target.checked)}
-              className="peer h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-muted/60 transition duration-200 checked:border-transparent checked:bg-linear-to-br checked:from-primary checked:to-electric checked:shadow-glow"
-            />
-            {/* the tick is one line that draws itself: its dash starts pushed out of sight and slides in. */}
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute inset-0 m-auto h-4 w-4 text-white opacity-0 peer-checked:opacity-100 peer-checked:[&>path]:[stroke-dashoffset:0]">
-              <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className="transition-[stroke-dashoffset] duration-300 [stroke-dasharray:1] [stroke-dashoffset:1] motion-reduce:transition-none" />
-            </svg>
-          </span>
+          {/* the shared tick box, also used by the attendance list. */}
+          <TickBox
+            id="group-members_can_post"
+            checked={values.members_can_post}
+            onChange={(event) => change("members_can_post", event.target.checked)}
+          />
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-foreground">Members can write posts</span>
             <span className="text-xs text-muted">When this is off, only the leader can write posts.</span>

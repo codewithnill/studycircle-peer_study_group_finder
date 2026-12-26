@@ -37,9 +37,11 @@ const LOCATION_NOT_ALLOWED_MESSAGE = 'An online session cannot have a location';
 const LINK_REQUIRED_MESSAGE = 'An online session needs a meeting link';
 const NOT_SCHEDULED_MESSAGE = 'This session is no longer scheduled';
 const NOT_STARTED_MESSAGE = 'A session can be marked as completed only after it starts';
+const ENDED_EDIT_MESSAGE = 'A session that has ended cannot be edited';
 const ATTEND_CLOSED_MESSAGE = 'Replies close when the session starts';
 const NOT_COMPLETED_MESSAGE = 'Attendance can be marked only after the session is completed';
 const GROUP_ARCHIVED_MESSAGE = 'Sessions cannot be changed in an archived group';
+const GROUP_CLOSED_MESSAGE = 'New sessions cannot be planned in a closed group';
 const ATTENDANCE_DUPLICATE_MESSAGE = 'Each person can appear only once in the list';
 const ATTENDANCE_NOT_ALLOWED_MESSAGE = 'Attendance can be marked only for members of this group';
 
@@ -410,6 +412,17 @@ describe('session routes (e2e)', () => {
       );
     });
 
+    // a closed group has finished its goal, so it takes no new sessions.
+    it('refuses a new session in a closed group with 409', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id, { status: GroupStatus.closed });
+
+      expect((await createSession(leader, groupId, sessionBody()).expect(409)).body).toEqual(
+        errorBody(409, GROUP_CLOSED_MESSAGE),
+      );
+      expect(await prisma.studySession.count()).toBe(0);
+    });
+
     // the rate limit: 10 creates per minute from one address. the 11th gets 429 with the plain sentence.
     it('allows 10 creates per minute and refuses the 11th with 429', async () => {
       const leader = await registerAndLogin(app, LEADER);
@@ -506,6 +519,24 @@ describe('session routes (e2e)', () => {
         meeting_link: null,
       }).expect(200);
       expect(moved.body.data).toMatchObject({ mode: 'in_person', location: 'Library room 2', meeting_link: null });
+    });
+
+    // safety: a direct api call must not change a session that is over. a running session may still be edited.
+    it('refuses an edit after the end time with 409, but allows it while the session runs', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+      // both last 60 minutes. one ended an hour ago, and one started half an hour ago.
+      const endedId = await seedSession(groupId, leader.id, { scheduledAt: hoursFromNow(-2) });
+      const runningId = await seedSession(groupId, leader.id, { scheduledAt: hoursFromNow(-0.5) });
+
+      expect((await updateSession(leader, endedId, { title: 'New title' }).expect(409)).body).toEqual(
+        errorBody(409, ENDED_EDIT_MESSAGE),
+      );
+      // moving the old session into the future is an edit too.
+      await updateSession(leader, endedId, { scheduled_at: hoursFromNow(24).toISOString() }).expect(409);
+      expect((await prisma.studySession.findUniqueOrThrow({ where: { id: endedId } })).title).toBe('Seeded session');
+
+      await updateSession(leader, runningId, { title: 'New title' }).expect(200);
     });
 
     // an empty body, a member, a stranger, a cancelled session, and an archived group are all refused.

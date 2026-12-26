@@ -35,6 +35,9 @@ type Notice = { tone: "info" | "error"; text: string } | null;
 // the question that is open right now. only one can be open.
 type Asking = { type: MemberAction; userId: number } | { type: "leave" } | null;
 
+// how many members are seen at once. a longer list scrolls inside the card.
+const VISIBLE_MEMBERS = 4;
+
 // the props the page gives to the card.
 type MembersActionsProps = {
   groupId: number;
@@ -81,6 +84,15 @@ function MembersList({
   const [asking, setAsking] = useState<Asking>(null);
   // true while an action is on its way to the server.
   const [isBusy, setIsBusy] = useState(false);
+  // points at the list, to scroll inside it.
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // an opened row grows. this scrolls it into view, so its buttons are not left hidden below the edge.
+  useEffect(() => {
+    if (openId === null) return;
+    // the pressed three dots button says it is open, so its row is found through it.
+    listRef.current?.querySelector('[aria-expanded="true"]')?.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, [openId, asking]);
 
   // asks the api after the first draw, and again when a number in the list below changes.
   useEffect(() => {
@@ -234,9 +246,19 @@ function MembersList({
       : "No other member can take over, so the group will be archived. Waiting join requests will be rejected.";
   }
 
+  // true when not every member fits, so the list needs to scroll.
+  const isLong = state.members.length > VISIBLE_MEMBERS;
+
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col divide-y divide-line">
+      {isLong && <p className="text-xs text-muted">{state.members.length} members · scroll to see all</p>}
+      {/* 15.5rem is the height of 4 rows. the thin bar uses the line colour of the theme. */}
+      <ul
+        ref={listRef}
+        className={`flex flex-col divide-y divide-line ${
+          isLong ? "max-h-62 overflow-y-auto pr-2 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]" : ""
+        }`}
+      >
         {state.members.map((member) => (
           // "key" tells react which row is which.
           <MemberRow

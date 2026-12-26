@@ -1,0 +1,127 @@
+// "use client" must be the very first line. the groups are loaded in the browser.
+"use client";
+
+// borrows useEffect (run after drawing) and useState (remember a value).
+import { useEffect, useState } from "react";
+// borrows Link, to move between pages without a full reload.
+import Link from "next/link";
+// borrows the shared button look.
+import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared API client.
+import { api } from "@/lib/api";
+// borrows the call that lists every group of the person.
+import { listAllMyGroups } from "@/lib/dashboard";
+// borrows the error words.
+import { getProfileError } from "@/lib/profile";
+// borrows the shapes of a group and of a member.
+import type { GroupDetails, GroupMember } from "@/types/group";
+
+// how many member lists are asked for at the same time, to be gentle with the server.
+const AT_ONCE = 5;
+
+type State =
+  | { status: "loading" }
+  | { status: "ready"; groups: GroupDetails[] }
+  | { status: "error"; message: string };
+
+// finds the groups where both the logged-in person and the other person are members.
+// safety: only the own groups are checked. the server shows a member list to members only,
+// so no private group of the other person can be seen this way.
+async function findSharedGroups(userId: number): Promise<GroupDetails[]> {
+  const mine = await listAllMyGroups();
+  const sharedIds: number[] = [];
+  // goes through the own groups, a few at a time.
+  for (let start = 0; start < mine.length; start += AT_ONCE) {
+    const part = mine.slice(start, start + AT_ONCE);
+    const lists = await Promise.all(
+      part.map((group) => api.get<{ data: GroupMember[] }>(`/groups/${group.id}/members`)),
+    );
+    // keeps the group when the other person is in its member list.
+    lists.forEach((response, index) => {
+      if (response.data.data.some((member) => member.user_id === userId)) sharedIds.push(part[index].id);
+    });
+  }
+  // asks for the subject and the mode of the shared groups only.
+  const details = await Promise.all(sharedIds.map((id) => api.get<{ data: GroupDetails }>(`/groups/${id}`)));
+  return details.map((response) => response.data.data);
+}
+
+// "Groups you are both in": each row opens the group.
+export function SharedGroups({ userId }: { userId: number }) {
+  const [state, setState] = useState<State>({ status: "loading" });
+  // raised by "Try again".
+  const [attempt, setAttempt] = useState(0);
+
+  // loads the groups, and again after "Try again".
+  useEffect(() => {
+    // "ignore" drops an answer that arrives after the page is gone.
+    let ignore = false;
+    findSharedGroups(userId)
+      .then((groups) => {
+        if (!ignore) setState({ status: "ready", groups });
+      })
+      .catch((caught: unknown) => {
+        if (!ignore) setState({ status: "error", message: getProfileError(caught) });
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [userId, attempt]);
+
+  return (
+    <section aria-labelledby="shared-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
+      <h2 id="shared-title" className="font-display text-lg font-semibold">
+        Groups you are both in
+      </h2>
+
+      {state.status === "loading" ? (
+        <p role="status" className="text-sm text-muted">
+          Looking for groups...
+        </p>
+      ) : state.status === "error" ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+          <p className="text-danger">{state.message}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ status: "loading" });
+              setAttempt((value) => value + 1);
+            }}
+            className={buttonStyles({ variant: "outline", size: "sm" })}
+          >
+            Try again
+          </button>
+        </div>
+      ) : state.groups.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-2 text-center">
+          <p className="text-sm text-muted">You are not in any group together yet.</p>
+          <Link href="/groups" className={buttonStyles({ variant: "outline", size: "sm" })}>
+            Find study groups
+          </Link>
+        </div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {state.groups.map((group) => (
+            <li key={group.id} className="min-w-0">
+              <Link
+                href={`/groups/${group.id}`}
+                className="flex h-full items-center gap-4 rounded-2xl border border-line bg-background/60 p-4 transition hover:border-accent"
+              >
+                <span className="min-w-0 flex-1 wrap-break-word">
+                  <span className="block font-semibold">{group.title}</span>
+                  <span className="block text-sm text-muted">
+                    {group.subject.name} · {group.mode === "online" ? "Online" : "In person"}
+                  </span>
+                </span>
+                {/* the arrow is decoration only. */}
+                <span aria-hidden="true" className="text-2xl text-muted">
+                  ›
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -1,5 +1,5 @@
 // import: the 400 error class, so a test can check that a bad exam range is refused with the right kind of error.
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 // import type: the shapes of the real database service and the search query. only the types are borrowed, so no database code loads here.
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SearchGroupsDto } from './dto/search-groups.dto';
@@ -8,8 +8,13 @@ import type { SearchGroupsDto } from './dto/search-groups.dto';
 import { GroupMemberStatus, GroupStatus, Mode, Prisma } from '../generated/prisma/client';
 // import: the box a list reply comes in. the response interceptor looks for it to add "meta".
 import { PaginatedResult } from '../common/pagination/pagination';
-// import: the message for a bad exam range.
-import { EXAM_RANGE_INVALID_MESSAGE } from './groups.constants';
+// import: the group messages the tests check.
+import {
+  EXAM_RANGE_INVALID_MESSAGE,
+  GROUP_ARCHIVED_EDIT_MESSAGE,
+  GROUP_NOT_FOUND_MESSAGE,
+  LEADER_ONLY_MESSAGE,
+} from './groups.constants';
 // import: the service under test and its card select list, so the test can check the exact query.
 import { GROUP_CARD_SELECT, GroupsService } from './groups.service';
 
@@ -314,5 +319,82 @@ describe('GroupsService.searchGroups', () => {
     expect(GROUP_CARD_SELECT._count).toEqual({
       select: { members: { where: { status: GroupMemberStatus.active } } },
     });
+  });
+});
+
+// the people in the edit tests.
+const LEADER_ID = 2;
+const MEMBER_ID = 3;
+const STRANGER_ID = 9;
+
+// builds a fake database for the edit route. the group has the given status.
+// the leader and MEMBER_ID are active members. "update" is a jest fake, so a test can check that nothing was saved.
+function makeEditService(status: GroupStatus) {
+  const update = jest.fn().mockResolvedValue({});
+
+  const prisma = {
+    group: {
+      // two different reads use findFirst. only the check inside the transaction asks for "leaderId".
+      findFirst: ({ select }: { select: { leaderId?: boolean } }) =>
+        Promise.resolve(
+          select.leaderId
+            ? {
+                leaderId: LEADER_ID,
+                status,
+                subjectId: 2,
+                levelId: 2,
+                examDate: null,
+                mode: Mode.online,
+                location: null,
+              }
+            : { ...ROW, status, membersCanPost: false },
+        ),
+      update,
+    },
+    groupMember: {
+      findFirst: ({ where }: { where: { userId: number } }) =>
+        Promise.resolve(where.userId === STRANGER_ID ? null : { role: 'member' }),
+    },
+    // the fake transaction runs the work with the same fake database.
+    $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(prisma),
+  };
+
+  return { service: new GroupsService(prisma as unknown as PrismaService), update };
+}
+
+describe('GroupsService.updateGroup in each group status', () => {
+  // safety: an archived group is history, so even the leader cannot change it.
+  it('gives 409 to the leader of an archived group and saves nothing', async () => {
+    const { service, update } = makeEditService(GroupStatus.archived);
+
+    const result = service.updateGroup(ROW.id, LEADER_ID, { title: 'New title' });
+
+    await expect(result).rejects.toThrow(ConflictException);
+    await expect(result).rejects.toThrow(GROUP_ARCHIVED_EDIT_MESSAGE);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  // active and closed groups may still be edited.
+  it.each([GroupStatus.active, GroupStatus.closed])('lets the leader edit a %s group', async (status) => {
+    const { service, update } = makeEditService(status);
+
+    await service.updateGroup(ROW.id, LEADER_ID, { title: 'New title' });
+
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  // the archived rule must not change the answers that other people already get.
+  it('still gives a member 403 and a stranger 404 for an archived group', async () => {
+    const { service, update } = makeEditService(GroupStatus.archived);
+
+    const member = service.updateGroup(ROW.id, MEMBER_ID, { title: 'New title' });
+    await expect(member).rejects.toThrow(ForbiddenException);
+    await expect(member).rejects.toThrow(LEADER_ONLY_MESSAGE);
+
+    const stranger = service.updateGroup(ROW.id, STRANGER_ID, { title: 'New title' });
+    await expect(stranger).rejects.toThrow(NotFoundException);
+    await expect(stranger).rejects.toThrow(GROUP_NOT_FOUND_MESSAGE);
+
+    expect(update).not.toHaveBeenCalled();
   });
 });

@@ -32,6 +32,7 @@ import { UpdateGroupDto } from './dto/update-group.dto';
 import {
   EXAM_DATE_IN_PAST_MESSAGE,
   EXAM_RANGE_INVALID_MESSAGE,
+  GROUP_ARCHIVED_EDIT_MESSAGE,
   GROUP_NOT_FOUND_MESSAGE,
   LEADER_ONLY_MESSAGE,
   LEVEL_NOT_FOUND_MESSAGE,
@@ -443,6 +444,13 @@ export class GroupsService {
           }
           // everyone else may see the group, so the honest answer is "not allowed".
           throw new ForbiddenException(LEADER_ONLY_MESSAGE);
+        }
+
+        // an archived group is kept only for history, so even the leader cannot edit it. a closed group may still be edited.
+        // safety: this check comes after the leader check, so a stranger never learns that the group is archived.
+        // hiding the button on the page is not enough, because the api can be called directly.
+        if (group.status === GroupStatus.archived) {
+          throw new ConflictException(GROUP_ARCHIVED_EDIT_MESSAGE);
         }
 
         // the location rule looks at the new value of each field, or the old value when the field was not sent.

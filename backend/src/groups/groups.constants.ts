@@ -50,6 +50,9 @@ export const ALREADY_LEADER_MESSAGE = 'You are already the leader of this group'
 // 409: an archived group is kept only for history, so its members cannot be removed and its leader cannot change.
 export const GROUP_ARCHIVED_MESSAGE = 'Members cannot be changed in an archived group';
 
+// 409: the leader tried to edit the details of an archived group. history stays as it was.
+export const GROUP_ARCHIVED_EDIT_MESSAGE = 'An archived group cannot be edited';
+
 // 409: the database refused a second active leader (P2002 from the one-leader index).
 // the shared filter would say "This value is already in use", so this clearer sentence is given instead.
 export const LEADER_CONFLICT_MESSAGE = 'This group already has a leader. Please try again';
@@ -57,3 +60,17 @@ export const LEADER_CONFLICT_MESSAGE = 'This group already has a leader. Please 
 // the review note saved on pending join requests when the last person leaves and the group is archived.
 // the student sees it as the reason, so nobody waits for a group that no one runs.
 export const GROUP_ARCHIVED_REVIEW_NOTE = 'This group was archived';
+
+// ---------- closing, archiving, and reopening a group ----------
+
+// 409: only an open group can be closed.
+export const GROUP_NOT_OPEN_FOR_CLOSING_MESSAGE = 'Only an open group can be closed';
+
+// 409: the group is already archived, and that is final.
+export const GROUP_ALREADY_ARCHIVED_MESSAGE = 'This group is already archived';
+
+// 409: only a closed group can be reopened.
+export const GROUP_NOT_CLOSED_MESSAGE = 'Only a closed group can be reopened';
+
+// the reason saved on waiting join requests and unstarted sessions when the leader closes the group.
+export const GROUP_CLOSED_REVIEW_NOTE = 'This group was closed';

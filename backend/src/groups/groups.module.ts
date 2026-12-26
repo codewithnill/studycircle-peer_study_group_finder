@@ -8,6 +8,8 @@ import { ChatModule } from '../chat/chat.module';
 import { GroupsController } from './groups.controller';
 // import: the service that creates, reads, edits, and searches groups.
 import { GroupsService } from './groups.service';
+// import: the service that closes, archives, and reopens a group.
+import { GroupStatusService } from './group-status.service';
 // import: the controller with the member routes (member list, leave, remove, handover).
 import { GroupMembersController } from './group-members.controller';
 // import: the service with the rules for the member routes.
@@ -33,7 +35,7 @@ import { MyGroupsService } from './my-groups.service';
   // controllers hold routes. nestjs reads their decorators and connects the addresses.
   controllers: [GroupsController, GroupMembersController, MyGroupsController],
   // providers are the classes that nestjs creates inside this module.
-  providers: [GroupsService, GroupMembersService, LeadershipService, MyGroupsService],
+  providers: [GroupsService, GroupStatusService, GroupMembersService, LeadershipService, MyGroupsService],
   // "exports" lets other modules that import this module use the leadership service too.
   // the admin module will import it in week 10, to run the auto-promote when a leader is suspended or deleted.
   exports: [LeadershipService],

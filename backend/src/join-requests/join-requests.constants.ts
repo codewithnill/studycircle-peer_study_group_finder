@@ -17,6 +17,10 @@ export const ALREADY_MEMBER_MESSAGE = 'You are already a member of this group';
 // 409: the group has no seats left. used when sending a request and again inside the approve transaction.
 export const GROUP_FULL_MESSAGE = 'This group is full';
 
+// 409: the group is closed or archived, so the leader cannot approve anyone into it.
+// it has its own words, because "full" would send the leader looking for a seat problem that does not exist.
+export const GROUP_NOT_OPEN_MESSAGE = 'This group is not open';
+
 // 409: the database refused a second pending request from the same student for the same group (the partial unique index).
 // the wording matches the example in the api shape rules, section 3.
 export const DUPLICATE_PENDING_MESSAGE = 'You already have a pending request for this group';

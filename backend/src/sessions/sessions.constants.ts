@@ -83,6 +83,12 @@ export const SESSION_NOT_SCHEDULED_MESSAGE = 'This session is no longer schedule
 // 409: "Mark as completed" was pressed before the start time.
 export const SESSION_NOT_STARTED_MESSAGE = 'A session can be marked as completed only after it starts';
 
+// 409: the leader tried to edit a session after its end time. the meeting is over, so its details stay as they were.
+export const SESSION_ENDED_EDIT_MESSAGE = 'A session that has ended cannot be edited';
+
+// 409: a closed group has finished its goal, so nothing new is planned in it.
+export const SESSION_GROUP_CLOSED_MESSAGE = 'New sessions cannot be planned in a closed group';
+
 // 409: "I will attend" was pressed, or taken back, after the start time.
 export const SESSION_ATTEND_CLOSED_MESSAGE = 'Replies close when the session starts';
 

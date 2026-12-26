@@ -2,16 +2,19 @@
 // because it reads the login state, remembers whether the phone menu is open, and reads the current address.
 "use client";
 
-// borrows the useState hook from react. it lets the component remember a value and redraw when it changes.
-import { useState } from "react";
+// borrows useEffect (run after drawing) and useState (remember a value).
+import { useEffect, useState } from "react";
 // borrows the Link component for moving between pages without a full reload.
 import Link from "next/link";
 // borrows usePathname from next.js. it gives the current address, so the matching link can be highlighted.
 import { usePathname } from "next/navigation";
 // borrows the hook that reads "who is logged in" from the shared AuthProvider.
 import { useAuth } from "@/hooks/use-auth";
-// borrows the helper that makes the letters of a name circle.
-import { getInitials } from "@/lib/initials";
+// borrows the hook that downloads a private photo, and the round picture that shows it.
+import { usePhoto } from "@/hooks/use-photo";
+import { UserAvatar } from "@/components/profile/user-avatar";
+// borrows the name of the "profile photo changed" event.
+import { PHOTO_CHANGED_EVENT } from "@/lib/profile";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
@@ -52,6 +55,17 @@ export function HeaderNav() {
   const pathname = usePathname();
   // all hooks are called before any "return" on purpose: react needs hooks to run in the same order on every draw.
 
+  // raised after a photo upload or removal, so the circle is loaded again.
+  const [photoVersion, setPhotoVersion] = useState(0);
+  // listens for the photo event while the header is on screen.
+  useEffect(() => {
+    const reloadPhoto = () => setPhotoVersion((value) => value + 1);
+    window.addEventListener(PHOTO_CHANGED_EVENT, reloadPhoto);
+    return () => window.removeEventListener(PHOTO_CHANGED_EVENT, reloadPhoto);
+  }, []);
+  // the own profile photo. a person without one gets a 404, and the letters stay.
+  const photo = usePhoto(user ? `/api/v1/users/${user.id}/avatar` : null, photoVersion);
+
   // state 1: still loading. an empty box with the size of the buttons,
   // so the header does not "flash" from "Log in" to the person's name.
   if (status === "loading") {
@@ -87,9 +101,6 @@ export function HeaderNav() {
     );
   }
 
-  // the first letter of the name for the small round avatar. "?" is a backup for an empty name.
-  const initial = getInitials(user.name);
-
   // a small helper: true when a link points to the current page.
   const isCurrent = (href: string) => pathname === href;
 
@@ -119,17 +130,20 @@ export function HeaderNav() {
           ))}
         </ul>
 
-        {/* the name chip: a round initial with the brand gradient, and the name next to it.
+        {/* the name chip: the photo or two letters, and the name. it opens the own profile.
             max-w and truncate cut a very long name with "..." so the header never breaks. */}
-        <div className="ml-3 flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-3">
-          <span
-            aria-hidden="true"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-xs font-bold text-white"
-          >
-            {initial}
-          </span>
+        <Link
+          href="/profile"
+          title="My profile"
+          aria-current={isCurrent("/profile") ? "page" : undefined}
+          className={`ml-3 flex items-center gap-2 rounded-full border bg-surface/70 py-1 pl-1 pr-3 transition hover:border-primary ${
+            isCurrent("/profile") ? "border-primary" : "border-line"
+          }`}
+        >
+          <UserAvatar name={user.name} src={photo} className="h-7 w-7 text-xs" />
           <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
-        </div>
+          <span className="sr-only">, my profile</span>
+        </Link>
 
         {/* the logout button, a quiet ghost button after the name chip. */}
         <LogoutButton className="ml-1" />
@@ -158,16 +172,17 @@ export function HeaderNav() {
             className="absolute inset-x-0 top-full px-4 pt-2"
           >
             <div className="rounded-2xl border border-line bg-surface p-3 shadow-glow">
-              {/* the name chip on top, so the person sees who is logged in. */}
-              <div className="mb-2 flex items-center gap-3 rounded-xl px-3 py-2">
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-sm font-bold text-white"
-                >
-                  {initial}
-                </span>
-                <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
-              </div>
+              {/* the name chip on top. it opens the own profile and closes the menu. */}
+              <Link
+                href="/profile"
+                aria-current={isCurrent("/profile") ? "page" : undefined}
+                onClick={() => setIsMenuOpen(false)}
+                className="mb-2 flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-surface-raised"
+              >
+                <UserAvatar name={user.name} src={photo} className="h-8 w-8 text-sm" />
+                <span className="min-w-0 truncate text-sm font-medium text-foreground">{user.name}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted">My profile</span>
+              </Link>
 
               <ul className="flex flex-col gap-1 border-t border-line pt-2">
                 {NAV_LINKS.map((link) => (

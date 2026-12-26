@@ -1,6 +1,6 @@
 // imports: the decorators for the controller, the routes, and the request parts.
 // "Query" reads the part of the address after "?", like ?subject_id=5&page=2.
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 // import: "Throttle" sets a rate limit for one route, in place of the default 100 per minute.
 import { Throttle } from '@nestjs/throttler';
 // import: the decorator that gives the logged-in person, and its type.
@@ -15,6 +15,8 @@ import { UpdateGroupDto } from './dto/update-group.dto';
 import { GROUP_NOT_FOUND_MESSAGE } from './groups.constants';
 // import: the groups service does the real work.
 import { GroupsService } from './groups.service';
+// import: the service that closes, archives, and reopens a group.
+import { GroupStatusService } from './group-status.service';
 
 // @Controller('groups') makes every route in this class start with "groups".
 // the global prefix adds "/api/v1" in front, so the routes are /api/v1/groups/...
@@ -24,7 +26,10 @@ import { GroupsService } from './groups.service';
 // safety: no route here has @Public(), so the global login guard protects every one of them.
 export class GroupsController {
   // the constructor receives the groups service from nestjs.
-  constructor(private readonly groups: GroupsService) {}
+  constructor(
+    private readonly groups: GroupsService,
+    private readonly status: GroupStatusService,
+  ) {}
 
   // creates a new group with the logged-in person as its leader. a POST gives 201 by default.
   // @Post() with no name answers to POST /api/v1/groups.
@@ -69,5 +74,47 @@ export class GroupsController {
     @Body() dto: UpdateGroupDto,
   ) {
     return this.groups.updateGroup(id, user.userId, dto);
+  }
+
+  // POST /api/v1/groups/:id/close. the leader closes an open group.
+  // @Post() connects the address. @HttpCode(200) answers 200, because nothing new is created.
+  // @Throttle() allows 10 calls per minute from one address.
+  @Post(':id/close')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  closeGroup(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) id: number,
+  ) {
+    // the person's id comes from the login cookie. the service checks that this person is the leader.
+    return this.status.closeGroup(id, user.userId);
+  }
+
+  // POST /api/v1/groups/:id/archive. the leader archives a group. this cannot be undone.
+  // @Post() connects the address. @HttpCode(200) answers 200, because nothing new is created.
+  // @Throttle() allows 10 calls per minute from one address.
+  @Post(':id/archive')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  archiveGroup(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) id: number,
+  ) {
+    // the person's id comes from the login cookie. the service checks that this person is the leader.
+    return this.status.archiveGroup(id, user.userId);
+  }
+
+  // POST /api/v1/groups/:id/reopen. the leader opens a closed group again.
+  // @Post() connects the address. @HttpCode(200) answers 200, because nothing new is created.
+  // @Throttle() allows 10 calls per minute from one address.
+  @Post(':id/reopen')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  reopenGroup(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) id: number,
+  ) {
+    // the person's id comes from the login cookie. the service checks that this person is the leader.
+    return this.status.reopenGroup(id, user.userId);
   }
 }
