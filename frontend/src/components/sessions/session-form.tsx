@@ -75,6 +75,20 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
   const [problem, setProblem] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  // true when an edit has changed nothing, so there is nothing to save.
+  const isUnchanged =
+    session !== null &&
+    saved !== null &&
+    title.trim() === session.title &&
+    date === saved.date &&
+    time === saved.time &&
+    length === (session.duration_minutes ?? 60) &&
+    mode === session.mode &&
+    // only the box that belongs to the chosen mode is compared.
+    (mode === "online" ? link.trim() === (session.meeting_link ?? "") : location.trim() === (session.location ?? "")) &&
+    topic.trim() === (session.topic ?? "") &&
+    description.trim() === (session.description ?? "");
+
   // checks the boxes in the browser first. the server checks everything again.
   function check(timeChanged: boolean): FieldErrors {
     const found: FieldErrors = {};
@@ -162,7 +176,6 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
       {mode === "online" ? (
         <FormField id="session-link" label="Meeting link" type="url" value={link} maxLength={rules.LINK_MAX}
           placeholder="https://meet.example.com/abc" errors={errors.meeting_link}
-          // a known meeting link gets "https://" as soon as it is pasted.
           onChange={(event) => setLink(completeLink(event.target.value))} />
       ) : (
         <FormField id="session-location" label="Location" value={location} maxLength={rules.PLACE_MAX}
@@ -181,13 +194,14 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={isSaving} className={buttonStyles()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={isSaving || isUnchanged} className={buttonStyles()}>
           {isSaving ? "Saving..." : session ? "Save changes" : "Create session"}
         </button>
         <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "ghost" })}>
           Close
         </button>
+        {isUnchanged && <span className="text-xs text-muted">No changes yet.</span>}
       </div>
     </form>
   );

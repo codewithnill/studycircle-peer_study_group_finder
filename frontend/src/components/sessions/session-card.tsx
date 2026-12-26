@@ -1,7 +1,7 @@
 "use client";
 
 // borrows react's tools for memory and for running code after the screen is drawn.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // borrows the other pieces of this tab.
 import { AttendancePanel } from "@/components/sessions/attendance-panel";
 import { lengthWords } from "@/components/sessions/session-form";
@@ -11,8 +11,10 @@ import { ConfirmBox } from "@/components/ui/confirm-box";
 import { FormField } from "@/components/ui/form-field";
 // borrows the status code reader.
 import { getErrorStatus } from "@/lib/api-error";
-// borrows the time writer.
-import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
+// borrows today's date in bangladesh, for the countdown words.
+import { todayInBangladesh } from "@/lib/exam-date";
+// borrows the time helpers.
+import { formatClock, toBangladeshParts, type TimeFormat } from "@/lib/session-time";
 // borrows the session calls.
 import * as sessions from "@/lib/sessions";
 // borrows the shapes. "import type" loads no running code.
@@ -22,6 +24,20 @@ const CHIP = "rounded-full border px-3 py-1 text-xs font-semibold";
 const CYAN = `${CHIP} border-accent/40 bg-accent/10 text-accent`;
 const VIOLET = `${CHIP} border-primary/40 bg-primary/10 text-foreground`;
 const RED = `${CHIP} border-danger/40 bg-danger/5 text-danger`;
+
+// writes a day such as "Mon, 28 Dec", as seen in bangladesh.
+const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", day: "numeric", month: "short" });
+// one line inside the "more actions" menu.
+const MENU_ITEM = "w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-primary/15 disabled:cursor-not-allowed disabled:text-muted/60 disabled:hover:bg-transparent";
+
+// writes how far away a day is, for example "Today" or "In 2 days".
+function countdownWords(sessionDate: string, today: string): string {
+  // both texts are plain days, so the difference is a whole number of days (86400000 milliseconds each).
+  const days = Math.round((Date.parse(sessionDate) - Date.parse(today)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `In ${days} days`;
+}
 
 type SessionCardProps = {
   session: StudySession;
@@ -53,6 +69,51 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
   const hasStarted = new Date(session.scheduled_at) <= now;
   const hasEnded = new Date(session.ends_at) <= now;
   const canReply = isScheduled && !hasStarted && !isArchived;
+  // true when the leader can still edit, cancel, or complete this session.
+  const canManage = isLeader && isScheduled && !isArchived;
+  // safety: only an https address becomes a link, so a "javascript:" address can never run.
+  const joinLink = isScheduled && !hasEnded && session.meeting_link?.startsWith("https://") ? session.meeting_link : null;
+
+  // the start, split into a day and a clock in bangladesh time.
+  const { date, time } = toBangladeshParts(session.scheduled_at);
+  const today = todayInBangladesh(now);
+  // the year is written only when it is not this year.
+  const dayWords = `${DAY.format(new Date(session.scheduled_at))}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
+
+  // one label and one left edge colour for each state. the words carry the meaning, not only the colour.
+  const state =
+    session.status === "cancelled"
+      ? { words: "Cancelled", chip: RED, edge: "border-l-danger" }
+      : isCompleted
+        ? { words: "Completed", chip: CYAN, edge: "border-l-accent" }
+        : hasEnded
+          ? { words: "Not marked yet", chip: VIOLET, edge: "border-l-muted" }
+          : hasStarted
+            ? { words: "Happening now", chip: CYAN, edge: "border-l-accent" }
+            : { words: countdownWords(date, today), chip: CYAN, edge: "border-l-primary" };
+
+  // true while the "more actions" menu is open.
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // "useRef" keeps a handle on the menu's box, to know whether a click was inside it.
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // while the menu is open, a click outside or the escape key closes it.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setIsMenuOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    // stops listening when the menu closes, so no listener is left behind.
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMenuOpen]);
 
   // loads the names when "show who" is opened, and again after the count changes.
   useEffect(() => {
@@ -93,40 +154,69 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
   const toggleButton = buttonStyles({ variant: "ghost", size: "sm" });
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <p className="font-display text-sm font-semibold text-accent">
-          {formatSessionTime(session.scheduled_at, now, timeFormat)}
-          {session.duration_minutes !== null && ` · ${lengthWords(session.duration_minutes)}`}
-        </p>
-        <div className="flex flex-wrap gap-2">
+    <article className={`flex flex-col gap-3 rounded-2xl border border-l-4 border-line ${state.edge} bg-surface/70 p-5`}>
+      {/* the top line: the big clock, the day and length, then the labels and the menu. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <p className="font-display text-2xl font-bold">{formatClock(time, timeFormat)}</p>
+          <p className="text-sm text-muted">
+            {dayWords}
+            {session.duration_minutes !== null && ` · ${lengthWords(session.duration_minutes)}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={state.chip}>{state.words}</span>
           <span className={session.mode === "online" ? CYAN : VIOLET}>{session.mode === "online" ? "Online" : "In person"}</span>
-          {/* the words carry the meaning, so color is never the only sign. */}
-          {session.status === "cancelled" && <span className={RED}>Cancelled</span>}
-          {isCompleted && <span className={CYAN}>Completed</span>}
-          {isScheduled && !hasStarted && <span className={VIOLET}>Scheduled</span>}
-          {isScheduled && hasStarted && !hasEnded && <span className={CYAN}>Happening now</span>}
-          {isScheduled && hasEnded && <span className={VIOLET}>Not marked yet</span>}
+          {canManage && (
+            <div ref={menuRef} className="relative">
+              <button type="button" aria-label="Session actions" aria-expanded={isMenuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-lg font-bold hover:border-primary"
+                onClick={() => setIsMenuOpen((open) => !open)}>
+                ⋯
+              </button>
+              {isMenuOpen && (
+                <div className="absolute right-0 z-10 mt-1 flex w-52 flex-col rounded-xl border border-line bg-surface-raised p-1 shadow-glow">
+                  <button type="button" className={MENU_ITEM}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      onEdit();
+                    }}>
+                    Edit
+                  </button>
+                  <button type="button" className={MENU_ITEM}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setPanel("cancel");
+                    }}>
+                    Cancel session
+                  </button>
+                  <button type="button" disabled={!hasStarted} className={MENU_ITEM}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setPanel("complete");
+                    }}>
+                    Mark as completed
+                  </button>
+                  {!hasStarted && <p className="px-3 pb-2 text-xs text-muted">Can be completed after it starts.</p>}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="font-display text-lg font-semibold wrap-break-word">{session.title}</h3>
-        {session.topic && <p className="text-sm font-medium wrap-break-word">{session.topic}</p>}
-        {session.description && (
-          <p className="text-sm wrap-break-word whitespace-pre-line text-muted">{session.description}</p>
+        {(session.topic || session.description) && (
+          <p className="text-sm wrap-break-word whitespace-pre-line text-muted">
+            {session.topic && <span className="font-semibold text-foreground">{session.topic}</span>}
+            {session.topic && session.description && " — "}
+            {session.description}
+          </p>
         )}
       </div>
 
       {session.location && <p className="text-sm wrap-break-word text-muted">Place: {session.location}</p>}
-      {/* safety: only an https address becomes a link, so a "javascript:" address can never run. */}
-      {session.meeting_link?.startsWith("https://") && (
-        <p className="text-sm break-all">
-          <a href={session.meeting_link} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-            {session.meeting_link}
-          </a>
-        </p>
-      )}
       {session.cancel_reason && <p className="text-sm wrap-break-word text-danger">Reason: {session.cancel_reason}</p>}
 
       {session.status !== "cancelled" && (
@@ -136,18 +226,32 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
             {/* after completion the count also holds absent people, so it is not shown. */}
             {isCompleted ? "Show who came" : `${session.attending_count} attending · Show who`}
           </button>
-          {canReply && (
-            <button type="button" disabled={isBusy}
-              className={buttonStyles({ variant: session.i_am_attending ? "outline" : "primary", size: "sm" })}
-              onClick={() =>
-                run(
-                  () => sessions.setAttending(session.id, !session.i_am_attending),
-                  session.i_am_attending ? "Your reply was taken back." : "You will attend.",
-                )
-              }>
-              {session.i_am_attending ? "✓ Attending · Take back" : "I will attend"}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {joinLink && (
+              // safety: "noopener noreferrer" stops the meeting page from reaching back into this app.
+              <a href={joinLink} target="_blank" rel="noopener noreferrer" className={buttonStyles({ variant: "outline", size: "sm" })}>
+                Join meeting ↗
+              </a>
+            )}
+            {canReply && (
+              <button type="button" disabled={isBusy}
+                className={buttonStyles({ variant: session.i_am_attending ? "outline" : "primary", size: "sm" })}
+                onClick={() =>
+                  run(
+                    () => sessions.setAttending(session.id, !session.i_am_attending),
+                    session.i_am_attending ? "Your reply was taken back." : "You will attend.",
+                  )
+                }>
+                {session.i_am_attending ? "✓ Attending · Take back" : "I will attend"}
+              </button>
+            )}
+            {isLeader && isCompleted && (
+              <button type="button" aria-expanded={panel === "attendance"} className={buttonStyles({ variant: "outline", size: "sm" })}
+                onClick={() => setPanel(panel === "attendance" ? null : "attendance")}>
+                Attendance and report
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -172,32 +276,6 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
                 ))}
               </ul>
             </>
-          )}
-        </div>
-      )}
-
-      {isLeader && (isCompleted || (isScheduled && !isArchived)) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {isScheduled && (
-            <>
-              <button type="button" onClick={onEdit} className={buttonStyles({ variant: "outline", size: "sm" })}>
-                Edit
-              </button>
-              <button type="button" onClick={() => setPanel("cancel")} className={buttonStyles({ variant: "outline", size: "sm" })}>
-                Cancel session
-              </button>
-              <button type="button" disabled={!hasStarted} onClick={() => setPanel("complete")}
-                className={buttonStyles({ variant: "outline", size: "sm" })}>
-                Mark as completed
-              </button>
-              {!hasStarted && <span className="text-xs text-muted">Can be completed after it starts.</span>}
-            </>
-          )}
-          {isCompleted && (
-            <button type="button" aria-expanded={panel === "attendance"} className={buttonStyles({ variant: "outline", size: "sm" })}
-              onClick={() => setPanel(panel === "attendance" ? null : "attendance")}>
-              Attendance and report
-            </button>
           )}
         </div>
       )}
