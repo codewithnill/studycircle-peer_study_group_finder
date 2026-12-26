@@ -17,6 +17,24 @@ import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
 // borrows the shape of a post.
 import type { GroupPost } from "@/types/post";
 
+// one minute and one hour, in milliseconds (1000 is one second).
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+// writes how old a post is, such as "3 hours ago". after 24 hours it returns null, so nothing is added.
+function formatAgo(isoTime: string, now: Date): string | null {
+  const age = now.getTime() - new Date(isoTime).getTime();
+  if (age >= 24 * HOUR_MS) return null;
+  // this also covers a computer clock that runs a little behind the server.
+  if (age < MINUTE_MS) return "just now";
+  // under one hour the age is counted in minutes. "floor" drops the part that is not complete.
+  const isMinutes = age < HOUR_MS;
+  const count = Math.floor(age / (isMinutes ? MINUTE_MS : HOUR_MS));
+  const unit = isMinutes ? "minute" : "hour";
+  // adds "s" for every number except one.
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
 // the props of one card.
 type PostCardProps = {
   post: GroupPost;
@@ -58,6 +76,8 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
 
   // the menu shows only when there is at least one allowed action.
   const hasMenu = canPin || post.can_edit || post.can_delete;
+  // the "x hours ago" words, or null for an older post.
+  const ago = formatAgo(post.created_at, now);
 
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border bg-surface/70 p-5 ${post.is_pinned ? "border-accent/40" : "border-line"}`}>
@@ -78,7 +98,10 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
               <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs text-accent">📌 Pinned</span>
             )}
           </p>
-          <p className="text-xs text-muted">{formatSessionTime(post.created_at, now, timeFormat)}</p>
+          <p className="text-xs text-muted">
+            {formatSessionTime(post.created_at, now, timeFormat)}
+            {ago && ` · ${ago}`}
+          </p>
         </div>
         {hasMenu && (
           <PostMenu isPinned={post.is_pinned}

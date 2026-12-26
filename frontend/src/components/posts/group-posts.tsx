@@ -1,8 +1,9 @@
 // "use client" must be the very first line. this tab loads data with the login cookie of the browser.
 "use client";
 
-// borrows react's tools. useEffectEvent makes a function that an effect can call without restarting.
-import { useEffect, useEffectEvent, useState } from "react";
+// borrows react's tools. useEffectEvent makes a function that an effect can call without restarting,
+// and useRef keeps a link to a box on screen.
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 // borrows the card and the writing box of this tab.
 import { PostCard } from "@/components/posts/post-card";
 import { PostForm } from "@/components/posts/post-form";
@@ -53,8 +54,10 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
   const [result, setResult] = useState<Result | null>(null);
   // a number that grows on each reload, so the loading effect runs again.
   const [attempt, setAttempt] = useState(0);
-  // the green or red message above the list.
-  const [notice, setNotice] = useState<{ good: boolean; text: string } | null>(null);
+  // the green or red message. "postId" is set when it belongs below one post.
+  const [notice, setNotice] = useState<{ good: boolean; text: string; postId?: number } | null>(null);
+  // points at the whole tab, to scroll back to its first post.
+  const tabRef = useRef<HTMLDivElement>(null);
   // "new" opens an empty box, a post opens the edit box, and null closes it.
   const [editing, setEditing] = useState<GroupPost | "new" | null>(null);
   // the id of the post being pinned or deleted, or "switch" for the leader's switch.
@@ -64,6 +67,13 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
 
   // lets the loading effect call "onLost" without starting again when that function changes.
   const reportLost = useEffectEvent(() => onLost());
+
+  // moves "now" forward every minute, so the "ago" words stay right without a refresh.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    // this cleanup stops the timer when the tab closes.
+    return () => window.clearInterval(timer);
+  }, []);
 
   // loads the list when the group, the page, or "attempt" changes.
   useEffect(() => {
@@ -106,8 +116,8 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
   useRefreshOnReturn(refresh);
 
   // shows a red message, and reloads when the post or the rights may have changed.
-  function handleFailed(error: unknown) {
-    setNotice({ good: false, text: posts.getPostErrorText(error) });
+  function handleFailed(error: unknown, postId?: number) {
+    setNotice({ good: false, text: posts.getPostErrorText(error), postId });
     const status = getErrorStatus(error);
     // 403: not allowed. 404: already gone. 409: pin limit or archived group.
     if (status === 403 || status === 404 || status === 409) {
@@ -124,10 +134,13 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
       await action();
       // a newly pinned post moves to the top, so page one is opened to show it.
       if (goToFirstPage) setPage(1);
+      // the success message shows at the top of the tab, so the screen moves there.
+      tabRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       setNotice({ good: true, text: message });
       refresh();
     } catch (error) {
-      handleFailed(error);
+      // a failed pin, unpin, or delete shows its reason below the same post.
+      handleFailed(error, id);
     } finally {
       setBusy(null);
     }
@@ -175,6 +188,18 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
   const canWrite = !isArchived && (isLeader || membersCanPost);
   const isEmpty = current?.status === "ready" && current.meta.total === 0;
 
+  // true when the message belongs to a post that is on screen.
+  const isUnderPost = current?.status === "ready" && current.list.some((post) => post.id === notice?.postId);
+  // the message box. it is built once and placed either at the top or below one post.
+  const message = notice && (
+    <p role={notice.good ? "status" : "alert"}
+      className={`rounded-xl border px-4 py-3 text-sm wrap-break-word ${
+        notice.good ? "border-accent/40 bg-accent/10 text-accent" : "border-danger/40 bg-danger/5 text-danger"
+      }`}>
+      {notice.text}
+    </p>
+  );
+
   // opens an empty writing box.
   function openNew() {
     setNotice(null);
@@ -182,7 +207,8 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    // "scroll-mt-4" leaves a small gap above the tab after scrolling to it.
+    <div ref={tabRef} className="flex scroll-mt-4 flex-col gap-4">
       {isArchived && (
         <p className="rounded-2xl border border-line bg-surface/70 px-5 py-3.5 text-sm text-muted">
           This group is archived. Posts can be read, but not changed.
@@ -224,14 +250,8 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
         <PostForm post={null} willNotify={isLeader} onSubmit={handleSubmit} onCancel={() => setEditing(null)} />
       )}
 
-      {notice && (
-        <p role={notice.good ? "status" : "alert"}
-          className={`rounded-xl border px-4 py-3 text-sm wrap-break-word ${
-            notice.good ? "border-accent/40 bg-accent/10 text-accent" : "border-danger/40 bg-danger/5 text-danger"
-          }`}>
-          {notice.text}
-        </p>
-      )}
+      {/* a message about a post that is no longer on screen also shows here. */}
+      {notice && !isUnderPost && message}
 
       {!current && <LoadingState label="Loading the posts..." />}
 
@@ -252,7 +272,7 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
       {current?.status === "ready" && current.list.length > 0 && (
         <ul aria-label="Group posts" className="flex flex-col gap-3">
           {current.list.map((post) => (
-            <li key={post.id}>
+            <li key={post.id} className="flex flex-col gap-2">
               {/* while a post is edited, the box takes the place of its card. */}
               {editing !== null && editing !== "new" && editing.id === post.id ? (
                 <PostForm post={editing} willNotify={false} onSubmit={handleSubmit} onCancel={() => setEditing(null)} />
@@ -268,6 +288,7 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
                   }}
                   onDelete={() => run(post.id, () => posts.deletePost(post.id), "The post was deleted.")} />
               )}
+              {notice?.postId === post.id && message}
             </li>
           ))}
         </ul>
