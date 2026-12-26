@@ -2,7 +2,7 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (26 December 2026):** this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (26 December 2026):** the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
@@ -142,7 +142,7 @@ A leader sees everyone who is waiting in one place and answers them.
 | Each request | Name, department, year, date, and message | Enough to decide. The server sends no email. |
 | Approve | Asks "Add this student to the group?" first | An approved student can see the chat at once |
 | Reject | A reason of 3 to 500 characters, the same as the backend. "Send rejection" is the confirm step. | The student learns why |
-| Full or not active group | "Approve" is turned off and a note says why. "Reject" still works. | The backend says "This group is full" for a closed group too |
+| Full or not active group | "Approve" is turned off and a note says why. "Reject" still works. | The backend says "This group is not open" for a closed or archived group, and "This group is full" for a full one |
 | An old screen | A clear message ("already answered", or full), then the list loads again | The student may cancel, or the last seat may fill |
 | More than 10 | "Show more" | Keeps the first view short |
 | After an answer | The list, the count, the member count, and the member circles update | No reload needed |

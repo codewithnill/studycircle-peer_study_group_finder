@@ -2,7 +2,7 @@
 
 **What this file is for:** starting the backend: the project, the database connection in NestJS, the shared API layer, the seed script, the tests, and the dependency audit. It also holds the tool versions and the old change log.
 
-**Last change (26 December 2026):** the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, the links to the API shape file were changed to `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -548,7 +548,7 @@ Checks that need a real route:
 
 > **Status (13 November 2026):** the seed script is written and checked. `npx tsc --noEmit` and `npm run build` pass with no errors. `npm run seed` passes 29 rule checks and prints the same counts on every run. Running it with `NODE_ENV` set to `production` is refused before anything is deleted. `group_files` rows are not seeded yet (see the end of Step 26).
 
-The fixed words (statuses, modes, roles) come from `studycircle_fixed_values.md`. The tables come from `studycircle_database_schema_mvp_v4.md`. The seed uses the same words.
+The fixed words (statuses, modes, roles) come from `studycircle_fixed_values.md`. The tables come from `studycircle_database_schema_mvp.md`. The seed uses the same words.
 
 **The seed script did not change `tsconfig.json`.** The values `"module": "commonjs"` and `"moduleResolution": "bundler"` stay as they are. The seed files live in `backend/prisma/`, outside `src/`, so `npm run build` does not build them.
 

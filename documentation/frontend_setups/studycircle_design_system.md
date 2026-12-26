@@ -1,6 +1,8 @@
-# StudyCircle — Design System (v1)
+# StudyCircle — Design System
 
-**Last change (26 December 2026):** the related files line now names the three Next.js setup files. No design rule changed.
+**What this file is for:** the look of the frontend (colors, fonts, parts, and page rules). Read it before building or styling any page.
+
+**Last change (26 December 2026):** this file was renamed from `studycircle_design_system_v1.md`. No design rule changed. It no longer has version numbers. The text below that names v1 is history.
 
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
@@ -674,3 +676,4 @@ A person's name that links to a profile has **no underline**, also on hover. It 
 | v1 (edit) | 25 December 2026 | Part 21 (group files): the file type icons and their colors, the upload box, the file row, delete multiple, and the checkbox with a half ticked look. |
 | v1 (edit) | 25 December 2026 | Part 22 (the profile pages): the top card, the photo tools and cover placement, the completeness ring, the account card, and the comparison on another student's page. |
 | v1 (edit) | 26 December 2026 | The shared `TickBox`, the `tone="danger"` confirm box, Part 23 (sessions), Part 24 (posts), and the rule for names and member lists. |
+| (none) | 26 December 2026 | Renamed the file to `studycircle_design_system.md` and stopped using version numbers. No design rule changed. New rows show only the date. |

@@ -2,7 +2,7 @@
 
 **What this file is for:** installing Prisma, making the environment files, writing the schema, running migrations, and checking the database.
 
-**Last change (26 December 2026):** this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -37,7 +37,7 @@ A Step or Part named in the text may be in another file. Use the table above. Th
 
 **What problem this solves:** four students must build pieces that fit together. One shared database design, with rules enforced by the database itself, stops the pieces from breaking each other. It also supports the core promise of the project: students can find and manage study groups safely.
 
-The schema itself (every table and column) is described in `studycircle_database_schema_mvp_v4.md`. The exact enum words are in `studycircle_fixed_values.md`. This part only explains how the database and Prisma are set up.
+The schema itself (every table and column) is described in `studycircle_database_schema_mvp.md`. The exact enum words are in `studycircle_fixed_values.md`. This part only explains how the database and Prisma are set up.
 
 > Step 8 comes before this step. It is in `postgresql_setup.md`.
 

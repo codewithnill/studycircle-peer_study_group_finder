@@ -1,10 +1,14 @@
 # StudyCircle — Peer Study Group Finder
 
-**Database Schema — MVP Version 5**
+**Database Schema — MVP**
+
+**What this file is for:** the plan of every database table, column, and rule. Use it when writing Prisma models and migrations.
+
+**Last change (26 December 2026):** this file was renamed from `studycircle_database_schema_mvp_v5.md`. No table or column changed. It no longer has version numbers. The text below that names v1 to v6 is history.
 
 This document shows every table planned for the **MVP (first 3 months)** of the StudyCircle project (Next.js + NestJS + PostgreSQL + Prisma). It is written in plain, easy-to-follow language, in the same style as the Online Clothing Brand schema.
 
-> **This is NOT the final schema.** It is a living document. It will keep changing as the team builds and as new features are added after the 3-month deadline. When the schema changes in a real way, update this file and give the new version a new number (for example v5, v6).
+> **This is NOT the final schema.** It is a living document. It will keep changing as the team builds and as new features are added after the 3-month deadline. When the schema changes in a real way, update this file and update the "Last change" line at its top.
 
 **How to read this document:** Each table lists its columns, the data type used to store the value, and a plain-language note on what the column is for. In the Type column, **PK** means primary key (the column that uniquely identifies each row). **FK** means foreign key (a column that points to a row in another table). Types are written in PostgreSQL style. Enums (a fixed list of allowed words) are written like `enum('a','b')`.
 
@@ -52,7 +56,7 @@ These are the team choices this schema is built on. If a choice changes, the sch
 | A leadership handover is **instant** (decided 13 November)                                                                                         | The chosen member becomes the leader at once. There is no accept step and no "pending handover" state. The new leader gets a `became_leader` notification.                                                              |
 | Profile and cover photos are saved on the **server disk** (decided 23 December)                                                                       | Only the random file name is stored in `users`. The same file service as group files does the saving. |
 
-**Total tables in this version: 17.**
+**Total tables: 17.**
 
 ---
 
@@ -459,7 +463,7 @@ admin_actions (many) --- (1) any thing [by target_type + target_id, no automatic
 
 ## 9. Indexing & Design Notes
 
-General rules and reminders to follow when turning this schema into real Prisma models and migrations. In v3 the schema is already built in Prisma, so some rows below now say what was actually done.
+General rules and reminders to follow when turning this schema into real Prisma models and migrations. The schema is already built in Prisma, so some rows below now say what was actually done.
 
 |                                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -495,7 +499,7 @@ These tables are planned for after the 3-month deadline. The MVP tables above ar
 
 | Later table or change                            | What it will be for                                                                                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `password_reset_tokens`                        | Password reset by email (add in the MVP if time allows). This will be schema v6, with the migration `add_password_reset_tokens`                                                                                       |
+| `password_reset_tokens`                        | Password reset by email (add in the MVP if time allows). It will need the migration `add_password_reset_tokens`                                                                                       |
 | `email_verifications`                          | Email verification for new accounts                                                                                                           |
 | `user_availability`                            | Free time slots, for matching groups to a student's week                                                                                      |
 | `user_blocks`                                  | A student blocks another student                                                                                                              |

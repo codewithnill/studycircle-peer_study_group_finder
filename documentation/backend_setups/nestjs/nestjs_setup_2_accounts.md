@@ -2,7 +2,7 @@
 
 **What this file is for:** login and security, shared app setup, auth tests, profiles, and the subject and level lists.
 
-**Last change (26 December 2026):** the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the note about the academic year now matches the current schema file. Before that, the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -631,7 +631,7 @@ The unit count stays at 114 in 12 suites. The e2e count stays at 20 in 3 suites.
 | 4c | Empty text | `""` or only spaces becomes `null` for `department` and `bio`, in both DTOs | An HTML form sends `""` for an empty box. One meaning ("no value") is saved in the database. |
 | 5 | Email and password change | Not in this part. Later, in the auth module, with the current password and all refresh tokens cancelled. | They are login details, not profile details. |
 
-**The schema has a small text difference.** `studycircle_database_schema_mvp_v4.md` says `academic_year` is "for example 1, 2, 3, or 4". The code allows 1 to 6. The column (`smallint`) needs no change, only the example text in the schema file.
+**The academic year.** The code allows 1 to 6, and `studycircle_database_schema_mvp.md` says the same. The column is a `smallint`.
 
 ## Step 52 — Shared Rules for Both Forms
 

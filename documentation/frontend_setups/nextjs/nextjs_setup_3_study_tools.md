@@ -2,7 +2,7 @@
 
 **What this file is for:** the study tools: the study hub, group files, the profile pages, sessions, attendance, and posts.
 
-**Last change (26 December 2026):** this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (26 December 2026):** Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
@@ -169,7 +169,7 @@ It helps a group agree on study times and see who is coming, without searching o
 | Editing | "Edit" hides after the end time. A running session shows a warning, because an edit sends no notification. An edit with no change shows "No changes yet." | A leader can still move a late meeting |
 | Archived group | Read only | The server refuses every change |
 
-"Edit" is hidden only by the frontend after the end time. The server does not refuse it yet (Part 9).
+The frontend hides "Edit" after the end time, and the server also refuses the change with `409` "A session that has ended cannot be edited".
 
 ### Decision 42 — attendance and the report (26 December 2026)
 

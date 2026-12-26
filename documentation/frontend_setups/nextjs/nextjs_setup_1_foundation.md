@@ -2,7 +2,7 @@
 
 **What this file is for:** starting the frontend and building its shared frame: versions, project setup, Axios, the env files, layouts, login and sign up, the automatic refresh, and the protected pages. It also holds the traps, folder tree, commands, troubleshooting, notes, rules, and old change log of the whole frontend.
 
-**Last change (26 December 2026):** this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
+**Last change (26 December 2026):** notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
 
 ## The Frontend Setup Files
 
@@ -79,7 +79,7 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 **Group files (25 December 2026):** Members share files on the **Files** tab of the group page (Decisions 34 and 35, Step 32). All open tabs now follow one logged in account (Decision 36). No package was added.
 **Profile pages (25 December 2026):** A student can view and edit the own profile at `/profile`, with photos and subjects, and see another student at `/users/[id]` (Decisions 37 to 40, Step 33). No package was added.
 **Sessions and posts (26 December 2026):** The group page has a **Sessions** tab, with PDF and Excel attendance reports, and a **Posts** tab (Decisions 41 to 43, Steps 34 and 35). No package was added.
-**Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `backend_setups/nestjs/` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
+**Related files:** `studycircle_design_system.md` (colors, fonts, buttons, cards, motion, form fields), `backend_setups/nestjs/` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
 > **Golden rule:** keep frontend and backend fully separate. The frontend talks to the API only over HTTP, through one Axios file.
@@ -153,7 +153,7 @@ The boilerplate's shadcn/ui, Zod, and lucide-react are **not** installed. The bo
 
 ### Decision 10 — the look of the app
 
-The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings and Inter for text, and clearly rounded, glowing cards. Every detail is in `studycircle_design_system_v1.md`. All colors live in `globals.css`, inside `@theme`.
+The Midnight Neon theme (navy, violet, cyan), dark only, with Sora for headings and Inter for text, and clearly rounded, glowing cards. Every detail is in `studycircle_design_system.md`. All colors live in `globals.css`, inside `@theme`.
 
 ### Decision 11 — "who is logged in"
 
@@ -740,7 +740,7 @@ studycircle-peer_study_group_finder/
 │       │   ├── nextjs_setup_1_foundation.md     (this file)
 │       │   ├── nextjs_setup_2_groups.md
 │       │   └── nextjs_setup_3_study_tools.md
-│       └── studycircle_design_system_v1.md      (the look of the app)
+│       └── studycircle_design_system.md         (the look of the app)
 └── frontend/
     ├── public/
     │   ├── images/                              (three landing photos, two auth photos)
@@ -953,14 +953,14 @@ studycircle-peer_study_group_finder/
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
 18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
 19. **npm audit (23 December 2026).** Two warnings: `cross-spawn` (critical) and `minimatch` under `@typescript-eslint/typescript-estree` (low). Neither comes from `socket.io-client`. Check them in a separate task, and do not run `npm audit fix` without reading what it changes.
-20. **The message for a closed group.** Approving a request in a group that is not active answers `409` "This group is full". The frontend turns "Approve" off first, but the backend message should be fixed in a small backend task.
+20. **The message for a closed group (done, 26 December 2026).** Approving a request in a group that is not active now answers `409` "This group is not open". A group that is really full still gives "This group is full". The frontend also turns "Approve" off first.
 21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
-22. **Archived groups can still be changed by the API.** `PATCH /groups/:id` does not refuse an archived group. The frontend hides the form. A small backend task.
+22. **Edits to archived groups (done, 26 December 2026).** `PATCH /groups/:id` now refuses an archived group with `409` "An archived group cannot be edited". The frontend also hides the form.
 23. **Member and edit tests.** `lib/members.ts`, the member row, and the checks and `PATCH` body in `lib/group-form.ts` are good candidates for Jest tests.
 24. **Profile tests.** `lib/profile.ts` (`checkPhoto`, `getProfileItems`), the math in `lib/cover-crop.ts`, and the words of the comparison in `you-and-them.tsx` are good candidates for Jest tests.
-25. **Session edits after the end time.** The frontend hides "Edit", but the API still accepts `PATCH /sessions/:id`. A small backend task.
-26. **Closing or archiving a group.** No route lets a leader do it by hand. It needs a team decision, a backend route, and a button.
-27. **Ideas for the group card.** A "Copy link" button, a "Close group" button (needs note 26 first), and a new card style.
+25. **Session edits after the end time (done, 26 December 2026).** The API now refuses `PATCH /sessions/:id` with `409` after a session has ended. The frontend also hides "Edit".
+26. **Closing or archiving a group.** The backend routes are built (26 December 2026): `POST /groups/:id/close`, `/archive`, and `/reopen`, for the leader only. The frontend has no button yet.
+27. **Ideas for the group card.** A "Copy link" button, a "Close group" button (the route is ready, see note 26), and a new card style.
 28. **Session and post tests.** `completeLink()`, the time and length readers in `time-clock.tsx`, `lib/xlsx.ts`, `lib/pdf.ts`, `lib/session-report.ts`, and the post age words are good candidates for Jest tests.
 
 ---
@@ -989,7 +989,7 @@ studycircle-peer_study_group_finder/
 - Every text box uses `FormField` (or the shared field pieces), and every dropdown uses `Select`. Never a raw `<input>` style or a browser `<select>` in a page.
 - The password rules and field limits come only from `src/lib/auth-rules.ts`, and they must stay exact copies of the backend rules.
 - A new normal page goes in the `(site)` group. Only login, sign up, and the later password reset pages go in the `(auth)` group.
-- Colors, fonts, buttons, cards, and fields come only from the design system (`studycircle_design_system_v1.md`). Never a new color code inside a page.
+- Colors, fonts, buttons, cards, and fields come only from the design system (`studycircle_design_system.md`). Never a new color code inside a page.
 
 ---
 

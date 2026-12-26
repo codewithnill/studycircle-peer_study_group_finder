@@ -2,7 +2,7 @@
 
 **What this file is for:** the UTC database connection, password rules, real-time chat, group files and photos, and closing groups.
 
-**Last change (26 December 2026):** this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (26 December 2026):** the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -145,7 +145,7 @@ END $$;
 2. `PASSWORD_ALLOWED_CHARACTERS_REGEX` is `/^[\x20-\x7E]+$/`. This range is every printable English keyboard character, from the space to `~`.
 3. Neither has the `g` flag. A regular expression with `g` remembers where it stopped last time, so a shared constant with `g` could give a wrong answer on the next password. Docs: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/lastIndex
 
-**The two messages** (field messages start with the snake_case field name, API shape v6, Section 3, rule 4):
+**The two messages** (field messages start with the snake_case field name, `studycircle_api_shape.md`, Section 3, rule 4):
 
 | Constant | Text |
 |---|---|
