@@ -1,10 +1,11 @@
 "use client";
 
 // borrows react's tools for memory and for running code after the screen is drawn.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 // borrows the other pieces of this tab.
 import { AttendancePanel } from "@/components/sessions/attendance-panel";
 import { lengthWords } from "@/components/sessions/session-form";
+import { SessionMenu } from "@/components/sessions/session-menu";
 import { SessionText } from "@/components/sessions/session-text";
 // borrows the shared button look, the "are you sure?" box, and the text box.
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -28,9 +29,6 @@ const RED = `${CHIP} border-danger/40 bg-danger/5 text-danger`;
 
 // writes a day such as "Mon, 28 Dec", as seen in bangladesh.
 const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", day: "numeric", month: "short" });
-// one line inside the "more actions" menu.
-const MENU_ITEM = "w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-primary/15 disabled:cursor-not-allowed disabled:text-muted/60 disabled:hover:bg-transparent";
-
 // writes how far away a day is, for example "Today" or "In 2 days".
 function countdownWords(sessionDate: string, today: string): string {
   // both texts are plain days, so the difference is a whole number of days (86400000 milliseconds each).
@@ -93,29 +91,6 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
             ? { words: "Happening now", chip: CYAN, edge: "border-l-accent" }
             : { words: countdownWords(date, today), chip: CYAN, edge: "border-l-primary" };
 
-  // true while the "more actions" menu is open.
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  // "useRef" keeps a handle on the menu's box, to know whether a click was inside it.
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // while the menu is open, a click outside or the escape key closes it.
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) setIsMenuOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setIsMenuOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    // stops listening when the menu closes, so no listener is left behind.
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isMenuOpen]);
-
   // loads the names when "show who" is opened, and again after the count changes.
   useEffect(() => {
     if (panel !== "people") return;
@@ -165,43 +140,12 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
             {session.duration_minutes !== null && ` · ${lengthWords(session.duration_minutes)}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <span className={state.chip}>{state.words}</span>
           <span className={session.mode === "online" ? CYAN : VIOLET}>{session.mode === "online" ? "Online" : "In person"}</span>
           {canManage && (
-            <div ref={menuRef} className="relative">
-              <button type="button" aria-label="Session actions" aria-expanded={isMenuOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-lg font-bold hover:border-primary"
-                onClick={() => setIsMenuOpen((open) => !open)}>
-                ⋯
-              </button>
-              {isMenuOpen && (
-                <div className="absolute right-0 z-10 mt-1 flex w-52 flex-col rounded-xl border border-line bg-surface-raised p-1 shadow-glow">
-                  <button type="button" className={MENU_ITEM}
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      onEdit();
-                    }}>
-                    Edit
-                  </button>
-                  <button type="button" className={MENU_ITEM}
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setPanel("cancel");
-                    }}>
-                    Cancel session
-                  </button>
-                  <button type="button" disabled={!hasStarted} className={MENU_ITEM}
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setPanel("complete");
-                    }}>
-                    Mark as completed
-                  </button>
-                  {!hasStarted && <p className="px-3 pb-2 text-xs text-muted">Can be completed after it starts.</p>}
-                </div>
-              )}
-            </div>
+            <SessionMenu hasStarted={hasStarted} onEdit={onEdit}
+              onCancelSession={() => setPanel("cancel")} onComplete={() => setPanel("complete")} />
           )}
         </div>
       </div>
