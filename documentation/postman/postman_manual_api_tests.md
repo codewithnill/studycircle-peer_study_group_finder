@@ -20,7 +20,7 @@ Use this section when a new chat must continue the API tests.
 1. This file (`postman_manual_api_tests.md`).
 2. The newest `studycircle_api_shape_v6.md` (the reply rules), or a newer one.
 3. `studycircle_database_schema_mvp_v5.md` and `studycircle_fixed_values.md`.
-4. The newest `nestjs_setup_v11.md` (or a newer one).
+4. The setup files in `documentation/backend_setups/` (the `postgresql`, `prisma`, and `nestjs` folders).
 
 **Rules for the chat (Claude):**
 1. Read the log in Section 6. Find the highest test number. Continue from the next number.

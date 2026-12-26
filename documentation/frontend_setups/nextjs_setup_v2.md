@@ -11,7 +11,7 @@
 **Group files (25 December 2026):** Members share files on the **Files** tab of the group page (Decisions 34 and 35, Step 32). All open tabs now follow one logged in account (Decision 36). No package was added.
 **Profile pages (25 December 2026):** A student can view and edit the own profile at `/profile`, with photos and subjects, and see another student at `/users/[id]` (Decisions 37 to 40, Step 33). No package was added.
 **Sessions and posts (26 December 2026):** The group page has a **Sessions** tab, with PDF and Excel attendance reports, and a **Posts** tab (Decisions 41 to 43, Steps 34 and 35). No package was added.
-**Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `nestjs_setup_v11.md` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
+**Related files:** `studycircle_design_system_v1.md` (colors, fonts, buttons, cards, motion, form fields), `backend_setups/nestjs/` (backend setup, CORS, cookies, the register password rule), `studycircle_api_shape_v6.md` (reply shapes), `studycircle_mvp_3_month_plan.md` (roadmap), `studycircle_fixed_values.md` (fixed words).
 
 > **What this file is:** the record of every command, choice, and check for the frontend, so any teammate can repeat the setup or find out why something is the way it is.
 > **Golden rule:** keep frontend and backend fully separate. The frontend talks to the API only over HTTP, through one Axios file.
@@ -157,7 +157,7 @@ Every frame has its own `<main id="main-content">`, so the skip link works on ev
 
 ### Decision 16 — the password rules and the strength meter (19 December 2026)
 
-`src/lib/auth-rules.ts` holds exact copies of the backend limits and the two password patterns (`PASSWORD_STRENGTH_REGEX` and `PASSWORD_ALLOWED_CHARACTERS_REGEX`, see `nestjs_setup_v11.md`, Part 20). The sign up form blocks the send until `isPasswordAccepted()` is true, and the server checks the same rules again.
+`src/lib/auth-rules.ts` holds exact copies of the backend limits and the two password patterns (`PASSWORD_STRENGTH_REGEX` and `PASSWORD_ALLOWED_CHARACTERS_REGEX`, see `nestjs_setup_4_chat_files.md`, Part 20). The sign up form blocks the send until `isPasswordAccepted()` is true, and the server checks the same rules again.
 
 | Part | Rule |
 |---|---|
@@ -935,7 +935,7 @@ Expected: one added line, `"socket.io-client": "4.8.4"`.
 | `types/group.ts` | The card, page, and reply shapes |
 | `components/groups/group-view.tsx` | The "does not exist" button now opens `/groups` |
 
-The backend group search now sends `description` in each card (`nestjs_setup_v11.md`, Part 13).
+The backend group search now sends `description` in each card (`nestjs_setup_3_groups.md`, Part 13).
 
 Checks that passed: `npm run lint`, `npm run build`, `npm run test` in `backend/` (620 tests), and the browser tests (each filter, both sorts, the pages, no result, a bad date range, a full group, a narrow phone width, and the API stopped).
 
