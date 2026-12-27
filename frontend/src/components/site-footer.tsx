@@ -2,6 +2,8 @@
 import Link from "next/link";
 // borrows the Image component from next.js, for the logo.
 import Image from "next/image";
+// borrows the "Account" links, which change with the login state.
+import { FooterAccountLinks } from "@/components/footer-account-links";
 
 // the footer link columns. each link points somewhere real:
 // a landing page section (it works now, from every page), or a page that comes in chat 2.
@@ -15,13 +17,6 @@ const FOOTER_COLUMNS = [
       { href: "/#leaders", label: "For group leaders" },
       { href: "/#faq", label: "FAQ" },
       { href: "/#about", label: "About" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { href: "/login", label: "Log in" },
-      { href: "/register", label: "Sign up" },
     ],
   },
 ];
@@ -83,6 +78,9 @@ export function SiteFooter() {
               </ul>
             </nav>
           ))}
+
+          {/* the "Account" column. it is a small browser part, because it must know who is logged in. */}
+          <FooterAccountLinks />
         </div>
 
         {/* the bottom line: a thin divider, then the copyright on the left and the tagline on the right.
