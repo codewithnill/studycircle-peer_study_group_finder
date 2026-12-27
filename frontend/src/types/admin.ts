@@ -51,7 +51,8 @@ export type AdminGroup = {
   member_count: number;
   created_at: string;
   subject: NamedItem;
-  level: NamedItem;
+  // null means the leader did not pick a level, because it is optional.
+  level: NamedItem | null;
   leader: NamedItem;
 };
 
