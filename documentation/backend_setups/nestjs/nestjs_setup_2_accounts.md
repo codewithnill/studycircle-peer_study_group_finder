@@ -2,7 +2,7 @@
 
 **What this file is for:** login and security, shared app setup, auth tests, profiles, and the subject and level lists.
 
-**Last change (26 December 2026):** the note about the academic year now matches the current schema file. Before that, the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (27 December 2026):** the notes that said the admin routes for subjects and levels were still to come now point to `nestjs_setup_5_admin.md`. Before that (26 December 2026), the note about the academic year now matches the current schema file. Before that, the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -14,6 +14,7 @@
 | `nestjs_setup_2_accounts.md` (this file) | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
+| `nestjs_setup_5_admin.md` | 102 to 106 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -871,7 +872,7 @@ The unit tests use small hand-written fakes instead of `jest.fn()`. Each fake sa
 | Limit | Plain-English explanation |
 |---|---|
 | The lists have no paging | Every active row is sent at once. That is fine for a few dozen subjects. If the admin ever adds hundreds, add paging or a search box later. |
-| No admin routes yet | Adding, editing, and hiding subjects and levels is built with the admin panel in week 9. Until then, the seed fills the lists. |
+| Admin changes live in another file | Adding, editing, and hiding subjects and levels is done through the admin routes (Part 24, in `nestjs_setup_5_admin.md`). |
 
 ---
 
@@ -1053,7 +1054,7 @@ backend/
 | A public profile gives `404` for a student who exists | The account is suspended or deleted. This is on purpose, and the reply is the same as for an unknown id. | Check `status` and `deleted_at` in DBeaver. Restore the account if it was suspended for a test. |
 | An e2e test that expects `404` passes, but the route is broken | An error test can pass for the wrong reason when everything gives the same error. | Pair every error test with a success test on the same route. |
 | `GET /subjects` or `GET /levels` gives `{ "data": [] }` | No active rows exist. The development database may be empty, or every row is hidden (`is_active = false`). | Run `npm run seed` from `backend/`, or check `is_active` in DBeaver. An empty list is the correct reply, not a bug. |
-| A subject is in the database but not in `GET /subjects` | The subject is hidden (`is_active = false`). Hidden rows are left out on purpose. | Show it again in DBeaver (`UPDATE subjects SET is_active = true WHERE id = ...;`). The admin routes for this come in week 9. |
+| A subject is in the database but not in `GET /subjects` | The subject is hidden (`is_active = false`). Hidden rows are left out on purpose. | Show it again in DBeaver (`UPDATE subjects SET is_active = true WHERE id = ...;`). The admin can also do this with `PATCH /admin/subjects/:id` (Part 24, Step 105). |
 
 ## Quick Cheat Sheet
 
