@@ -4,6 +4,8 @@ import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 // import: the service that reads the admin data.
 import { AdminService } from './admin.service';
+// import: the service that reads the graph numbers.
+import { AdminTrendsService } from './admin-trends.service';
 // import: the controller and service for subjects and levels.
 import { AdminLookupsController } from './admin-lookups.controller';
 import { AdminLookupsService } from './admin-lookups.service';
@@ -17,6 +19,6 @@ import { AdminLookupsService } from './admin-lookups.service';
   // controllers hold routes.
   controllers: [AdminController, AdminLookupsController],
   // providers are the classes that nestjs creates inside this module.
-  providers: [AdminService, AdminLookupsService],
+  providers: [AdminService, AdminTrendsService, AdminLookupsService],
 })
 export class AdminModule {}

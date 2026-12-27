@@ -1,7 +1,8 @@
 // imports the controller under test.
 import { AdminController } from './admin.controller';
-// imports the service type, so a fake can stand in for it.
+// imports the service types, so fakes can stand in for them.
 import type { AdminService } from './admin.service';
+import type { AdminTrendsService } from './admin-trends.service';
 // imports the name of the roles mark, the same one the roles guard reads.
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 // imports the fixed role words.
@@ -18,14 +19,17 @@ describe('AdminController', () => {
   it('passes each call to the service', () => {
     // a fake service that remembers its calls.
     const service = { getDashboard: jest.fn(), listUsers: jest.fn(), listGroups: jest.fn() };
-    const controller = new AdminController(service as unknown as AdminService);
+    const trends = { getTrends: jest.fn() };
+    const controller = new AdminController(service as unknown as AdminService, trends as unknown as AdminTrendsService);
 
     // "void" says that the result is ignored on purpose.
     void controller.getDashboard();
     void controller.listUsers({ q: 'a' });
     void controller.listGroups({ subjectId: 1 });
+    void controller.getTrends({ range: '3m' });
 
     expect(service.getDashboard).toHaveBeenCalled();
+    expect(trends.getTrends).toHaveBeenCalledWith('3m');
     expect(service.listUsers).toHaveBeenCalledWith({ q: 'a' });
     expect(service.listGroups).toHaveBeenCalledWith({ subjectId: 1 });
   });

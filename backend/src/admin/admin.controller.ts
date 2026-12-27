@@ -8,9 +8,12 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../generated/prisma/client';
 // imports the service that reads the data.
 import { AdminService } from './admin.service';
+// imports the service that reads the graph numbers.
+import { AdminTrendsService } from './admin-trends.service';
 // imports the rate limit for admin reads.
 import { ADMIN_READ_THROTTLE } from './admin.constants';
-// imports the two input shapes, so the validation pipe can check the query.
+// imports the input shapes, so the validation pipe can check the query.
+import { DashboardTrendsDto } from './dto/dashboard-trends.dto';
 import { ListGroupsDto } from './dto/list-groups.dto';
 import { ListUsersDto } from './dto/list-users.dto';
 
@@ -23,14 +26,24 @@ import { ListUsersDto } from './dto/list-users.dto';
 @Throttle(ADMIN_READ_THROTTLE)
 // the admin routes. the controller stays thin: it only calls the service.
 export class AdminController {
-  // the constructor receives the admin service from nestjs.
-  constructor(private readonly admin: AdminService) {}
+  // the constructor receives the two services from nestjs.
+  constructor(
+    private readonly admin: AdminService,
+    private readonly trends: AdminTrendsService,
+  ) {}
 
   // GET /api/v1/admin/dashboard gives the four dashboard numbers.
   // @Get('dashboard') connects this method to that address.
   @Get('dashboard')
   getDashboard() {
     return this.admin.getDashboard();
+  }
+
+  // GET /api/v1/admin/dashboard/trends?range=12m gives the numbers of the graphs.
+  // @Get('dashboard/trends') connects this method to that address.
+  @Get('dashboard/trends')
+  getTrends(@Query() query: DashboardTrendsDto) {
+    return this.trends.getTrends(query.range);
   }
 
   // GET /api/v1/admin/users gives one page of the users table.
