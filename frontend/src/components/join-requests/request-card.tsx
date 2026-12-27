@@ -10,8 +10,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
 import { getErrorMessage, getErrorStatus, getFieldErrors } from "@/lib/api-error";
-// borrows the letters for the name circle.
-import { getInitials } from "@/lib/initials";
+// borrows the circle of a person: the photo, or colored letters.
+import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the two answer calls and the limits of the reason.
 import {
   approveJoinRequest,
@@ -138,12 +138,7 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
       {/* who is asking, and when. */}
       <div className="flex items-start gap-3">
         {/* only decoration, because the full name is written next to it. */}
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display font-bold text-white"
-        >
-          {getInitials(student.name)}
-        </span>
+        <PersonAvatar userId={student.id} name={student.name} className="h-10 w-10" />
         <div className="min-w-0 flex-1">
           {/* the name opens the public profile, so the leader can read it before answering. */}
           <h3 className="font-display text-base font-semibold wrap-break-word">

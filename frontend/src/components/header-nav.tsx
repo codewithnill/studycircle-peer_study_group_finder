@@ -151,7 +151,7 @@ export function HeaderNav() {
             isCurrent("/profile") ? "border-primary" : "border-line"
           }`}
         >
-          <UserAvatar name={user.name} src={photo} className="h-7 w-7 text-xs" />
+          <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
           <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
           <span className="sr-only">, my profile</span>
         </Link>
@@ -190,7 +190,7 @@ export function HeaderNav() {
                 onClick={() => setIsMenuOpen(false)}
                 className="mb-2 flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-surface-raised"
               >
-                <UserAvatar name={user.name} src={photo} className="h-8 w-8 text-sm" />
+                <UserAvatar userId={user.id} name={user.name} src={photo} className="h-8 w-8 text-sm" />
                 <span className="min-w-0 truncate text-sm font-medium text-foreground">{user.name}</span>
                 <span className="ml-auto shrink-0 text-xs text-muted">My profile</span>
               </Link>

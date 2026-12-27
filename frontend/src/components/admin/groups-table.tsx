@@ -14,6 +14,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 // borrows the shared page buttons and dropdown.
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
+// borrows the circle of a person. the tables show letters only, with no photo.
+import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the shared table look.
 import { CARD, CARD_EDGE, CELL, HEAD, Meter, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel, Tile, type Tone } from "@/components/admin/table-parts";
 // borrows the shared admin helpers and label colors.
@@ -101,7 +103,7 @@ function GroupName({ group }: { group: AdminGroup }) {
 function Leader({ group }: { group: AdminGroup }) {
   return (
     <div className="flex items-center gap-2">
-      <Tile name={group.leader.name} seed={group.leader.id} round small />
+      <UserAvatar userId={group.leader.id} name={group.leader.name} src={null} className="h-8 w-8 text-xs" />
       <span className="wrap-break-word">{group.leader.name}</span>
     </div>
   );

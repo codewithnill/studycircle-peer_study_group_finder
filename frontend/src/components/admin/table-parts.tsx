@@ -2,6 +2,8 @@
 
 // borrows the ReactNode type ("anything react can draw").
 import type { ReactNode } from "react";
+// borrows the shared color list of the avatars.
+import { AVATAR_GRADIENTS } from "@/lib/avatar";
 
 // the colors a pill can have. "as const" is not needed, because the type lists every name.
 export type Tone = "green" | "red" | "amber" | "gray" | "blue" | "violet" | "cyan";
@@ -48,15 +50,6 @@ export const HEAD = "px-3 pt-2 text-xs font-semibold uppercase tracking-wider te
 // a card, for phones and for the lists.
 export const CARD = "rounded-xl border border-l-4 border-line bg-surface-raised/60 p-3 transition hover:bg-primary/15";
 
-// the gradients of the letter tiles.
-const GRADIENTS = [
-  "from-violet-600 to-purple-500",
-  "from-cyan-600 to-blue-600",
-  "from-emerald-600 to-cyan-600",
-  "from-amber-600 to-red-600",
-  "from-pink-600 to-violet-600",
-];
-
 // the pill colors that a category can get.
 const CATEGORY_TONES: Tone[] = ["violet", "cyan", "amber", "blue"];
 
@@ -70,27 +63,27 @@ export function toneFor(word: string): Tone {
 }
 
 /**
- * makes one or two letters: the first letters of the first and last word,
- * or the first two letters of a single word when "twoFromOne" is on.
+ * makes two letters for a subject or a level: the first letters of the first and last word,
+ * or the first two letters of a single word.
  */
-function lettersOf(name: string, twoFromOne: boolean): string {
+function lettersOf(name: string): string {
   const words = name.trim().split(/\s+/);
   if (words.length > 1) return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-  return words[0].slice(0, twoFromOne ? 2 : 1).toUpperCase();
+  return words[0].slice(0, 2).toUpperCase();
 }
 
 /**
- * a small colored square (or circle) with letters. it is decoration, so screen readers skip it.
- * "seed" is the row's id, so one row keeps one color.
+ * a small colored square with letters, for a subject or a level. people use "UserAvatar" instead.
+ * it is decoration, so screen readers skip it. "seed" is the row's id, so one row keeps one color.
  */
-export function Tile({ name, seed, round = false, small = false, faded = false }: { name: string; seed: number; round?: boolean; small?: boolean; faded?: boolean }) {
-  const color = faded ? "from-slate-600 to-slate-700" : GRADIENTS[seed % GRADIENTS.length];
+export function Tile({ name, seed, faded = false }: { name: string; seed: number; faded?: boolean }) {
+  const color = faded ? "from-slate-600 to-slate-700" : AVATAR_GRADIENTS[seed % AVATAR_GRADIENTS.length];
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center bg-linear-to-br font-display font-bold text-white ${color} ${round ? "rounded-full" : "rounded-xl"} ${small ? "h-8 w-8 text-xs" : "h-11 w-11 text-sm"}`}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br font-display text-sm font-bold text-white ${color}`}
     >
-      {lettersOf(name, !round)}
+      {lettersOf(name)}
     </span>
   );
 }

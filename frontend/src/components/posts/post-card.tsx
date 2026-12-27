@@ -10,8 +10,8 @@ import Link from "next/link";
 import { PostMenu } from "@/components/posts/post-menu";
 // borrows the shared "are you sure?" box.
 import { ConfirmBox } from "@/components/ui/confirm-box";
-// borrows the two letters shown in the round picture.
-import { getInitials } from "@/lib/initials";
+// borrows the circle of a person: the photo, or colored letters.
+import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the date writer, which always shows bangladesh time.
 import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
 // borrows the shape of a post.
@@ -82,10 +82,7 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border bg-surface/70 p-5 ${post.is_pinned ? "border-accent/40" : "border-line"}`}>
       <div className="flex items-start gap-3">
-        <span aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-sm font-bold text-white">
-          {getInitials(post.author.name)}
-        </span>
+        <PersonAvatar userId={post.author.id} name={post.author.name} className="h-10 w-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             <Link href={`/users/${post.author.id}`} className="min-w-0 wrap-anywhere transition hover:text-accent">

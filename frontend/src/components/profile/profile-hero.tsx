@@ -70,7 +70,7 @@ export function ProfileHero({ profile, action, onPhotoChange }: ProfileHeroProps
           {/* the negative margin pulls the circle up over the cover. while a new cover is being placed,
               the circle stays below, so it does not hide the zoom controls. */}
           <div className={`relative ${coverEditor.chosen ? "mt-4" : "-mt-8 sm:-mt-16"}`}>
-            <UserAvatar name={profile.name} src={avatarShown} className="h-28 w-28 text-3xl ring-4 ring-surface sm:h-32 sm:w-32" />
+            <UserAvatar userId={profile.id} name={profile.name} src={avatarShown} className="h-28 w-28 text-3xl ring-4 ring-surface sm:h-32 sm:w-32" />
             {onPhotoChange && !avatarEditor.chosen && (
               <div className="absolute right-0 bottom-0">
                 <PhotoMenu kind="avatar" hasPhoto={profile.avatar_url !== null} editor={avatarEditor} />

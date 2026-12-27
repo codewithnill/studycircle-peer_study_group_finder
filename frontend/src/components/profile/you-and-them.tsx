@@ -109,9 +109,9 @@ export function YouAndThem({ me, them }: { me: OwnProfile; them: PublicProfile }
     <section aria-labelledby="match-title" className="overflow-hidden rounded-2xl border border-line bg-surface/70">
       <div className="flex items-center gap-4 bg-linear-to-r from-primary-strong/30 to-transparent px-6 py-5">
         <div className="flex shrink-0">
-          <UserAvatar name={me.name} src={myPhoto} className="h-14 w-14 text-base ring-4 ring-surface" />
+          <UserAvatar userId={me.id} name={me.name} src={myPhoto} className="h-14 w-14 text-base ring-4 ring-surface" />
           {/* the negative margin lets the second circle sit a little over the first. */}
-          <UserAvatar name={them.name} src={theirPhoto} className="-ml-3 h-14 w-14 text-base ring-4 ring-surface" />
+          <UserAvatar userId={them.id} name={them.name} src={theirPhoto} className="-ml-3 h-14 w-14 text-base ring-4 ring-surface" />
         </div>
         <div className="min-w-0">
           <h2 id="match-title" className="font-display text-lg font-semibold wrap-break-word">

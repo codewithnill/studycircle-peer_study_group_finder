@@ -13,8 +13,10 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { FormField } from "@/components/ui/form-field";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
+// borrows the circle of a person. the tables show letters only, with no photo.
+import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the shared table look.
-import { CARD, CARD_EDGE, CELL, HEAD, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel, Tile } from "@/components/admin/table-parts";
+import { CARD, CARD_EDGE, CELL, HEAD, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel } from "@/components/admin/table-parts";
 // borrows the shared admin helpers and label colors.
 import {
   ADMIN_PAGE_SIZE,
@@ -70,7 +72,7 @@ function toAddress({ q, role, status, page }: Filters): string {
 function Person({ user }: { user: AdminUser }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Tile name={user.name} seed={user.id} round />
+      <UserAvatar userId={user.id} name={user.name} src={null} className="h-11 w-11 text-sm" />
       <div className="min-w-0">
         <p className="font-semibold wrap-break-word">{user.name}</p>
         <p className="text-xs break-all text-muted">{user.email}</p>
