@@ -32,6 +32,15 @@ const NAV_LINKS = [
   { href: "/requests", label: "Join requests", Icon: RequestsIcon },
 ];
 
+// the only links an admin gets. the admin manages the platform and does not study in groups.
+// safety: hiding a link protects nothing by itself. the admin pages and the server check the role.
+const ADMIN_LINKS = [
+  { href: "/admin", label: "Dashboard", Icon: GroupsIcon },
+  { href: "/admin/users", label: "Users", Icon: SearchIcon },
+  { href: "/admin/groups", label: "Groups", Icon: RequestsIcon },
+  { href: "/admin/subjects", label: "Subjects and levels", Icon: PlusIcon },
+];
+
 // the main links for a logged-out visitor, shown in the header from 768px wide.
 // each one means "the home page, at the section with that id", so the links work from every page.
 const GUEST_LINKS = [
@@ -103,6 +112,8 @@ export function HeaderNav() {
 
   // a small helper: true when a link points to the current page.
   const isCurrent = (href: string) => pathname === href;
+  // picks the menu of this person's role.
+  const links = user.role === "admin" ? ADMIN_LINKS : NAV_LINKS;
 
   // state 3: logged in.
   // safety: the name is shown as plain text inside {}, so react escapes it.
@@ -112,7 +123,7 @@ export function HeaderNav() {
       {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because four links need the room. */}
       <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
         <ul className="flex items-center gap-1">
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               {/* aria-current="page" tells screen readers that this link is the page being shown. */}
               <Link
@@ -185,7 +196,7 @@ export function HeaderNav() {
               </Link>
 
               <ul className="flex flex-col gap-1 border-t border-line pt-2">
-                {NAV_LINKS.map((link) => (
+                {links.map((link) => (
                   <li key={link.href}>
                     {/* clicking a link also closes the menu. */}
                     <Link
