@@ -1,6 +1,8 @@
 // "use client" must be the very first line. the buttons and graphs run in the browser.
 "use client";
 
+// borrows the ComponentProps type: the props that a component takes.
+import type { ComponentProps } from "react";
 // borrows two next.js hooks: useRouter changes the address, and useSearchParams reads its "?a=1" part.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the shared page title.
@@ -9,6 +11,8 @@ import { AdminPageTitle } from "@/components/admin/admin-page-title";
 import { DashboardCharts } from "@/components/admin/dashboard-charts";
 // borrows the four "right now" cards.
 import { DashboardStats } from "@/components/admin/dashboard-stats";
+// borrows the colored number card.
+import { StatCard } from "@/components/admin/stat-card";
 // borrows the shared button look and the error and loading states.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ErrorState } from "@/components/ui/error-state";
@@ -16,7 +20,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 // borrows the hook that loads one address.
 import { useAdminData } from "@/lib/admin";
 // borrows the shapes of the reply.
-import type { DashboardRange, DashboardTrends } from "@/types/admin";
+import type { DashboardRange, DashboardTrends, TrendPoint } from "@/types/admin";
 
 // the filter buttons, in order.
 const RANGES: { value: DashboardRange; label: string }[] = [
@@ -25,12 +29,24 @@ const RANGES: { value: DashboardRange; label: string }[] = [
   { value: "12m", label: "Last 12 months" },
 ];
 
-// the cards of the chosen time. "key" picks the number out of the reply.
-const PERIOD_CARDS: { key: keyof DashboardTrends["totals"]; label: string; note: string }[] = [
-  { key: "new_users", label: "New users", note: "Student accounts created" },
-  { key: "new_groups", label: "New groups", note: "Groups started" },
-  { key: "join_requests", label: "Join requests", note: "Sent by students" },
-  { key: "completed_sessions", label: "Sessions completed", note: "Marked by leaders" },
+// the cards of the chosen time. "key" picks the number out of the reply,
+// and "pick" reads the same number from one point, for the small graph.
+const PERIOD_CARDS: (Pick<ComponentProps<typeof StatCard>, "color" | "icon" | "label" | "note"> & {
+  key: keyof DashboardTrends["totals"];
+  pick: (point: TrendPoint) => number;
+})[] = [
+  { key: "new_users", color: "violet", icon: "newUser", label: "New users", note: "Student accounts created", pick: (point) => point.new_users },
+  { key: "new_groups", color: "cyan", icon: "newGroup", label: "New groups", note: "Groups started", pick: (point) => point.new_groups },
+  {
+    key: "join_requests",
+    color: "pink",
+    icon: "send",
+    label: "Join requests",
+    note: "Sent by students",
+    // the four statuses of one point, added up.
+    pick: ({ join_requests: r }) => r.pending + r.approved + r.rejected + r.cancelled,
+  },
+  { key: "completed_sessions", color: "blue", icon: "check", label: "Sessions completed", note: "Marked by leaders", pick: (point) => point.sessions.completed },
 ];
 
 // the small title above a set of cards.
@@ -83,7 +99,8 @@ export function DashboardView() {
         <h2 id="now-title" className={SECTION_TITLE}>
           Right now
         </h2>
-        <DashboardStats />
+        {/* the group counts give the "active of all groups" bar. */}
+        <DashboardStats groupStatus={trends?.group_status} />
       </section>
 
       {error && <ErrorState title="Could not load the graphs" message={error} onRetry={reload} />}
@@ -98,11 +115,15 @@ export function DashboardView() {
             </h2>
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {PERIOD_CARDS.map((card) => (
-                <div key={card.key} className="flex flex-col gap-1 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-5 shadow-glow">
-                  <dt className="text-muted">{card.label}</dt>
-                  <dd className="font-display text-3xl font-bold">{trends.totals[card.key]}</dd>
-                  <dd className="text-xs text-muted">{card.note}</dd>
-                </div>
+                <StatCard
+                  key={card.key}
+                  color={card.color}
+                  icon={card.icon}
+                  label={card.label}
+                  note={card.note}
+                  value={trends.totals[card.key]}
+                  trend={trends.points.map(card.pick)}
+                />
               ))}
             </dl>
           </section>
