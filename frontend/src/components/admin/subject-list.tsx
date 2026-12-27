@@ -23,7 +23,7 @@ import { ADMIN_PAGE_SIZE, updateLookup, useAdminData } from "@/lib/admin";
 import type { AdminSubject, Paged } from "@/types/admin";
 
 // the columns from 1024px wide. below that, each row is a small card.
-const COLUMNS = "lg:grid lg:grid-cols-[2fr_11rem_7rem_8rem_15rem] lg:items-center lg:gap-4";
+const COLUMNS = "lg:grid lg:grid-cols-[2fr_11rem_7rem_8rem_17rem] lg:items-center lg:gap-4";
 
 /**
  * the list of all subjects, hidden ones included, with add, edit, hide, and show again.
@@ -163,15 +163,15 @@ export function SubjectList() {
                       </Pill>
                     </div>
                     <div className="flex flex-wrap gap-2 lg:justify-end">
-                      <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-28`}>
+                      <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
                         Edit
                       </button>
                       {item.is_active ? (
-                        <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={`${buttonStyles({ variant: "ghost", size: "sm" })} w-28`}>
+                        <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={`${buttonStyles({ variant: "ghost", size: "sm" })} w-32 whitespace-nowrap`}>
                           Hide
                         </button>
                       ) : (
-                        <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-28`}>
+                        <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
                           Show again
                         </button>
                       )}
