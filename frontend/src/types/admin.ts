@@ -82,3 +82,27 @@ export type Paged<T> = {
   data: T[];
   meta: { page: number; limit: number; total: number; total_pages: number };
 };
+
+// the three choices of the dashboard filter buttons.
+export type DashboardRange = "1m" | "3m" | "12m";
+
+// the numbers of one point of the graphs.
+export type TrendPoint = {
+  // the first day of the point, like "2026-12-01".
+  start: string;
+  new_users: number;
+  new_groups: number;
+  join_requests: { pending: number; approved: number; rejected: number; cancelled: number };
+  sessions: { completed: number; cancelled: number };
+};
+
+// everything the graphs need, from GET /admin/dashboard/trends.
+export type DashboardTrends = {
+  range: DashboardRange;
+  // how long one point is.
+  bucket: "day" | "week" | "month";
+  totals: { new_users: number; new_groups: number; join_requests: number; completed_sessions: number };
+  points: TrendPoint[];
+  group_status: Record<GroupStatus, number>;
+  top_subjects: { id: number; name: string; groups: number }[];
+};
