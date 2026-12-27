@@ -1,12 +1,22 @@
 // import: "Module" is the decorator that turns a class into a nestjs module.
 import { Module } from '@nestjs/common';
+// import: the controller that holds the admin routes.
+import { AdminController } from './admin.controller';
+// import: the service that reads the admin data.
+import { AdminService } from './admin.service';
+// import: the controller and service for subjects and levels.
+import { AdminLookupsController } from './admin-lookups.controller';
+import { AdminLookupsService } from './admin-lookups.service';
 
 // the admin module.
-// later it will hold the admin dashboard, the users and groups tables, suspensions,
-// subjects and levels, and the activity log (weeks 9 and 10 of the plan).
+// it holds the dashboard, the users and groups tables, and the subjects and levels.
+// suspensions and the activity log page come later.
 // safety: every route here needs a valid login and the admin role, checked on the server.
-// it is empty for now. we create the folder and the boundary first.
-// "@Module({})" tells nestjs that this class is a module.
-// the empty braces mean it has no controllers or services yet.
-@Module({})
+// "@Module()" tells nestjs that this class is a module.
+@Module({
+  // controllers hold routes.
+  controllers: [AdminController, AdminLookupsController],
+  // providers are the classes that nestjs creates inside this module.
+  providers: [AdminService, AdminLookupsService],
+})
 export class AdminModule {}

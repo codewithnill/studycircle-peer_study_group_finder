@@ -9,7 +9,7 @@ import { AuthUser } from '../decorators/current-user.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
 // the message when a logged-in person has the wrong role.
-export const FORBIDDEN_MESSAGE = 'you do not have permission to do this';
+export const FORBIDDEN_MESSAGE = 'You do not have permission to do this';
 
 // @Injectable() tells nestjs that this class can be created by nestjs and given to other classes (dependency injection).
 @Injectable()
