@@ -52,6 +52,8 @@ export function PublicProfileView({ userId }: { userId: string }) {
   const isOwn = user !== null && user !== undefined && String(user.id) === userId;
   // an admin has no public page of their own to look at.
   const isOwnAdmin = isOwn && user?.role === "admin";
+  // an admin only looks at a profile. the two parts that compare students are left out.
+  const isAdmin = user?.role === "admin";
   const router = useRouter();
 
   // sends an admin from their own public address to "my profile".
@@ -61,7 +63,7 @@ export function PublicProfileView({ userId }: { userId: string }) {
 
   // loads the own profile. not needed on the own public view.
   useEffect(() => {
-    if (!isValidId || isOwn) return;
+    if (!isValidId || isOwn || isAdmin) return;
     let ignore = false;
     getOwnProfile()
       .then((profile) => {
@@ -73,7 +75,7 @@ export function PublicProfileView({ userId }: { userId: string }) {
     return () => {
       ignore = true;
     };
-  }, [isValidId, isOwn, ownAttempt]);
+  }, [isValidId, isOwn, isAdmin, ownAttempt]);
 
   // loads the profile of the other person.
   useEffect(() => {
@@ -109,7 +111,7 @@ export function PublicProfileView({ userId }: { userId: string }) {
         <EmptyState
           title="This profile does not exist"
           message="The address may be wrong, or the account is not available."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={isAdmin ? { label: "Back to users", href: "/admin/users" } : { label: "Find groups", href: "/groups" }}
         />
       </div>
     );
@@ -136,6 +138,11 @@ export function PublicProfileView({ userId }: { userId: string }) {
 
   return (
     <div className={COLUMN}>
+      {isAdmin && (
+        <Link href="/admin/users" className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}>
+          ← Back to users
+        </Link>
+      )}
       <ProfileHero
         profile={profile}
         // only the owner sees the edit button. the server protects the data itself.
@@ -149,6 +156,7 @@ export function PublicProfileView({ userId }: { userId: string }) {
       />
       {/* nothing to compare on the own public view. */}
       {!isOwn &&
+        !isAdmin &&
         (own ? (
           <YouAndThem me={own} them={profile} />
         ) : ownError ? (
@@ -198,7 +206,7 @@ export function PublicProfileView({ userId }: { userId: string }) {
         )}
       </section>
       {/* the "key" starts the list fresh when another profile is opened. */}
-      {!isOwn && <SharedGroups key={profile.id} userId={profile.id} />}
+      {!isOwn && !isAdmin && <SharedGroups key={profile.id} userId={profile.id} />}
     </div>
   );
 }

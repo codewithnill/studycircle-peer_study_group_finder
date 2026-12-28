@@ -13,8 +13,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { FormField } from "@/components/ui/form-field";
 import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
-// borrows the circle of a person. the tables show letters only, with no photo.
-import { UserAvatar } from "@/components/profile/user-avatar";
+// borrows the name cell with its hover card, and the "view profile" button.
+import { PersonWithCard, ViewProfileButton } from "@/components/admin/user-hover-card";
 // borrows the shared table look.
 import { CARD, CARD_EDGE, CELL, HEAD, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel } from "@/components/admin/table-parts";
 // borrows the shared admin helpers and label colors.
@@ -63,22 +63,6 @@ function toAddress({ q, role, status, page }: Filters): string {
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/admin/users?${query}` : "/admin/users";
-}
-
-/**
- * the name circle, the name, and the email of one person.
- * safety: react shows text inside {} as plain text, so a name can never run as code.
- */
-function Person({ user }: { user: AdminUser }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <UserAvatar userId={user.id} name={user.name} src={null} className="h-11 w-11 text-sm" />
-      <div className="min-w-0">
-        <p className="font-semibold wrap-break-word">{user.name}</p>
-        <p className="text-xs break-all text-muted">{user.email}</p>
-      </div>
-    </div>
-  );
 }
 
 // the role label of one person.
@@ -241,7 +225,7 @@ export function UsersTable() {
                 <ul className="flex flex-col gap-3 p-3 lg:hidden">
                   {data.data.map((user) => (
                     <li key={user.id} className={`${CARD} ${CARD_EDGE[edgeOf(user)]} flex flex-col gap-3`}>
-                      <Person user={user} />
+                      <PersonWithCard user={user} />
                       <div className="flex flex-wrap gap-2">
                         <RoleChip role={user.role} />
                         <StatusChip status={user.status} />
@@ -260,6 +244,7 @@ export function UsersTable() {
                       <p className="text-xs text-muted">
                         Joined <Joined day={user.created_at} />
                       </p>
+                      <ViewProfileButton user={user} />
                     </li>
                   ))}
                 </ul>
@@ -276,13 +261,16 @@ export function UsersTable() {
                         <th scope="col" className={HEAD}>Department</th>
                         <th scope="col" className={HEAD}>Year</th>
                         <th scope="col" className={HEAD}>Joined</th>
+                        <th scope="col" className={HEAD}>
+                          <span className="sr-only">Profile</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.data.map((user) => (
                         <tr key={user.id} className={`${ROW} ${ROW_EDGE[edgeOf(user)]}`}>
                           <td className={CELL}>
-                            <Person user={user} />
+                            <PersonWithCard user={user} />
                           </td>
                           <td className={`${CELL} text-center`}>
                             <RoleChip role={user.role} />
@@ -298,6 +286,9 @@ export function UsersTable() {
                           </td>
                           <td className={CELL}>
                             <Joined day={user.created_at} />
+                          </td>
+                          <td className={`${CELL} text-right`}>
+                            <ViewProfileButton user={user} />
                           </td>
                         </tr>
                       ))}
