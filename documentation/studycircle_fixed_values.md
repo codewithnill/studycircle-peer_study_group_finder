@@ -2,7 +2,7 @@
 
 **What this file is:** One place that lists every fixed value in the project. A fixed value is a word from a short list that a column is allowed to hold, like a status or a type.
 
-**Last change (28 December 2026):** added the dashboard time range words (B7). Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
+**Last change (29 December 2026):** added the reports queue word `all` (B8). Before that (28 December 2026), added the admin action `restored_group` (B4, now 18 values), and marked the admin group removal as built (A4, B1). The dashboard time range words (B7) were added the same day. Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
 
 **Why it exists:** Four people write code for this project. If one person writes `join_request_approved` and another writes `joinRequestApproved`, the app breaks in silent ways. This file stops that. Everyone uses the exact words below.
 
@@ -64,7 +64,7 @@ Change rules:
 1. A leader can move `active` to `closed` or `archived`, and `closed` to `archived` or `active` (reopen).
 2. A leader cannot move a group out of `archived`.
 3. The system moves a group to `archived` when no active member is left.
-4. An admin can move a group to `removed` (planned with the admin panel). Only an admin can move it out again.
+4. An admin can move a group to `removed`. Only an admin can move it out again, and the group gets its old status back. Removing rejects pending join requests and cancels upcoming sessions. Restoring does not bring them back.
 5. A deleted group is a row with `deleted_at` filled in. There is no `deleted` status.
 
 What closing and archiving also do: pending join requests are rejected, and scheduled sessions that have not started are cancelled. Reopening does not bring them back. A closed group takes no new join request, no new session, and no new session time.
@@ -158,7 +158,7 @@ These columns hold free text in the database, but the code only allows the words
 | `session_cancelled` | Group members | The leader cancels a session |
 | `leader_post_created` | Group members | The leader posts. Posts by other members send nothing, to avoid noise. |
 | `became_leader` | The new leader | Leadership is handed over to them, or they are promoted when the leader leaves |
-| `group_status_changed` | Group members, except the leader who acted | The leader closes, archives, or reopens the group |
+| `group_status_changed` | Group members, except the leader who acted | The leader closes, archives, or reopens the group, or an admin removes or restores it (then every active member is told) |
 
 Reports go to the admin queue. They do **not** send a bell notification in the MVP.
 
@@ -181,7 +181,7 @@ Reports go to the admin queue. They do **not** send a bell notification in the M
 | `impersonation` | Pretending to be someone else |
 | `other` | Anything else. The reporter explains in `details`. |
 
-### B4. `admin_actions.action` (17 values)
+### B4. `admin_actions.action` (18 values)
 
 The pattern is "past tense verb + thing". Every admin change writes one row.
 
@@ -191,6 +191,7 @@ The pattern is "past tense verb + thing". Every admin change writes one row.
 | Users | `unsuspended_user` | `user` |
 | Users | `deleted_user` | `user` |
 | Groups | `removed_group` | `group` |
+| Groups | `restored_group` | `group` |
 | Groups | `flagged_group` | `group` |
 | Groups | `unflagged_group` | `group` |
 | Reports | `resolved_report` | `report` |
@@ -232,6 +233,16 @@ These words are not saved in the database. The admin dashboard sends one in the 
 | `1m` | Last month | 30 days |
 | `3m` | Last 3 months | 13 weeks |
 | `12m` | Last 12 months (the default) | 12 calendar months |
+
+### B8. The reports queue filter (1 extra word)
+
+This word is not saved in the database. The admin reports page sends it in the address (`?status=all`).
+
+| Value | Meaning |
+|---|---|
+| `all` | Show reports of every status |
+
+The other allowed words are the three in A10. Without `status`, only `open` reports are shown.
 
 ---
 

@@ -2,15 +2,16 @@
 
 **What this file is for:** the study tools: the study hub, group files, the profile pages, sessions, attendance, and posts.
 
-**Last change (26 December 2026):** Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (29 December 2026):** added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
 | `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31 | 23 to 30 |
-| `nextjs_setup_3_study_tools.md` (this file) | 32 to 43 | 31 to 35 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56 | 23 to 30, 43 to 44 |
+| `nextjs_setup_3_study_tools.md` (this file) | 32 to 43, 57 | 31 to 35, 45 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61 | 36 to 42, 46 to 49 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`. The rules in Part 10 apply to this file too.
 
@@ -29,12 +30,14 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 - Decision 41 — the Sessions tab (26 December 2026)
 - Decision 42 — attendance and the report (26 December 2026)
 - Decision 43 — the Posts tab (26 December 2026)
+- Decision 57 — session reviews (29 December 2026)
 - Part 3. Setup Steps
 - Step 31 — The study hub and the shared pagination (25 December 2026)
 - Step 32 — The group files tab (25 December 2026)
 - Step 33 — The profile pages (25 December 2026)
 - Step 34 — The Sessions tab (26 December 2026)
 - Step 35 — The Posts tab (26 December 2026)
+- Step 45 — Session reviews (29 December 2026)
 
 ---
 
@@ -202,6 +205,20 @@ Plans and notices stay easy to find, instead of getting buried in the chat.
 | Lost access | A `404` on the list closes the tab and loads the group again | A removed member loses the posts at once |
 | Comments and reactions | Not built. Talk happens in the chat. | Replies are planned for later |
 
+### Decision 57 — session reviews (29 December 2026)
+
+A leader learns which sessions helped, and a member can say so without their name showing.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Where | On the card of a completed session | The review belongs to that session |
+| Form | Opens inside the card: 1 to 5 stars with a word, and an optional comment (500) | The same pattern as attendance |
+| After sending | "Your review" stays on the card, with "Edit" | The member sees what was saved |
+| Leader | A button with the average and the count. It opens the average, a bar for each star count, and every review without a name | The spread is seen at a glance |
+| Not allowed | A member who joined late or was marked absent sees the server's message after sending | The rules stay in one place |
+| Archived group | Reading only | The server refuses changes |
+| Colour | Pink stars and bars | Chosen over gold, cyan, and violet |
+
 ---
 
 ## Part 3. Setup Steps
@@ -298,3 +315,13 @@ No package was added. **Checks that passed:** `npm run lint`, `npm run build`, a
 | `components/groups/group-view.tsx` | The "Posts" tab and the new switch value |
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and 8 browser tests (the list and pages, pinning and the limit, writing, editing, deleting, a member with posting on and off, the API stopped, and a narrow phone width).
+
+### Step 45 — Session reviews (29 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/sessions/session-reviews.tsx` | The loader, the form, the member's review, and the leader's summary |
+| `components/sessions/session-card.tsx` | The two new buttons |
+| `lib/reviews.ts`, `types/session.ts` | The calls and reply shapes |
+
+No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and a browser test.

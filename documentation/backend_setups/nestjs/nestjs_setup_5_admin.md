@@ -2,7 +2,7 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, subjects and levels, reports, moderation, the activity log, and impact numbers. The report route for students is here too, because the admin handles what it saves.
 
-**Last change (28 December 2026):** added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
+**Last change (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
@@ -14,7 +14,7 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
-| `nestjs_setup_5_admin.md` (this file) | 102 to 122 |
+| `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 
 A Step or Part named in the text may be in another file. Use the table above.
@@ -46,6 +46,7 @@ A Step or Part named in the text may be in another file. Use the table above.
 - Step 120 — Review Averages for One Group
 - Step 121 — Retry a Collision From a Raw Query
 - Step 122 — Tests and Verify Part 27
+- Step 126 — Changes for the Admin Pages
 - Known Limits
 - Folder Structure (After the Admin Routes)
 - Troubleshooting
@@ -435,12 +436,31 @@ Results on 28 December 2026, with Parts 26 to 28:
 | `npm run test` | 719 tests in 78 suites, all passed |
 | `npm run test:e2e` | 270 tests in 21 suites, all passed |
 
+## Step 126 — Changes for the Admin Pages
+
+Added while the pages were built (29 December 2026). No migration.
+
+| Route | Change | Why |
+|---|---|---|
+| `GET /admin/reports` | `status=all` shows every status. Without `status`, only open reports | The page needs "All statuses" |
+| `GET /admin/groups` | New `flagged` filter, `true` or `false` | To find flagged groups among many |
+| `GET /admin/actions` | Each row has `target_name`, or `null` when nothing is found | The log is readable without ids |
+
+`target_name` is a user name, a group, post, or file title, "Message by" and the writer, or a subject or level name. A report has none. The names are read with one query for each kind, and no message text or email is read.
+
+| File | Change |
+|---|---|
+| `src/admin/dto/moderation.dto.ts`, `admin-reports.service.ts` (+ spec) | `status=all` |
+| `src/admin/dto/list-groups.dto.ts`, `admin.service.ts` (+ spec) | The `flagged` filter |
+| `src/admin/admin-activity.service.ts` (+ spec) | `target_name` |
+
+**Checks that passed:** `npm run lint` and `npm run test` (722 tests in 78 suites). The e2e tests were not run again.
+
 ## Known Limits
 
 | Limit | Plain-English explanation |
 |---|---|
 | No e2e tests for Part 25 | The new routes have unit tests only |
-| No pages yet | The reports queue, the report form, and the log have no frontend pages |
 | A deleted account cannot come back | There is no restore route, and the email stays taken |
 | No warning to a user | The admin can only suspend, delete, or remove content |
 | The week is fixed to Bangladesh time | Another country would need a setting |

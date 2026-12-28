@@ -2,7 +2,7 @@
 
 **What this file is for:** the look of the frontend (colors, fonts, parts, and page rules). Read it before building or styling any page.
 
-**Last change (26 December 2026):** this file was renamed from `studycircle_design_system_v1.md`. No design rule changed. It no longer has version numbers. The text below that names v1 is history.
+**Last change (29 December 2026):** added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
 
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
@@ -115,6 +115,7 @@ It returns class names, so it works on both `<Link>` and `<button>`.
 | `primary` (the default) | Violet-to-blue gradient, white text, soft violet glow | The main action of a section: Sign up, Create, Save |
 | `outline` | Thin border, dark card color | A second action next to a primary one: Log in, Cancel, Try again |
 | `ghost` | No border, muted text | Small, quiet actions |
+| `danger` | Solid red, dark text | Only the final "yes" of a delete or another harmful action |
 
 **One primary button per area.** Two gradient buttons side by side fight for attention.
 
@@ -459,14 +460,16 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Frame | `bg-surface`, and from 640px `rounded-2xl border border-primary/70 shadow-glow`, so it stands apart from the page |
 | Top bar | `bg-surface-raised` with a bottom line: the group name (cut with "..."), "Group chat", and a ✕ button labelled "Close chat" |
 | Keyboard | The focus moves into the window when it opens. Escape closes it. |
-| Own messages | On the right, `border-primary/40 bg-primary/15`, named "You" |
-| Other messages | On the left, `border-line bg-surface-raised`, with the person's name |
-| Time | Bangladesh time, small and `text-muted`, beside the name |
+| Own messages | On the right, a violet to blue gradient with white text |
+| Other messages | On the left, `border-line bg-surface-raised` |
+| Writers | The name (opens the profile) above the first bubble of a run, and the photo or two letters (also opens the profile) beside the last one |
+| Days and time | A small day chip between days. Bangladesh time, small and `text-muted`, above each run |
 | Text | Plain text only, line breaks kept, long words cut |
-| Delete | A small text button under own messages (the leader has it under every message). It asks "Delete this message?" first. |
+| Actions | A small round arrow on the bubble, seen on hover, tap, or keyboard focus. It opens "Report" and "Delete" under the message |
+| Delete | A red card under the message: a bin circle, "Delete this message?", "This cannot be undone.", then "Keep it" and "Yes, delete" |
 | Older messages | They load on scroll to the top, and a "Load older messages" button does the same |
 | Connection line | Shown only while not connected: "Connecting..." or "Reconnecting...", `bg-accent/10 text-accent` |
-| Message box | The shared text box look as a growing box, with a primary "Send" button. On a computer Enter sends and Shift+Enter makes a new line. On a phone Enter makes a new line. |
+| Message box | A rounded growing box with a round primary send button. On a computer Enter sends and Shift+Enter makes a new line. On a phone Enter makes a new line. |
 | Archived group | The message box is replaced by a note, and the delete buttons are hidden |
 
 ---
@@ -563,7 +566,7 @@ An `h-11 w-11 rounded-xl border` square with a sheet of paper, a colored band, a
 | ZIP | ZIP | yellow |
 | Anything else | FILE | slate (gray) |
 
-These Tailwind colors are **only for file types**. Do not use them for buttons, text, or states.
+Outside this Part, extra Tailwind colors are used only where Parts 26 and 27 say so. Do not use them for buttons.
 
 ### The other parts
 
@@ -657,7 +660,42 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 
 ## Names and member lists
 
-A person's name that links to a profile has **no underline**, also on hover. It may change color on hover. A members list longer than 4 scrolls inside its card with a thin scrollbar.
+A person's name that links to a profile has **no underline**, also on hover (the chat writer name is the one exception). It may change color on hover. A members list longer than 4 scrolls inside its card with a thin scrollbar.
+
+On admin pages, a person shows with a circle and a name. Both open the profile, and a mouse resting on them shows the hover card (`components/admin/user-hover-card.tsx`).
+
+## Part 25. Message Cards and the Report Form
+
+| Part | Rule |
+|---|---|
+| Report form | A popup, `max-w-md`, violet border: the privacy line, five reason rows, "More details", "Cancel" and "Send report" |
+| Result card | In the same popup: a thin colored top line, a large round icon with a soft ring, a title, one line, and one full width button |
+| Result colors | Done: cyan. Already done or waiting: violet. Missing or refused: red |
+| Problem inside a form | A red box with an icon square, a short title, and one line. The typed words stay |
+| Long text | `components/ui/show-more.tsx`: 3 or 4 lines, then "Show more" |
+
+## Part 26. Admin Moderation, Impact, and Activity
+
+| Part | Rule |
+|---|---|
+| Status pills | `Pill` in `components/admin/table-parts.tsx`, all one width, with tones green, red, amber, gray, blue, violet, and cyan |
+| Row edge | The first cell of a table row has a left edge in the status color |
+| Reports table | Columns: Item (with "Report #"), Reason, Sent by, Reported on (day and time), Status |
+| Report popup | A fixed top and bottom with a scrolling middle, at most `min(80dvh,34rem)` tall |
+| Actions menu | "⋯" on the row. It closes with Escape, moves with the arrow keys, and shows harmful actions in red |
+| Question popup | `max-w-sm`: the question, what will happen, a red warning when it cannot be undone, a reason box when needed, then the quiet button first |
+| Impact cards | Four stat cards in pink, cyan, green, and amber, under a small violet heading, above the growth graph. No number: "Not enough data yet" |
+| Activity log | A timeline with day headings and two `Select` filters. Red: removed, suspended, deleted. Green: restored, unsuspended. Amber: flagged, hidden. Cyan: resolved. Violet: subjects and levels. Gray: dismissed, unflagged |
+
+## Part 27. Session Reviews
+
+| Part | Rule |
+|---|---|
+| Color | `pink-400` for stars and bars |
+| Buttons on the card | Member: "★ Rate this session". Leader: "★ 4.3 · 3 reviews", or "No reviews yet" |
+| Form | Opens inside the session card: five star radio buttons with the words Poor, Fair, Okay, Good, Great, an optional comment, a lock line about the hidden name, "Not now" and "Send review" |
+| Own review | "Your review" with the stars, the comment, and "Edit" |
+| Leader summary | The average, a bar for each star count from 5 to 1, "Names are hidden.", and a scrolling list |
 
 ---
 
@@ -677,3 +715,4 @@ A person's name that links to a profile has **no underline**, also on hover. It 
 | v1 (edit) | 25 December 2026 | Part 22 (the profile pages): the top card, the photo tools and cover placement, the completeness ring, the account card, and the comparison on another student's page. |
 | v1 (edit) | 26 December 2026 | The shared `TickBox`, the `tone="danger"` confirm box, Part 23 (sessions), Part 24 (posts), and the rule for names and member lists. |
 | (none) | 26 December 2026 | Renamed the file to `studycircle_design_system.md` and stopped using version numbers. No design rule changed. New rows show only the date. |
+| (none) | 29 December 2026 | The `danger` button, the new chat design (Part 15), Part 25 (message cards and the report form), Part 26 (admin moderation, impact, and activity), Part 27 (session reviews), and the rule for people on admin pages. |
