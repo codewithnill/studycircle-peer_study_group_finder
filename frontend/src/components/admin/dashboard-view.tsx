@@ -9,6 +9,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AdminPageTitle } from "@/components/admin/admin-page-title";
 // borrows the graphs.
 import { DashboardCharts } from "@/components/admin/dashboard-charts";
+// borrows the four all-time impact cards.
+import { DashboardImpact } from "@/components/admin/dashboard-impact";
 // borrows the four "right now" cards.
 import { DashboardStats } from "@/components/admin/dashboard-stats";
 // borrows the colored number card.
@@ -107,9 +109,9 @@ export function DashboardView() {
       {!error && !trends && <LoadingState />}
 
       {!error && trends && (
-        // the old numbers fade a little while the new ones load.
-        <div aria-busy={isLoading} className={`flex flex-col gap-6 ${isLoading ? "opacity-60" : ""}`}>
-          <section aria-labelledby="period-title" className="flex flex-col gap-3">
+        <div aria-busy={isLoading} className="flex flex-col gap-6">
+          {/* the old numbers fade a little while the new ones load. */}
+          <section aria-labelledby="period-title" className={`flex flex-col gap-3 ${isLoading ? "opacity-60" : ""}`}>
             <h2 id="period-title" className={SECTION_TITLE}>
               In the {rangeLabel}
             </h2>
@@ -127,7 +129,12 @@ export function DashboardView() {
               ))}
             </dl>
           </section>
-          <DashboardCharts trends={trends} />
+          {/* above the graphs. it loads by itself and never fades, because the time buttons do not change it. */}
+          <DashboardImpact />
+          {/* the graphs keep their own spacing inside this box. */}
+          <div className={`flex flex-col gap-6 ${isLoading ? "opacity-60" : ""}`}>
+            <DashboardCharts trends={trends} />
+          </div>
         </div>
       )}
     </>

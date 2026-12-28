@@ -196,3 +196,12 @@ export type AdminReportDetail = AdminReport & {
 
 // what an admin can do when resolving a report.
 export type ResolveAction = "none" | "remove_content" | "suspend_user" | "remove_group";
+
+// the all-time impact numbers, from GET /admin/impact. "null" means there is nothing to count yet.
+export type AdminImpact = {
+  // hours from a first join request to a first approval.
+  first_join: { average_hours: number | null; students_counted: number };
+  reply_rate: { percent: number | null; replied: number; total: number };
+  repeat_groups: { count: number; total_groups: number; percent: number | null };
+  reviews: { average_rating: number | null; review_count: number };
+};
