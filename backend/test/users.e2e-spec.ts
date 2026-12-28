@@ -103,6 +103,8 @@ describe('users routes (e2e)', () => {
         'avatar_url',
         'bio',
         'cover_url',
+        // the day the account was made. only the own profile sends it.
+        'created_at',
         'department',
         'email',
         'id',
@@ -114,6 +116,8 @@ describe('users routes (e2e)', () => {
         id: ana.id,
         name: ANA.name,
         email: ANA.email,
+        // the date is different on every run, so only its type is checked.
+        created_at: expect.any(String),
         department: 'CSE',
         academic_year: 2,
         bio: null,
