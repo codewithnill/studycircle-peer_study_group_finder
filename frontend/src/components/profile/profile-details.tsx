@@ -56,6 +56,8 @@ export function ProfileForm({ profile, onClose, onSaved }: ProfileFormProps) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  // an admin is not a student, so department and year are not asked.
+  const isAdmin = profile.role === "admin";
 
   // runs when the form is sent with the button or the Enter key.
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -108,39 +110,43 @@ export function ProfileForm({ profile, onClose, onSaved }: ProfileFormProps) {
         onChange={(event) => setName(event.target.value)}
         errors={fieldErrors.name}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          id={PROFILE_TARGETS.department}
-          label="Department"
-          optional
-          placeholder="Choose a department"
-          emptyOptionLabel="No department"
-          options={DEPARTMENT_OPTIONS}
-          value={choice}
-          onChange={setChoice}
-          errors={choice === OTHER_DEPARTMENT ? undefined : fieldErrors.department}
-        />
-        <Select
-          id={PROFILE_TARGETS.year}
-          label="Year of study"
-          optional
-          placeholder="Choose a year"
-          emptyOptionLabel="No year"
-          options={YEAR_OPTIONS}
-          value={year}
-          onChange={setYear}
-          errors={fieldErrors.academic_year}
-        />
-      </div>
-      {choice === OTHER_DEPARTMENT && (
-        <FormField
-          id="profile-department-other"
-          label="Your department"
-          maxLength={DEPARTMENT_TEXT_MAX_LENGTH}
-          value={other}
-          onChange={(event) => setOther(event.target.value)}
-          errors={fieldErrors.department}
-        />
+      {!isAdmin && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              id={PROFILE_TARGETS.department}
+              label="Department"
+              optional
+              placeholder="Choose a department"
+              emptyOptionLabel="No department"
+              options={DEPARTMENT_OPTIONS}
+              value={choice}
+              onChange={setChoice}
+              errors={choice === OTHER_DEPARTMENT ? undefined : fieldErrors.department}
+            />
+            <Select
+              id={PROFILE_TARGETS.year}
+              label="Year of study"
+              optional
+              placeholder="Choose a year"
+              emptyOptionLabel="No year"
+              options={YEAR_OPTIONS}
+              value={year}
+              onChange={setYear}
+              errors={fieldErrors.academic_year}
+            />
+          </div>
+          {choice === OTHER_DEPARTMENT && (
+            <FormField
+              id="profile-department-other"
+              label="Your department"
+              maxLength={DEPARTMENT_TEXT_MAX_LENGTH}
+              value={other}
+              onChange={(event) => setOther(event.target.value)}
+              errors={fieldErrors.department}
+            />
+          )}
+        </>
       )}
       <TextAreaField
         id={PROFILE_TARGETS.bio}
