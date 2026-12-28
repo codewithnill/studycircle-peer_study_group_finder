@@ -1,18 +1,19 @@
 # StudyCircle — Postman Manual API Tests: Guide
 
 **Tests done up to:** test 149, on 26 December 2026.
-**Written but not done yet:** tests 150 to 200 (the admin area, reports, and moderation).
-**Next new test number:** 201 (in the new file `postman_manual_api_tests_201_to_300.md`).
+**Written but not done yet:** tests 150 to 214 (the admin area, reports, moderation, reviews, and impact numbers).
+**Next new test number:** 215.
 
-**Last change (28 December 2026):** added tests 170 to 200 as not done, with the report rate limit and the round 13 demo items. Before that (also 28 December 2026), added tests 150 to 169 as not done, with their demo items and cleanup SQL. Before that (26 December 2026), the schema file is now named `studycircle_database_schema_mvp.md`. Before that, the API shape file was renamed to `studycircle_api_shape.md`. Before that, the old single test file was split into this guide and two test files. No test was changed or removed.
+**Last change (28 December 2026):** added tests 201 to 214 as not done, in the new file `postman_manual_api_tests_201_to_300.md`. Before that (also 28 December 2026), added tests 170 to 200 as not done, with the report rate limit and the round 13 demo items. Before that (also 28 December 2026), added tests 150 to 169 as not done, with their demo items and cleanup SQL. Before that (26 December 2026), the schema file is now named `studycircle_database_schema_mvp.md`. Before that, the API shape file was renamed to `studycircle_api_shape.md`. Before that, the old single test file was split into this guide and two test files. No test was changed or removed.
 
-**The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file. After its 100th test, start a new file (the next one is `postman_manual_api_tests_201_to_300.md`).
+**The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file. After its 100th test, start a new file (the next one is `postman_manual_api_tests_301_to_400.md`).
 
 | File | Holds |
 |---|---|
 | `postman_manual_api_tests_guide.md` | Rules, before you start, demo data, reply shapes, cleanup SQL, and the new test template (Sections 1 to 5 and 8) |
 | `postman_manual_api_tests_1_to_100.md` | Tests 1 to 100: log and details (Sections 6 and 7) |
 | `postman_manual_api_tests_101_to_200.md` | Tests 101 to 200: log and details (Sections 6 and 7) |
+| `postman_manual_api_tests_201_to_300.md` | Tests 201 to 300: log and details (Sections 6 and 7) |
 
 ## 1. What This File Is
 
@@ -28,7 +29,7 @@ The files have no version number. The test files change only by adding tests and
 Use this section when a new chat must continue the API tests.
 
 **What to attach to the new chat:**
-1. This guide (`postman_manual_api_tests_guide.md`) and the test files (`postman_manual_api_tests_1_to_100.md` and `postman_manual_api_tests_101_to_200.md`, and any newer one).
+1. This guide (`postman_manual_api_tests_guide.md`) and the test files (`postman_manual_api_tests_1_to_100.md` and `postman_manual_api_tests_101_to_200.md`, `postman_manual_api_tests_201_to_300.md`, and any newer one).
 2. `studycircle_api_shape.md` (the reply rules).
 3. `studycircle_database_schema_mvp.md` and `studycircle_fixed_values.md`.
 4. The setup files in `documentation/backend_setups/` (the `postgresql`, `prisma`, and `nestjs` folders).
@@ -58,7 +59,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 3. In Postman, keep **No Environment** selected. Cookies are saved by Postman for `localhost`. Send the requests in the same Postman window, so the cookies are kept.
 4. The seed data must exist. If it does not, run `npm run seed` in `backend/`. This wipes the development database first.
 5. The access cookie lives **15 minutes**. If a protected route (like `me`) gives `401` after a break, log in again first.
-6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. Deleting a chat message allows 20. Uploading a group file allows 10, deleting a file 20, each photo upload route 5, and viewing photos 300. Each admin route that reads allows 60, and each one that adds or changes allows 20. Sending a report allows 10 in any 10 minutes. The live chat allows 10 messages per person in any 10 seconds. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
+6. Login and register allow **5 calls per minute** per address. Refresh allows 20. Sending a join request allows 10. Leaving a group and handing over leadership allow 10 each. Removing a member allows 20. Creating a session allows 10, editing one 20, cancelling and completing 10 each, "I will attend" and taking it back 30 each, and marking attendance 10. Creating a post allows 10, and editing, deleting, pinning, and unpinning 20 each. Marking one notification as read allows 60, and marking all 10. Deleting a chat message allows 20. Uploading a group file allows 10, deleting a file 20, each photo upload route 5, and viewing photos 300. Each admin route that reads allows 60, and each one that adds or changes allows 20. Sending a report allows 10 in any 10 minutes. Writing a review allows 10 per minute, and editing one 20. The live chat allows 10 messages per person in any 10 seconds. If a call gives `429`, wait 60 seconds, or restart the backend (the counts are in memory and reset when the server restarts).
 7. Postman shows helper bars ("Fix 401 Unauthorized error", "Add tests", "Change method to POST"). They are not part of the project. Click **Decline**. Do not "fix" the project because of them.
 8. A `GET` request should have no body. If you reuse a `POST` tab for a `GET` request, clear the body.
 9. The live chat (tests 100 to 116) uses a **Socket.IO** request at `http://localhost:3000/chat`, not a normal request. Postman does not send its cookie jar with it. The round 9 notes in Section 7 say how to set it up safely.
@@ -78,6 +79,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 | Round 11 items | Groups `66`, `67`, `68`, sessions `79` and `80`, join requests `169`, `170`, `171` | Made in round 11 on 26 December 2026. `66` and `68` end `archived`, and `67` ends `closed` with `169` still `pending`. A new run makes new ids. |
 | Round 12 items | Subject "Software Quality and Testing" (`CSC4133`), level "Revision" | For tests 150 to 169, not done yet. Cleanup SQL is below. |
 | Round 13 items | `report.target@example.com` (password `Correct-horse-9`), group "Report Test Group", one post, one join request, and reports R1 to R3 | For tests 170 to 200, not done yet. The account ends soft deleted, so a new run needs a new email. |
+| Round 14 items | Group "Review Test Group", one join request, sessions S and S2, and review V | For tests 201 to 214, not done yet. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |
