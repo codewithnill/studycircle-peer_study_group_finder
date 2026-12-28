@@ -23,10 +23,24 @@ interface RawErrorMeta {
   driverAdapterError?: { cause?: { kind?: unknown } };
 }
 
+// postgres may find a collision only when the transaction is saved (the "commit").
+// then the error comes straight from the database adapter, with no prisma code at all.
+function isCommitConflict(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== 'DriverAdapterError') {
+    return false;
+  }
+  // "cause" holds the real reason.
+  return (error.cause as { kind?: unknown } | undefined)?.kind === 'TransactionWriteConflict';
+}
+
 // checks whether an error means "transactions collided", from a normal query or a raw one.
 // the error's name is checked instead of the prisma error class, the same way the shared error filter does it.
 // this way a fake error in a unit test works too.
 export function isTransactionConflict(error: unknown): boolean {
+  // a collision found only at the last step (saving the transaction) is not wrapped by prisma.
+  if (isCommitConflict(error)) {
+    return true;
+  }
   // only a real error object can be a prisma error.
   if (!(error instanceof Error) || error.name !== 'PrismaClientKnownRequestError') {
     return false;
@@ -76,8 +90,11 @@ export async function runSerializable<T>(
         throw error;
       }
       if (attempt >= maxAttempts) {
-        // a raw collision gets the normal collision code, so the filter answers 409 and not 500.
-        throw Object.assign(error as Error, { code: TRANSACTION_CONFLICT_CODE });
+        // a raw or commit collision gets the normal collision name and code, so the filter answers 409 and not 500.
+        throw Object.assign(error as Error, {
+          name: 'PrismaClientKnownRequestError',
+          code: TRANSACTION_CONFLICT_CODE,
+        });
       }
       // a short pause that grows with each try, plus a small random part.
       // the random part stops two colliding requests from trying again at exactly the same moment.

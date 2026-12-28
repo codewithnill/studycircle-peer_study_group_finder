@@ -74,6 +74,40 @@ describe('runSerializable', () => {
     expect(transaction).toHaveBeenCalledTimes(SERIALIZABLE_MAX_ATTEMPTS);
   });
 
+  // builds the error that the adapter gives when saving the transaction collides.
+  function commitError(kind: string): Error {
+    const error = new Error(kind, { cause: { kind } });
+    error.name = 'DriverAdapterError';
+    return error;
+  }
+
+  // a collision at the last step must be tried again too.
+  it('tries again after a collision while saving', async () => {
+    transaction.mockRejectedValueOnce(commitError('TransactionWriteConflict')).mockResolvedValueOnce('done');
+
+    await expect(runSerializable(runner, work)).resolves.toBe('done');
+    expect(transaction).toHaveBeenCalledTimes(2);
+  });
+
+  // after the last try, the error must look like a normal collision, so the reply is 409.
+  it('passes a repeated collision while saving on as P2034', async () => {
+    transaction.mockRejectedValue(commitError('TransactionWriteConflict'));
+
+    await expect(runSerializable(runner, work)).rejects.toMatchObject({
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2034',
+    });
+    expect(transaction).toHaveBeenCalledTimes(SERIALIZABLE_MAX_ATTEMPTS);
+  });
+
+  // another adapter error is a real problem and is not tried again.
+  it('does not try again after another adapter error', async () => {
+    transaction.mockRejectedValue(commitError('ConnectionClosed'));
+
+    await expect(runSerializable(runner, work)).rejects.toMatchObject({ name: 'DriverAdapterError' });
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
   // a raw query that failed for another reason is not tried again.
   it('does not try again after another raw query error', async () => {
     transaction.mockRejectedValue(rawError('UniqueConstraintViolation'));
