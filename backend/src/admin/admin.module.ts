@@ -16,6 +16,9 @@ import { AdminModerationController } from './admin-moderation.controller';
 import { AdminReportsService } from './admin-reports.service';
 import { AdminActivityService } from './admin-activity.service';
 import { ModerationService } from './moderation.service';
+// import: the controller and service for the impact numbers and review averages.
+import { AdminImpactController } from './admin-impact.controller';
+import { AdminImpactService } from './admin-impact.service';
 // import: the modules that share the leader rules, the chat rooms, and the notifications.
 import { GroupsModule } from '../groups/groups.module';
 import { ChatModule } from '../chat/chat.module';
@@ -30,7 +33,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   // imports makes the services of other modules available here.
   imports: [GroupsModule, ChatModule, NotificationsModule],
   // controllers hold routes.
-  controllers: [AdminController, AdminLookupsController, AdminModerationController],
+  controllers: [AdminController, AdminLookupsController, AdminModerationController, AdminImpactController],
   // providers are the classes that nestjs creates inside this module.
   providers: [
     AdminService,
@@ -40,6 +43,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     AdminReportsService,
     AdminActivityService,
     ModerationService,
+    AdminImpactService,
   ],
 })
 export class AdminModule {}
