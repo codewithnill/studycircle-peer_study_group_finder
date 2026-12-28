@@ -215,6 +215,7 @@ model Group {
   leader         User         @relation("GroupLeader", fields: [leaderId], references: [id], onDelete: Restrict)
   members        GroupMember[]
   joinRequests   JoinRequest[]
+  joinQuestions  GroupJoinQuestion[]
   studySessions  StudySession[]
   messages       Message[]
   groupPosts     GroupPost[]
@@ -263,10 +264,43 @@ model JoinRequest {
   group       Group             @relation(fields: [groupId], references: [id], onDelete: Restrict)
   user        User              @relation("StudentRequests", fields: [userId], references: [id], onDelete: Restrict)
   reviewer    User?             @relation("ReviewedBy", fields: [reviewedBy], references: [id], onDelete: Restrict)
+  answers     JoinRequestAnswer[]
 
   @@index([groupId, status])
   @@index([userId])
   @@map("join_requests")
+}
+
+// A question the leader asks everyone who wants to join. A group has 0 to 5.
+model GroupJoinQuestion {
+  id        Int      @id @default(autoincrement())
+  groupId   Int      @map("group_id")
+  // the place of the question in the list: 1 to 5.
+  position  Int      @db.SmallInt
+  question  String   @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  @@unique([groupId, position])
+  @@map("group_join_questions")
+}
+
+// A student's answer to one question, saved with the join request.
+model JoinRequestAnswer {
+  id        Int      @id @default(autoincrement())
+  requestId Int      @map("request_id")
+  position  Int      @db.SmallInt
+  // a copy of the question as it was asked. a later edit by the leader does not change it.
+  question  String   @db.VarChar(200)
+  answer    String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  request   JoinRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, position])
+  @@map("join_request_answers")
 }
 
 // A planned meeting for a study group (online or in-person).
