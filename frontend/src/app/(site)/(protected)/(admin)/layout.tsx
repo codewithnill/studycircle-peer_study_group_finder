@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <RequireAdmin>
       {/* one column with the same width and spacing on every admin page. */}
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">{children}</div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">{children}</div>
     </RequireAdmin>
   );
 }

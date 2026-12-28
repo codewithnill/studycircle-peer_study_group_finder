@@ -10,6 +10,8 @@ import { LogoutButton } from "@/components/logout-button";
 // borrows the shared button look and the logout drawing.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { LogoutIcon } from "@/components/ui/icons";
+// borrows the helper that writes a date as words.
+import { formatDay } from "@/lib/admin";
 // borrows the shape of the own profile.
 import type { OwnProfile } from "@/types/profile";
 
@@ -39,7 +41,8 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-// the "Account" list of the own profile: email, public profile, and log out.
+// the "Account" list of the own profile: email, then the public profile (a student)
+// or the start date (an admin), then log out.
 export function AccountCard({ profile }: { profile: OwnProfile }) {
   // "idle" before a press, then "copied" or "failed".
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -99,19 +102,32 @@ export function AccountCard({ profile }: { profile: OwnProfile }) {
           </span>
         </li>
 
-        <li>
-          {/* the whole row is one link. */}
-          <Link href={`/users/${profile.id}`} className="flex items-center gap-3.5 px-5 py-4 transition hover:bg-surface-raised focus-visible:-outline-offset-2">
+        {/* an admin joins no groups, so a public page has no use. the start date is shown instead. */}
+        {profile.role === "admin" ? (
+          <li className="flex items-center gap-3.5 px-5 py-4">
             <span className={CALM_BOX}>
-              <Icon path="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+              <Icon path="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M8 3v4M16 3v4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">View public profile</span>
-              <span className="block text-sm text-muted">See your page as other students see it</span>
+              <span className="block text-sm font-semibold">{formatDay(profile.created_at)}</span>
+              <span className="block text-sm text-muted">Account created on this day</span>
             </span>
-            <span aria-hidden="true" className="text-2xl text-muted">›</span>
-          </Link>
-        </li>
+          </li>
+        ) : (
+          <li>
+            {/* the whole row is one link. */}
+            <Link href={`/users/${profile.id}`} className="flex items-center gap-3.5 px-5 py-4 transition hover:bg-surface-raised focus-visible:-outline-offset-2">
+              <span className={CALM_BOX}>
+                <Icon path="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">View public profile</span>
+                <span className="block text-sm text-muted">See your page as other students see it</span>
+              </span>
+              <span aria-hidden="true" className="text-2xl text-muted">›</span>
+            </Link>
+          </li>
+        )}
 
         <li>
           {/* the "!" at the end of a class makes it win over the shared button classes. */}

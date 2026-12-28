@@ -2,7 +2,7 @@
 
 **What this file is for:** starting the frontend and building its shared frame: versions, project setup, Axios, the env files, layouts, login and sign up, the automatic refresh, and the protected pages. It also holds the traps, folder tree, commands, troubleshooting, notes, rules, and old change log of the whole frontend.
 
-**Last change (26 December 2026):** note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
+**Last change (28 December 2026):** the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
 
 ## The Frontend Setup Files
 
@@ -11,6 +11,7 @@
 | `nextjs_setup_1_foundation.md` (this file) | 6 to 21 | 1 to 22 |
 | `nextjs_setup_2_groups.md` | 22 to 31 | 23 to 30 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43 | 31 to 35 |
+| `nextjs_setup_4_admin.md` | 44 to 53 | 36 to 42 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`.
 

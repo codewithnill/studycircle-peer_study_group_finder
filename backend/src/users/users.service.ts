@@ -94,6 +94,8 @@ export const OWN_PROFILE_SELECT = {
   ...PUBLIC_PROFILE_SELECT,
   email: true,
   role: true,
+  // the day the account was made. only the owner sees it.
+  createdAt: true,
 } satisfies Prisma.UserSelect;
 
 // these types are built from the select objects above, so the types and the queries can never disagree.
@@ -124,10 +126,11 @@ export interface PublicProfile {
   subjects: SubjectSummary[];
 }
 
-// the reply shape of a person's own profile. it adds their own email and role.
+// the reply shape of a person's own profile. it adds their own email, role, and start date.
 export interface OwnProfile extends PublicProfile {
   email: string;
   role: Role;
+  createdAt: Date;
 }
 
 // turns a database row into the public reply shape.
@@ -146,9 +149,9 @@ function toPublicProfile(row: PublicProfileRow): PublicProfile {
   };
 }
 
-// turns a database row into the own reply shape: the public shape plus the email and the role.
+// turns a database row into the own reply shape: the public shape plus the email, the role, and the start date.
 function toOwnProfile(row: OwnProfileRow): OwnProfile {
-  return { ...toPublicProfile(row), email: row.email, role: row.role };
+  return { ...toPublicProfile(row), email: row.email, role: row.role, createdAt: row.createdAt };
 }
 
 // checks whether an error is the database error "a unique rule was broken" (prisma code P2002).

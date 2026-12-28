@@ -92,7 +92,7 @@ export function AuthScreen() {
 
   const router = useRouter();
   // the shared login state.
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   // the forms are shown only when nobody is logged in. "error" (the server did not answer) still shows them,
   // so the student can try again when the server is back.
   const showForms = status === "logged-out" || status === "error";
@@ -110,13 +110,14 @@ export function AuthScreen() {
 
   // sends a logged-in person away from this screen: after a login, after a sign up,
   // or when a logged-in person opens /login or /register.
-  // the person goes back to the safe "come back to" page, or to AFTER_AUTH_PATH when there is none.
+  // the person goes back to the safe "come back to" page. without one, an admin goes to /admin
+  // and a student goes to AFTER_AUTH_PATH.
   // replace() is used instead of push(), so the Back button does not return to the form.
   useEffect(() => {
     if (status === "logged-in") {
-      router.replace(getAfterAuthPath(safeNext));
+      router.replace(getAfterAuthPath(safeNext, user?.role));
     }
-  }, [status, router, safeNext]);
+  }, [status, user, router, safeNext]);
 
   // measures the form on screen and follows its height while it changes (for example when an error line appears).
   // a ResizeObserver is a browser tool that calls a function every time an element changes size.

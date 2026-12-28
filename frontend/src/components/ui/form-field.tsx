@@ -2,6 +2,8 @@
 // InputHTMLAttributes describes every normal setting of an <input>, and ReactNode is "anything react can draw".
 // TextareaHTMLAttributes does the same for a <textarea> (a box with many lines).
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+// borrows the warning triangle shown before an error line.
+import { WarningIcon } from "@/components/ui/icons";
 
 // note: this file has no "use client" line. it has no hooks, and only client components import it,
 // so it already runs in the browser as part of those forms.
@@ -95,6 +97,8 @@ type FieldMessagesProps = {
   errors?: string[];
   // something extra inside the error area, for example a "Log in instead" link.
   errorExtra?: ReactNode;
+  // true puts a warning triangle before each error line.
+  errorIcon?: boolean;
 };
 
 /**
@@ -106,6 +110,7 @@ export function FieldMessages({
   hint,
   errors = [],
   errorExtra,
+  errorIcon = false,
 }: FieldMessagesProps) {
   return (
     <>
@@ -121,7 +126,10 @@ export function FieldMessages({
         >
           {/* each message on its own line. the message itself is used as the key, because one field never repeats a message. */}
           {errors.map((message) => (
-            <p key={message}>{toSentence(message)}</p>
+            <p key={message} className="flex items-center gap-1.5">
+              {errorIcon && <WarningIcon className="h-3.5 w-3.5 shrink-0" />}
+              {toSentence(message)}
+            </p>
           ))}
           {errorExtra}
         </div>
@@ -188,6 +196,8 @@ type TextAreaFieldProps = {
   errors?: string[];
   value: string;
   maxLength: number;
+  // true puts a warning triangle before each error line.
+  errorIcon?: boolean;
 } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id" | "className" | "value" | "maxLength">;
 
 /**
@@ -200,6 +210,7 @@ export function TextAreaField({
   errors = [],
   value,
   maxLength,
+  errorIcon,
   ...textAreaProps
 }: TextAreaFieldProps) {
   // true when the field has at least one error message.
@@ -219,7 +230,7 @@ export function TextAreaField({
         // the same look as a text box. "h-auto!" lets the "rows" setting decide the height.
         className={`${inputClasses(hasError)} h-auto! resize-y py-2.5`}
       />
-      <FieldMessages id={id} hint={`${value.length} / ${maxLength}`} errors={errors} />
+      <FieldMessages id={id} hint={`${value.length} / ${maxLength}`} errors={errors} errorIcon={errorIcon} />
     </div>
   );
 }

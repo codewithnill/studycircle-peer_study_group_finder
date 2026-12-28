@@ -7,8 +7,8 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 import { DotsIcon } from "@/components/ui/icons";
-// borrows the helper that makes the letters of a name circle.
-import { getInitials } from "@/lib/initials";
+// borrows the circle of a person: the photo, or colored letters.
+import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the shape of one member. "import type" loads no running code.
 import type { GroupMember } from "@/types/group";
 
@@ -54,13 +54,8 @@ export function MemberRow({
   return (
     <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
       <div className="flex items-center gap-3">
-        {/* the letter avatar. it is only decoration, because the full name is written next to it. */}
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display font-bold text-white"
-        >
-          {getInitials(member.name)}
-        </span>
+        {/* the avatar. it is only decoration, because the full name is written next to it. */}
+        <PersonAvatar userId={member.user_id} name={member.name} className="h-10 w-10" />
         {/* "min-w-0" lets a long name wrap, in place of pushing the row wider. */}
         <div className="min-w-0 flex-1">
           {/* the name opens the public profile of the member. */}

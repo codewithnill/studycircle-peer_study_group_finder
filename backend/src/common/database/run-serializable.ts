@@ -14,7 +14,16 @@ export const TRANSACTION_CONFLICT_CODE = 'P2034';
 // "Pick" takes one part of a bigger type. this keeps the helper easy to test with a small fake.
 export type TransactionRunner = Pick<PrismaClient, '$transaction'>;
 
-// checks whether an error is the prisma "transactions collided" error (P2034).
+// a small raw query (like the "FOR UPDATE" lock) reports the same collision in another way:
+// the code is P2010 ("raw query failed"), and the real reason sits deeper inside the error.
+const RAW_QUERY_FAILED_CODE = 'P2010';
+
+// the shape of the one part of a raw query error that is read here. every step may be missing.
+interface RawErrorMeta {
+  driverAdapterError?: { cause?: { kind?: unknown } };
+}
+
+// checks whether an error means "transactions collided", from a normal query or a raw one.
 // the error's name is checked instead of the prisma error class, the same way the shared error filter does it.
 // this way a fake error in a unit test works too.
 export function isTransactionConflict(error: unknown): boolean {
@@ -23,7 +32,12 @@ export function isTransactionConflict(error: unknown): boolean {
     return false;
   }
   // a known prisma error carries its code, for example "P2034".
-  return (error as { code?: unknown }).code === TRANSACTION_CONFLICT_CODE;
+  const { code, meta } = error as { code?: unknown; meta?: RawErrorMeta };
+  if (code === TRANSACTION_CONFLICT_CODE) {
+    return true;
+  }
+  // other raw query errors are real problems, so only the collision kind counts.
+  return code === RAW_QUERY_FAILED_CODE && meta?.driverAdapterError?.cause?.kind === 'TransactionWriteConflict';
 }
 
 // waits for the given number of milliseconds. it is used for a short pause between two tries.
@@ -58,8 +72,12 @@ export async function runSerializable<T>(
       // any other error (like "this group is full") is final, so it goes straight to the caller.
       // after the last try, the collision error goes to the caller too.
       // the shared error filter then answers 409 "The server was busy. Please try again".
-      if (!isTransactionConflict(error) || attempt >= maxAttempts) {
+      if (!isTransactionConflict(error)) {
         throw error;
+      }
+      if (attempt >= maxAttempts) {
+        // a raw collision gets the normal collision code, so the filter answers 409 and not 500.
+        throw Object.assign(error as Error, { code: TRANSACTION_CONFLICT_CODE });
       }
       // a short pause that grows with each try, plus a small random part.
       // the random part stops two colliding requests from trying again at exactly the same moment.

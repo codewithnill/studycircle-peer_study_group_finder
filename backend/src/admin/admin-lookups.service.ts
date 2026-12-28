@@ -14,10 +14,12 @@ import { PaginationQueryDto } from '../common/pagination/pagination-query.dto';
 import { NOTHING_TO_UPDATE_MESSAGE, SUBJECT_NOT_FOUND_MESSAGE } from '../users/users.constants';
 import { LEVEL_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 // imports the "name is taken" messages.
-import { LEVEL_NAME_TAKEN_MESSAGE, SUBJECT_NAME_TAKEN_MESSAGE } from './admin.constants';
-// imports the four input shapes.
+// imports the course code "taken" message too.
+import { courseCodeTakenMessage, LEVEL_NAME_TAKEN_MESSAGE, SUBJECT_NAME_TAKEN_MESSAGE } from './admin.constants';
+// imports the input shapes.
 import { CreateLevelDto } from './dto/create-level.dto';
 import { CreateSubjectDto } from './dto/create-subject.dto';
+import { ListSubjectsDto } from './dto/list-subjects.dto';
 import { UpdateLevelDto } from './dto/update-level.dto';
 import { UpdateSubjectDto } from './dto/update-subject.dto';
 
@@ -83,6 +85,25 @@ function isNameTaken(rows: { id: number; name: string }[], name: string, ownId?:
   return rows.some((row) => row.id !== ownId && row.name.toLowerCase() === wanted);
 }
 
+// stops a course code that another subject already uses. "ownId" is the row being edited.
+// capital letters are ignored here, because older rows may still hold small letters.
+function assertCourseCodeFree(
+  rows: { id: number; name: string; courseCode?: string | null }[],
+  code: string | null | undefined,
+  ownId?: number,
+): void {
+  // an empty code is allowed on any number of subjects.
+  if (!code) {
+    return;
+  }
+  const wanted = code.toUpperCase();
+  // looks for another row with the same code. hidden subjects count too.
+  const twin = rows.find((row) => row.id !== ownId && row.courseCode?.toUpperCase() === wanted);
+  if (twin) {
+    throw new ConflictException(courseCodeTakenMessage(code, twin.name));
+  }
+}
+
 // @Injectable() tells nestjs that this class can be created by nestjs and given to other classes.
 @Injectable()
 // lets the admin list, add, edit and hide subjects and levels. nothing is ever deleted.
@@ -90,12 +111,22 @@ export class AdminLookupsService {
   // the constructor receives the database connection.
   constructor(private readonly prisma: PrismaService) {}
 
-  // gives one page of all subjects, a to z.
-  async listSubjects(query: PaginationQueryDto): Promise<PaginatedResult<AdminSubject>> {
+  // gives one page of the subjects, a to z. a search word narrows the list.
+  async listSubjects(query: ListSubjectsDto): Promise<PaginatedResult<AdminSubject>> {
     const params = getPaginationParams(query);
+    // an empty filter means "every subject".
+    const where: Prisma.SubjectWhereInput = {};
+    // searches three columns. "insensitive" ignores capital letters.
+    // safety: prisma sends the text apart from the sql, so it cannot run as code.
+    if (query.q) {
+      const match = { contains: query.q, mode: Prisma.QueryMode.insensitive };
+      where.OR = [{ name: match }, { category: match }, { courseCode: match }];
+    }
+    // the count uses the same filter, so the page numbers fit the search.
     const [total, rows] = await Promise.all([
-      this.prisma.subject.count(),
+      this.prisma.subject.count({ where }),
       this.prisma.subject.findMany({
+        where,
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
         skip: params.skip,
         take: params.take,
@@ -123,11 +154,12 @@ export class AdminLookupsService {
   // adds a subject and writes the log row in one transaction, so both are saved or neither is.
   async createSubject(adminId: number, dto: CreateSubjectDto): Promise<AdminSubject> {
     return this.prisma.$transaction(async (tx) => {
-      // reads the names to look for a twin.
-      const rows = await tx.subject.findMany({ select: { id: true, name: true } });
+      // reads the names and codes to look for a twin.
+      const rows = await tx.subject.findMany({ select: { id: true, name: true, courseCode: true } });
       if (isNameTaken(rows, dto.name)) {
         throw new ConflictException(SUBJECT_NAME_TAKEN_MESSAGE);
       }
+      assertCourseCodeFree(rows, dto.courseCode);
       // the fields are written out one by one, so no extra field can slip in.
       const subject = await tx.subject.create({
         data: { name: dto.name, category: dto.category, courseCode: dto.courseCode },
@@ -149,12 +181,13 @@ export class AdminLookupsService {
       if (!before) {
         throw new NotFoundException(SUBJECT_NOT_FOUND_MESSAGE);
       }
-      // a new name must not belong to another subject.
-      if (dto.name !== undefined) {
-        const rows = await tx.subject.findMany({ select: { id: true, name: true } });
-        if (isNameTaken(rows, dto.name, id)) {
+      // a new name or course code must not belong to another subject.
+      if (dto.name !== undefined || dto.courseCode) {
+        const rows = await tx.subject.findMany({ select: { id: true, name: true, courseCode: true } });
+        if (dto.name !== undefined && isNameTaken(rows, dto.name, id)) {
           throw new ConflictException(SUBJECT_NAME_TAKEN_MESSAGE);
         }
+        assertCourseCodeFree(rows, dto.courseCode, id);
       }
       const { data, changes } = findChanges(before, dto);
       // nothing differs, so nothing is saved and nothing is logged.

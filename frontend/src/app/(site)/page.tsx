@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 // compresses them, and loads them only when the student scrolls near them (lazy loading is its default).
 import Image from "next/image";
 // borrows the buttons that change with the login state.
-import { LandingActions } from "@/components/landing-actions";
+import { FinalBandText, LandingActions } from "@/components/landing-actions";
 // borrows the shared button classes, for the pictures of buttons on the sample cards.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the scroll reveal wrapper, which fades and slides each section into place when it scrolls into view.
@@ -883,16 +883,8 @@ export default function HomePage() {
           aria-labelledby="final-title"
           className="flex flex-col items-center gap-5 rounded-3xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 px-6 py-14 text-center shadow-glow"
         >
-          <h2
-            id="final-title"
-            className="font-display text-3xl font-bold tracking-tight text-foreground"
-          >
-            Ready to study with others?
-          </h2>
-          <p className="max-w-md text-muted">
-            Create a free account, find a group for your next exam, or start
-            your own.
-          </p>
+          {/* the words change with the login state. */}
+          <FinalBandText />
           <LandingActions placement="final" />
         </section>
       </Reveal>

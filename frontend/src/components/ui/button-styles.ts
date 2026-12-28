@@ -2,7 +2,8 @@
 // primary: the gradient button for the main action (for example "Sign up").
 // outline: a bordered button for a second action (for example "Log in").
 // ghost: a quiet button with no border, for small actions.
-type ButtonVariant = "primary" | "outline" | "ghost";
+// danger: a red button, only for the final "yes" of a delete.
+type ButtonVariant = "primary" | "outline" | "ghost" | "danger";
 
 // the two button sizes. sm fits the header. md is the normal size for pages and forms.
 type ButtonSize = "sm" | "md";
@@ -40,6 +41,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   // a soft background shows on hover, and a slightly stronger one while pressed.
   ghost:
     "text-muted hover:bg-surface hover:text-foreground active:bg-surface-raised",
+  // a filled red with dark text, so the words stay easy to read.
+  danger: "bg-danger text-background hover:brightness-110 active:brightness-95",
 };
 
 // the classes for each size: the height, the side padding, and the text size.

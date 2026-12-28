@@ -1,7 +1,7 @@
 // imports "Transform". it runs a small cleaning function on a value before the checks run.
 import { Transform } from 'class-transformer';
 // imports the check decorators. each one adds one rule to a field.
-import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 // imports the fixed group status words from the generated client.
 import { GroupStatus } from '../../generated/prisma/client';
 // imports the largest id an integer column can hold.
@@ -11,7 +11,7 @@ import { PaginationQueryDto } from '../../common/pagination/pagination-query.dto
 // imports the two small cleaners for values from the address.
 import { emptyToUndefined, queryWholeNumber } from './query-transforms';
 
-// the query of GET /admin/groups. both filters are optional.
+// the query of GET /admin/groups. every filter is optional.
 export class ListGroupsDto extends PaginationQueryDto {
   // only groups with this status. the admin may also ask for "removed".
   // @IsEnum() allows only the words in the GroupStatus list.
@@ -28,4 +28,11 @@ export class ListGroupsDto extends PaginationQueryDto {
   @Min(1)
   @Max(MAX_INT_ID)
   subjectId?: number;
+
+  // "?flagged=true" keeps only flagged groups, and "false" only the others. no value means both.
+  // a value in an address is always text, so the two words are checked as text.
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsIn(['true', 'false'])
+  flagged?: 'true' | 'false';
 }

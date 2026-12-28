@@ -20,7 +20,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
+import { FlagIcon, GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
@@ -30,6 +30,16 @@ const NAV_LINKS = [
   { href: "/groups", label: "Find groups", Icon: SearchIcon },
   { href: "/groups/new", label: "Create group", Icon: PlusIcon },
   { href: "/requests", label: "Join requests", Icon: RequestsIcon },
+];
+
+// the only links an admin gets. the admin manages the platform and does not study in groups.
+// safety: hiding a link protects nothing by itself. the admin pages and the server check the role.
+const ADMIN_LINKS = [
+  { href: "/admin", label: "Dashboard", Icon: GroupsIcon },
+  { href: "/admin/users", label: "Users", Icon: SearchIcon },
+  { href: "/admin/groups", label: "Groups", Icon: RequestsIcon },
+  { href: "/admin/subjects", label: "Subjects and levels", Icon: PlusIcon },
+  { href: "/admin/reports", label: "Reports", Icon: FlagIcon },
 ];
 
 // the main links for a logged-out visitor, shown in the header from 768px wide.
@@ -103,6 +113,8 @@ export function HeaderNav() {
 
   // a small helper: true when a link points to the current page.
   const isCurrent = (href: string) => pathname === href;
+  // picks the menu of this person's role.
+  const links = user.role === "admin" ? ADMIN_LINKS : NAV_LINKS;
 
   // state 3: logged in.
   // safety: the name is shown as plain text inside {}, so react escapes it.
@@ -112,7 +124,7 @@ export function HeaderNav() {
       {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because four links need the room. */}
       <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
         <ul className="flex items-center gap-1">
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               {/* aria-current="page" tells screen readers that this link is the page being shown. */}
               <Link
@@ -140,7 +152,7 @@ export function HeaderNav() {
             isCurrent("/profile") ? "border-primary" : "border-line"
           }`}
         >
-          <UserAvatar name={user.name} src={photo} className="h-7 w-7 text-xs" />
+          <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
           <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
           <span className="sr-only">, my profile</span>
         </Link>
@@ -179,13 +191,13 @@ export function HeaderNav() {
                 onClick={() => setIsMenuOpen(false)}
                 className="mb-2 flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-surface-raised"
               >
-                <UserAvatar name={user.name} src={photo} className="h-8 w-8 text-sm" />
+                <UserAvatar userId={user.id} name={user.name} src={photo} className="h-8 w-8 text-sm" />
                 <span className="min-w-0 truncate text-sm font-medium text-foreground">{user.name}</span>
                 <span className="ml-auto shrink-0 text-xs text-muted">My profile</span>
               </Link>
 
               <ul className="flex flex-col gap-1 border-t border-line pt-2">
-                {NAV_LINKS.map((link) => (
+                {links.map((link) => (
                   <li key={link.href}>
                     {/* clicking a link also closes the menu. */}
                     <Link

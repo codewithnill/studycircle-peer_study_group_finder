@@ -19,9 +19,10 @@ import { LEVEL_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 import { ADMIN_READ_THROTTLE, ADMIN_WRITE_THROTTLE } from './admin.constants';
 // imports the service that does the work.
 import { AdminLookupsService } from './admin-lookups.service';
-// imports the four input shapes.
+// imports the input shapes.
 import { CreateLevelDto } from './dto/create-level.dto';
 import { CreateSubjectDto } from './dto/create-subject.dto';
+import { ListSubjectsDto } from './dto/list-subjects.dto';
 import { UpdateLevelDto } from './dto/update-level.dto';
 import { UpdateSubjectDto } from './dto/update-subject.dto';
 
@@ -37,8 +38,9 @@ export class AdminLookupsController {
   constructor(private readonly lookups: AdminLookupsService) {}
 
   // @Get('subjects') answers GET /api/v1/admin/subjects, hidden subjects included.
+  // "?q=" searches the name, the category, and the course code.
   @Get('subjects')
-  listSubjects(@Query() query: PaginationQueryDto) {
+  listSubjects(@Query() query: ListSubjectsDto) {
     return this.lookups.listSubjects(query);
   }
 

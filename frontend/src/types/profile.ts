@@ -25,4 +25,6 @@ export type PublicProfile = {
 export type OwnProfile = PublicProfile & {
   email: string;
   role: "student" | "admin";
+  // the moment the account was made, as utc text.
+  created_at: string;
 };

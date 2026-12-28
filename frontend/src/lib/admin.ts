@@ -24,14 +24,6 @@ export const LEVEL_DESCRIPTION_MAX = 255;
 export const LEVEL_SORT_MAX = 32767;
 export const USER_SEARCH_MAX = 255;
 
-// the shared shape of a small rounded label (design system, part 5).
-export const CHIP = "inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold";
-// the colors of the labels.
-export const CHIP_PLAIN = "border-line bg-surface-raised text-foreground";
-export const CHIP_CYAN = "border-accent/40 bg-accent/10 text-accent";
-export const CHIP_VIOLET = "border-primary/40 bg-primary/10 text-foreground";
-export const CHIP_RED = "border-danger/40 bg-danger/10 text-danger";
-
 // what one finished request left behind. "key" says which request it answers.
 type Loaded<T> = {
   key: string;

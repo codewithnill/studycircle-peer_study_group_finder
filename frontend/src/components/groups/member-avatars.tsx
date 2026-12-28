@@ -5,15 +5,15 @@
 import { useEffect, useState } from "react";
 // borrows the one shared api client.
 import { api } from "@/lib/api";
-// borrows the helper that makes the letters of a name circle.
-import { getInitials } from "@/lib/initials";
+// borrows the circle of a person: the photo, or colored letters.
+import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the shape of one member.
 import type { GroupMember } from "@/types/group";
 
 // how many circles are drawn before the rest become "+N".
 const MAX_SHOWN = 5;
 // the look of one circle. the ring in the card color separates circles that overlap.
-const CIRCLE = "flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ring-2 ring-surface";
+const CIRCLE = "h-9 w-9 rounded-full text-xs ring-2 ring-surface";
 
 /**
  * a row of small circles that shows who is in the group.
@@ -54,14 +54,13 @@ export function MemberAvatars({ groupId }: { groupId: number }) {
           key={member.user_id}
           // "title" shows the full name when the mouse rests on the circle.
           title={member.name}
-          className={`${CIRCLE} bg-linear-to-br from-primary-strong to-electric text-white`}
         >
-          <span aria-hidden="true">{getInitials(member.name)}</span>
+          <PersonAvatar userId={member.user_id} name={member.name} className={CIRCLE} />
           {/* screen readers hear the full name in place of two letters. */}
           <span className="sr-only">{member.name}</span>
         </li>
       ))}
-      {hidden > 0 && <li className={`${CIRCLE} bg-surface-raised text-muted`}>+{hidden}</li>}
+      {hidden > 0 && <li className={`${CIRCLE} flex items-center justify-center bg-surface-raised font-bold text-muted`}>+{hidden}</li>}
     </ul>
   );
 }

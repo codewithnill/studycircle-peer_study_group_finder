@@ -8,10 +8,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 // borrows the three dots menu.
 import { PostMenu } from "@/components/posts/post-menu";
+// borrows the report popup, and the check that says who may report.
+import { useCanReport } from "@/components/reports/report-button";
+import { ReportDialog } from "@/components/reports/report-dialog";
 // borrows the shared "are you sure?" box.
 import { ConfirmBox } from "@/components/ui/confirm-box";
-// borrows the two letters shown in the round picture.
-import { getInitials } from "@/lib/initials";
+// borrows the circle of a person: the photo, or colored letters.
+import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the date writer, which always shows bangladesh time.
 import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
 // borrows the shape of a post.
@@ -59,6 +62,10 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   const [isCut, setIsCut] = useState(false);
   // true while the delete question is on screen.
   const [isAsking, setIsAsking] = useState(false);
+  // true while the report popup is open.
+  const [isReporting, setIsReporting] = useState(false);
+  // false for the writer of this post and for the admin.
+  const canReport = useCanReport(post.author.id);
   // points at the message, to measure it.
   const textRef = useRef<HTMLParagraphElement>(null);
   // a unique name that connects the button to the message.
@@ -75,17 +82,14 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   }, [isOpen, post.body]);
 
   // the menu shows only when there is at least one allowed action.
-  const hasMenu = canPin || post.can_edit || post.can_delete;
+  const hasMenu = canPin || post.can_edit || post.can_delete || canReport;
   // the "x hours ago" words, or null for an older post.
   const ago = formatAgo(post.created_at, now);
 
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border bg-surface/70 p-5 ${post.is_pinned ? "border-accent/40" : "border-line"}`}>
       <div className="flex items-start gap-3">
-        <span aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-sm font-bold text-white">
-          {getInitials(post.author.name)}
-        </span>
+        <PersonAvatar userId={post.author.id} name={post.author.name} className="h-10 w-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             <Link href={`/users/${post.author.id}`} className="min-w-0 wrap-anywhere transition hover:text-accent">
@@ -108,7 +112,8 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
             // an action that is not allowed is left out, so its row does not show.
             onTogglePin={canPin && !isBusy ? onTogglePin : undefined}
             onEdit={post.can_edit ? onEdit : undefined}
-            onDelete={post.can_delete ? () => setIsAsking(true) : undefined} />
+            onDelete={post.can_delete ? () => setIsAsking(true) : undefined}
+            onReport={canReport ? () => setIsReporting(true) : undefined} />
         )}
       </div>
 
@@ -130,6 +135,8 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
           cancelLabel="No, keep it" confirmLabel="Yes, delete" busyLabel="Deleting..." isBusy={isBusy}
           onCancel={() => setIsAsking(false)} onConfirm={onDelete} />
       )}
+
+      {isReporting && <ReportDialog targetType="post" targetId={post.id} onClose={() => setIsReporting(false)} />}
     </article>
   );
 }

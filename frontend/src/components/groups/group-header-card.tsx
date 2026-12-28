@@ -2,6 +2,8 @@
 import type { ReactNode } from "react";
 // borrows the row of member circles.
 import { MemberAvatars } from "@/components/groups/member-avatars";
+// borrows the "report" button and its popup.
+import { ReportButton } from "@/components/reports/report-button";
 // borrows the helpers that write the exam date and the days left.
 import { formatExamDate, getExamCountdown } from "@/lib/exam-date";
 // borrows the shape of a group. "import type" loads no running code.
@@ -118,7 +120,11 @@ export function GroupHeaderCard({ group, action }: GroupHeaderCardProps) {
 
       {/* the bottom line: the age of the group, and the button. on a phone the button takes the full width. */}
       <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">Created {CREATED_FORMAT.format(new Date(group.created_at))}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-muted">Created {CREATED_FORMAT.format(new Date(group.created_at))}</p>
+          {/* the leader owns the group, so the button draws nothing for the leader. */}
+          <ReportButton targetType="group" targetId={group.id} ownerId={group.leader.id} label="Report group" />
+        </div>
         {action}
       </div>
     </div>

@@ -62,8 +62,9 @@ export function SubjectForm({ subject, onSaved, onCancel }: SubjectFormProps) {
       const status = getErrorStatus(error);
       const serverErrors = getFieldErrors(error);
       if (status === 409) {
-        // the name is taken, so the message sits under the name box.
-        setFieldErrors({ name: [getErrorMessage(error)] });
+        // the name or the course code is taken, so the message sits under that box.
+        const message = getErrorMessage(error);
+        setFieldErrors(message.includes("course code") ? { course_code: [message] } : { name: [message] });
       } else if (status === 400 && Object.keys(serverErrors).length > 0) {
         setFieldErrors(serverErrors);
       } else {

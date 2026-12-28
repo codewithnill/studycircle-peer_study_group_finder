@@ -16,6 +16,10 @@ import { ChatModule } from './chat/chat.module';
 import { GroupsModule } from './groups/groups.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { UsersModule } from './users/users.module';
+// imports the reports module, which lets students report a problem.
+import { ReportsModule } from './reports/reports.module';
+// imports the reviews module, which lets members rate completed sessions.
+import { ReviewsModule } from './reviews/reviews.module';
 // imports the lookups module, which gives the lists of subjects and levels for dropdowns.
 import { LookupsModule } from './lookups/lookups.module';
 // imports the join requests module, which lets students ask to join a group and leaders answer.
@@ -47,6 +51,10 @@ import { FilesModule } from './files/files.module';
     SessionsModule,
     ChatModule,
     AdminModule,
+    // reports: a student tells the admin about a problem.
+    ReportsModule,
+    // reviews: stars and a comment after a completed session.
+    ReviewsModule,
     // the shared lists of subjects and levels. groups and profiles both use them.
     LookupsModule,
     // join requests: send, cancel, list, approve, and reject. it brings in the notifications module itself.

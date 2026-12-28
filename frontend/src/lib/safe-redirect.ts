@@ -6,6 +6,9 @@
 // /dashboard is the "study hub": the groups and coming sessions of the person.
 export const AFTER_AUTH_PATH = "/dashboard";
 
+// the same kind of address for an admin: the admin dashboard.
+export const ADMIN_AFTER_AUTH_PATH = "/admin";
+
 // the name of the "come back to" value in the address, for example /login?next=%2Fgroups.
 export const NEXT_PARAM = "next";
 
@@ -96,10 +99,11 @@ export function readSafeNext(value: string | null | undefined): string | null {
 
 /**
  * gives the address of the page to open after a login or a sign up:
- * the safe "come back to" page, or AFTER_AUTH_PATH when there is none.
+ * the safe "come back to" page, or the home page of the role when there is none.
+ * safety: the role only picks the first page. the server still checks every admin request.
  */
-export function getAfterAuthPath(next: string | null | undefined): string {
-  return readSafeNext(next) ?? AFTER_AUTH_PATH;
+export function getAfterAuthPath(next: string | null | undefined, role?: "student" | "admin"): string {
+  return readSafeNext(next) ?? (role === "admin" ? ADMIN_AFTER_AUTH_PATH : AFTER_AUTH_PATH);
 }
 
 /**

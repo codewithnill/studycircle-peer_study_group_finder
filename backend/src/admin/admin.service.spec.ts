@@ -77,4 +77,16 @@ describe('AdminService', () => {
       subjectId: 2,
     });
   });
+
+  it('keeps only flagged groups when flagged is "true"', async () => {
+    prisma.group.count.mockResolvedValue(0);
+    prisma.group.findMany.mockResolvedValue([]);
+
+    await service.listGroups({ flagged: 'true' });
+
+    // the word from the address becomes a real true in the database query.
+    expect(prisma.group.count).toHaveBeenCalledWith({
+      where: { deletedAt: null, status: undefined, subjectId: undefined, isFlagged: true },
+    });
+  });
 });

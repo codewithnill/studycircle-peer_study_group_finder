@@ -21,8 +21,12 @@ import type { PublicProfile } from "@/types/profile";
 
 type ProfileHeroProps = {
   profile: PublicProfile;
+  // a word shown in place of the department and the year, for example "Administrator".
+  tag?: string;
   // optional buttons shown beside the name.
   action?: ReactNode;
+  // the colors of the strip shown when there is no cover photo.
+  coverColors?: string;
   // given only on the own profile. it turns the photo buttons on.
   onPhotoChange?: (kind: PhotoKind, url: string | null) => void;
 };
@@ -32,7 +36,7 @@ const TAG = "max-w-full rounded-full border px-3 py-1 text-xs font-semibold wrap
 
 // the top banner of a profile: a clear cover, the profile photo over it, the name, and two tags.
 // both profile pages use it, so they look the same.
-export function ProfileHero({ profile, action, onPhotoChange }: ProfileHeroProps) {
+export function ProfileHero({ profile, tag, action, onPhotoChange, coverColors = "from-primary-strong/50 via-surface-raised to-electric/40" }: ProfileHeroProps) {
   // downloads both photos. a null address sends no request.
   const avatar = usePhoto(profile.avatar_url);
   const cover = usePhoto(profile.cover_url);
@@ -51,7 +55,7 @@ export function ProfileHero({ profile, action, onPhotoChange }: ProfileHeroProps
         <CoverCropper key={coverEditor.chosen.preview} editor={coverEditor} />
       ) : (
         // the same 4 by 1 shape on every screen, so the cover looks exactly as it was placed.
-        <div className="relative aspect-4/1 w-full rounded-t-3xl bg-linear-to-r from-primary-strong/50 via-surface-raised to-electric/40">
+        <div className={`relative aspect-4/1 w-full rounded-t-3xl bg-linear-to-r ${coverColors}`}>
           {cover && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt={`Cover photo of ${profile.name}`} className="absolute inset-0 h-full w-full rounded-t-3xl object-cover" />
@@ -70,7 +74,7 @@ export function ProfileHero({ profile, action, onPhotoChange }: ProfileHeroProps
           {/* the negative margin pulls the circle up over the cover. while a new cover is being placed,
               the circle stays below, so it does not hide the zoom controls. */}
           <div className={`relative ${coverEditor.chosen ? "mt-4" : "-mt-8 sm:-mt-16"}`}>
-            <UserAvatar name={profile.name} src={avatarShown} className="h-28 w-28 text-3xl ring-4 ring-surface sm:h-32 sm:w-32" />
+            <UserAvatar userId={profile.id} name={profile.name} src={avatarShown} className="h-28 w-28 text-3xl ring-4 ring-surface sm:h-32 sm:w-32" />
             {onPhotoChange && !avatarEditor.chosen && (
               <div className="absolute right-0 bottom-0">
                 <PhotoMenu kind="avatar" hasPhoto={profile.avatar_url !== null} editor={avatarEditor} />
@@ -85,12 +89,16 @@ export function ProfileHero({ profile, action, onPhotoChange }: ProfileHeroProps
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 sm:items-start sm:pt-3">
           <h1 className="max-w-full font-display text-2xl font-bold tracking-tight wrap-break-word sm:text-3xl">{profile.name}</h1>
-          <ul className="flex max-w-full flex-wrap justify-center gap-2 sm:justify-start">
-            {profile.department && <li className={`${TAG} border-primary/40 bg-primary/10`}>{profile.department}</li>}
-            {profile.academic_year && (
-              <li className={`${TAG} border-accent/40 bg-accent/10 text-accent`}>Year {profile.academic_year}</li>
-            )}
-          </ul>
+          {tag ? (
+            <p className={`${TAG} border-primary/40 bg-primary/10`}>{tag}</p>
+          ) : (
+            <ul className="flex max-w-full flex-wrap justify-center gap-2 sm:justify-start">
+              {profile.department && <li className={`${TAG} border-primary/40 bg-primary/10`}>{profile.department}</li>}
+              {profile.academic_year && (
+                <li className={`${TAG} border-accent/40 bg-accent/10 text-accent`}>Year {profile.academic_year}</li>
+              )}
+            </ul>
+          )}
           {/* safety: the bio is shown as plain text, so typed html never runs as code. */}
           {profile.bio && (
             <p className="max-w-3xl text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{profile.bio}</p>

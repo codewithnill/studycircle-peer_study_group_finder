@@ -49,12 +49,13 @@ type PostMenuProps = {
   onTogglePin?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onReport?: () => void;
 };
 
 /**
- * the three dots menu of one post, with "pin", "edit", and "delete".
+ * the three dots menu of one post, with "pin", "edit", "delete", and "report".
  */
-export function PostMenu({ isPinned, onTogglePin, onEdit, onDelete }: PostMenuProps) {
+export function PostMenu({ isPinned, onTogglePin, onEdit, onDelete, onReport }: PostMenuProps) {
   // true while the list is open.
   const [isOpen, setIsOpen] = useState(false);
   // points at the whole menu, to know whether a click landed outside it.
@@ -112,6 +113,12 @@ export function PostMenu({ isPinned, onTogglePin, onEdit, onDelete }: PostMenuPr
             <MenuItem label="Delete" hint="Remove this post" danger
               icon={<Icon><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" /></Icon>}
               onClick={() => choose(onDelete)} />
+          )}
+          {/* the row with the flag. it shows only for a person who may report this post. */}
+          {onReport && (
+            <MenuItem label="Report post" hint="Tell the admin about it"
+              icon={<Icon><path d="M5 21V4M5 4h12l-2 4 2 4H5" /></Icon>}
+              onClick={() => choose(onReport)} />
           )}
         </div>
       )}

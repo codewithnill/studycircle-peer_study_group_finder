@@ -15,13 +15,15 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Pagination } from "@/components/ui/pagination";
 // borrows the error message helper.
 import { getErrorMessage } from "@/lib/api-error";
+// borrows the shared table look.
+import { CARD, CARD_EDGE, Pill, TablePanel, Tile } from "@/components/admin/table-parts";
 // borrows the shared admin helpers.
-import { ADMIN_PAGE_SIZE, CHIP, CHIP_PLAIN, updateLookup, useAdminData } from "@/lib/admin";
+import { ADMIN_PAGE_SIZE, updateLookup, useAdminData } from "@/lib/admin";
 // borrows the shapes of a level and of one page.
 import type { AdminLevel, Paged } from "@/types/admin";
 
-// the columns from 768px wide. below that, each row is a small card.
-const COLUMNS = "md:grid md:grid-cols-[1fr_3fr_5rem_14rem] md:items-center md:gap-4";
+// the columns from 1024px wide. below that, each row is a small card.
+const COLUMNS = "lg:grid lg:grid-cols-[1fr_2fr_4rem_8rem_17rem] lg:items-center lg:gap-4";
 
 /**
  * the list of all levels, hidden ones included, with add, edit, hide, and show again.
@@ -113,63 +115,76 @@ export function LevelList() {
       )}
 
       {!error && data && data.data.length > 0 && (
-        <div aria-busy={isLoading} className={`overflow-hidden rounded-2xl border border-line bg-surface/70 ${isLoading ? "opacity-60" : ""}`}>
-          {/* the column names, only where the columns exist. */}
-          <div aria-hidden="true" className={`hidden border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted ${COLUMNS}`}>
+        <TablePanel
+          title="Levels"
+          total={data.meta.total}
+          order="Menu order"
+          page={page}
+          shown={data.data.length}
+          pageSize={ADMIN_PAGE_SIZE}
+          pager={<Pagination page={page} totalPages={data.meta.total_pages} onChange={setPage} label="Level pages" />}
+        >
+          <div aria-busy={isLoading} className={`p-3 ${isLoading ? "opacity-60" : ""}`}>
+            {/* the column names, only where the columns exist. */}
+            <div aria-hidden="true" className={`hidden border-l-4 border-transparent px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-violet-300 ${COLUMNS}`}>
             <span>Name</span>
             <span>Description</span>
-            <span>Order</span>
-            <span />
-          </div>
-          <ul className="divide-y divide-line">
-            {data.data.map((item) => (
-              <li key={item.id} className="flex flex-col gap-3 p-4">
-                <div className={`flex flex-col gap-2 ${COLUMNS}`}>
-                  {/* a hidden row is faded and also says "hidden", so fading is not the only sign. */}
-                  <p className="font-semibold wrap-break-word">
-                    <span className={item.is_active ? "" : "text-muted"}>{item.name}</span>
-                    {!item.is_active && <span className={`${CHIP} ${CHIP_PLAIN} ml-2`}>Hidden</span>}
-                  </p>
-                  <p className="text-sm wrap-break-word text-muted md:text-foreground">{item.description}</p>
-                  <p className="text-sm text-muted md:text-foreground">
-                    <span className="md:sr-only">Order </span>
-                    {item.sort_order}
-                  </p>
-                  <div className="flex flex-wrap gap-2 md:justify-end">
-                    <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={buttonStyles({ variant: "outline", size: "sm" })}>
-                      Edit
-                    </button>
-                    {item.is_active ? (
-                      <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-                        Hide
+            <span className="text-center">Order</span>
+            <span className="text-center">Shown to students</span>
+              <span />
+            </div>
+            <ul className="flex flex-col gap-2">
+              {data.data.map((item) => (
+                <li key={item.id} className={`${CARD} ${CARD_EDGE[item.is_active ? "green" : "gray"]} flex flex-col gap-3`}>
+                  <div className={`flex flex-col items-start gap-2 ${COLUMNS}`}>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Tile name={item.name} seed={item.id} faded={!item.is_active} />
+                      <p className={`font-semibold wrap-break-word ${item.is_active ? "" : "text-muted"}`}>{item.name}</p>
+                    </div>
+                    <p className="text-sm wrap-break-word text-muted lg:text-foreground">{item.description}</p>
+                    <p className="text-sm lg:text-center">
+                      <span className="lg:sr-only">Order </span>
+                      {item.sort_order}
+                    </p>
+                    <div className="lg:text-center">
+                      <Pill tone={item.is_active ? "green" : "gray"} dot>
+                        {item.is_active ? "Visible" : "Hidden"}
+                      </Pill>
+                    </div>
+                    <div className="flex flex-wrap gap-2 lg:justify-end">
+                      <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                        Edit
                       </button>
-                    ) : (
-                      <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={buttonStyles({ variant: "outline", size: "sm" })}>
-                        Show again
-                      </button>
-                    )}
+                      {item.is_active ? (
+                        <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={`${buttonStyles({ variant: "ghost", size: "sm" })} w-32 whitespace-nowrap`}>
+                          Hide
+                        </button>
+                      ) : (
+                        <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                          Show again
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-                {confirmId === item.id && (
-                  <ConfirmBox
-                    question={`Hide "${item.name}"?`}
-                    detail="New groups cannot pick it. Old groups keep it."
-                    cancelLabel="Keep it"
-                    confirmLabel="Yes, hide"
-                    busyLabel="Hiding..."
-                    isBusy={busyId === item.id}
-                    onCancel={() => setConfirmId(null)}
-                    onConfirm={() => void setActive(item, false)}
-                    tone="danger"
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+                  {confirmId === item.id && (
+                    <ConfirmBox
+                      question={`Hide "${item.name}"?`}
+                      detail="New groups cannot pick it. Old groups keep it."
+                      cancelLabel="Keep it"
+                      confirmLabel="Yes, hide"
+                      busyLabel="Hiding..."
+                      isBusy={busyId === item.id}
+                      onCancel={() => setConfirmId(null)}
+                      onConfirm={() => void setActive(item, false)}
+                      tone="danger"
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </TablePanel>
       )}
-
-      {data && <Pagination page={page} totalPages={data.meta.total_pages} onChange={setPage} label="Level pages" />}
     </div>
   );
 }

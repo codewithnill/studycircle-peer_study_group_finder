@@ -5,11 +5,17 @@
 import { useEffect, useState } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
+// borrows the router, to move to another page from code.
+import { useRouter } from "next/navigation";
+// borrows the page the admin sees about one person.
+import { AdminStudentView } from "@/components/admin/admin-student-view";
 // borrows the top card of a profile.
 import { ProfileHero } from "@/components/profile/profile-hero";
 // borrows the comparison card and the list of shared groups.
 import { SharedGroups } from "@/components/profile/shared-groups";
 import { YouAndThem } from "@/components/profile/you-and-them";
+// borrows the "report" button and its popup.
+import { ReportButton } from "@/components/reports/report-button";
 // borrows the shared pieces.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -36,8 +42,20 @@ const USER_ID_PATTERN = /^[1-9][0-9]*$/;
 const COLUMN = "mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6";
 const CARD = "flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6";
 
-// the public profile of one student.
+/**
+ * the address /users/[id]. an admin gets the page with records and numbers.
+ * everyone else gets the public profile.
+ * safety: this only chooses what to draw. the server refuses the admin data to anyone else.
+ */
 export function PublicProfileView({ userId }: { userId: string }) {
+  const { user } = useAuth();
+  // the own address of an admin goes on to the public view, which sends them to "my profile".
+  if (user?.role === "admin" && String(user.id) !== userId) return <AdminStudentView userId={userId} />;
+  return <StudentProfileView userId={userId} />;
+}
+
+// the public profile of one student.
+function StudentProfileView({ userId }: { userId: string }) {
   const { user } = useAuth();
   // a wrong id sends no request.
   const isValidId = USER_ID_PATTERN.test(userId);
@@ -48,6 +66,14 @@ export function PublicProfileView({ userId }: { userId: string }) {
   const [ownError, setOwnError] = useState("");
   const [ownAttempt, setOwnAttempt] = useState(0);
   const isOwn = user !== null && user !== undefined && String(user.id) === userId;
+  // an admin has no public page of their own to look at.
+  const isOwnAdmin = isOwn && user?.role === "admin";
+  const router = useRouter();
+
+  // sends an admin from their own public address to "my profile".
+  useEffect(() => {
+    if (isOwnAdmin) router.replace("/profile");
+  }, [isOwnAdmin, router]);
 
   // loads the own profile. not needed on the own public view.
   useEffect(() => {
@@ -84,7 +110,8 @@ export function PublicProfileView({ userId }: { userId: string }) {
     };
   }, [userId, isValidId, attempt]);
 
-  if (state.status === "loading") {
+  // nothing of the public page is drawn while the admin is being sent away.
+  if (state.status === "loading" || isOwnAdmin) {
     return (
       <div className={COLUMN}>
         <LoadingState label="Loading the profile..." />
@@ -127,13 +154,15 @@ export function PublicProfileView({ userId }: { userId: string }) {
     <div className={COLUMN}>
       <ProfileHero
         profile={profile}
-        // only the owner sees the edit button. the server protects the data itself.
+        // the owner sees the edit button, and other students see "report user". the server protects the data itself.
         action={
           user?.id === profile.id ? (
             <Link href="/profile" className={buttonStyles({ variant: "outline", size: "sm" })}>
               Edit my profile
             </Link>
-          ) : undefined
+          ) : (
+            <ReportButton targetType="user" targetId={profile.id} ownerId={profile.id} label="Report user" />
+          )
         }
       />
       {/* nothing to compare on the own public view. */}

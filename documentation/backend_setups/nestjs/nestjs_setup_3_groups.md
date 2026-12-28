@@ -2,7 +2,7 @@
 
 **What this file is for:** study groups, search, join requests, members, sessions, posts, and notifications.
 
-**Last change (26 December 2026):** this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (28 December 2026):** the retry helper of Step 63 now also retries a collision from a raw query, and the table of setup files lists the admin and reviews files. Before that (26 December 2026), this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -14,6 +14,8 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` (this file) | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
+| `nestjs_setup_5_admin.md` | 102 to 122 |
+| `nestjs_setup_6_reviews.md` | 123 to 125 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -356,8 +358,10 @@ Docs: https://www.postgresql.org/docs/current/transaction-iso.html and https://w
 
 | File | What it does |
 |---|---|
-| `src/common/database/run-serializable.ts` (NEW) | `runSerializable(prisma, work)` runs `work` inside a `$transaction` at the Serializable level. On `P2034` it waits a short, growing, slightly random time and runs the whole work again, up to 3 tries in total (`SERIALIZABLE_MAX_ATTEMPTS`). Any other error goes straight to the caller. After the last try, the `P2034` error goes to the caller too, and the shared filter answers `409`, `The server was busy. Please try again`. `isTransactionConflict()` checks the error's name and code, the same way the shared filter does, so a fake error works in a test. |
+| `src/common/database/run-serializable.ts` (NEW) | `runSerializable(prisma, work)` runs `work` inside a `$transaction` at the Serializable level. On `P2034` it waits a short, growing, slightly random time and runs the whole work again, up to 3 tries in total (`SERIALIZABLE_MAX_ATTEMPTS`). Any other error goes straight to the caller. After the last try, the `P2034` error goes to the caller too, and the shared filter answers `409`, `The server was busy. Please try again`. `isTransactionConflict()` checks the error's name and code, the same way the shared filter does, so a fake error works in a test. **Changed on 28 December 2026:** a collision from a raw query (the group row lock) is retried too. See Step 121 in `nestjs_setup_5_admin.md`. |
 | `src/common/database/run-serializable.spec.ts` (NEW) | 9 tests with a fake connection: one try at the Serializable level, one retry then success, giving up after 3 tries, no retry after a normal error, no retry after another Prisma error, a custom maximum, and the check function on its own. |
+
+Three more tests were added on 28 December 2026, so the file now has 12.
 
 **Why the whole work runs again:** every count and check inside it reads fresh data on each try. A second try never reuses a number from the first try, so the group can never go over its size.
 

@@ -17,19 +17,30 @@ type LandingActionsProps = {
 
 /**
  * the landing page buttons. they change with the login state:
- * a visitor sees "Sign up" and "Log in", and a logged-in person sees "Study hub" and "Find groups".
+ * a visitor sees "Sign up" and "Log in", a student sees "Study hub" and "Find groups",
+ * and an admin sees "Dashboard" and "Manage users".
  * only this small part runs in the browser. the rest of the landing page stays a fast server page.
  */
 export function LandingActions({ placement }: LandingActionsProps) {
   // reads the shared login state.
-  const { status } = useAuth();
+  const { status, user } = useAuth();
 
   // the visitor buttons show while loading, when logged out, and when the server did not answer,
   // so most visitors see their buttons at once, and search engines see "Sign up" in the first html.
   const isLoggedIn = status === "logged-in";
+  // an admin manages the platform and does not study in groups, so the buttons differ.
+  // safety: this only chooses the words and links. the admin pages and the server check the role.
+  const isAdmin = isLoggedIn && user?.role === "admin";
 
   // the last band at the bottom of the page: one big gradient button.
   if (placement === "final") {
+    if (isAdmin) {
+      return (
+        <Link href="/admin" className={buttonStyles({ variant: "primary" })}>
+          Open dashboard
+        </Link>
+      );
+    }
     return isLoggedIn ? (
       <Link href="/groups" className={buttonStyles({ variant: "primary" })}>
         Find groups
@@ -43,7 +54,20 @@ export function LandingActions({ placement }: LandingActionsProps) {
 
   // the hero at the top: the main button with the gradient, the second one with an outline.
   // flex-wrap lets them stack on a very narrow phone.
-  // a logged-in person gets "study hub" first, the same order as the header.
+  // a logged-in person gets the main page of their role first, the same order as the header.
+  if (isAdmin) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/admin" className={buttonStyles({ variant: "primary" })}>
+          Dashboard
+        </Link>
+        <Link href="/admin/users" className={buttonStyles({ variant: "outline" })}>
+          Manage users
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-3">
       {isLoggedIn ? (
@@ -66,5 +90,33 @@ export function LandingActions({ placement }: LandingActionsProps) {
         </>
       )}
     </div>
+  );
+}
+/**
+ * the title and the line of the last band. an admin already has an account and does not join groups,
+ * and a student already has an account, so each one gets words that fit.
+ */
+export function FinalBandText() {
+  const { status, user } = useAuth();
+  const isLoggedIn = status === "logged-in";
+  const isAdmin = isLoggedIn && user?.role === "admin";
+
+  // visitor words first. they also show while loading, so search engines read them.
+  let title = "Ready to study with others?";
+  let text = "Create a free account, find a group for your next exam, or start your own.";
+  if (isLoggedIn) text = "Find a group for your next exam, or start your own.";
+  if (isAdmin) {
+    title = "Manage StudyCircle";
+    text = "See how the platform is used, and manage users and groups.";
+  }
+
+  return (
+    <>
+      {/* the id is used by the section around it, to name the section for screen readers. */}
+      <h2 id="final-title" className="font-display text-3xl font-bold tracking-tight text-foreground">
+        {title}
+      </h2>
+      <p className="max-w-md text-muted">{text}</p>
+    </>
   );
 }

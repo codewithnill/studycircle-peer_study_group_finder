@@ -1,59 +1,17 @@
 // "use client" must be the very first line. the animation runs in the browser.
 "use client";
 
-// borrows useEffect (run after drawing), useRef (keep a value without redrawing), and useState (remember a value and redraw).
-import { useEffect, useRef, useState } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the hook that counts slowly, then fast, then slowly again.
+import { useAnimatedNumber } from "@/hooks/use-animated-number";
 // borrows the shape of one item of the list.
 import type { ProfileItem } from "@/lib/profile";
 
 // the ring is a circle of radius 34. this is the length of its edge.
 const RING_LENGTH = 2 * Math.PI * 34;
-// how long the ring takes to reach its place, in milliseconds. 1500 is one and a half seconds.
-const DURATION = 1500;
-
-// turns steady time (0 to 1) into "ease in and out": slow start, fast middle, slow stop.
-function easeInOut(time: number): number {
-  return time < 0.5 ? 4 * time * time * time : 1 - Math.pow(-2 * time + 2, 3) / 2;
-}
-
-// a hook that counts from the number on screen to the target, a little more on every frame.
-// the first time, the number on screen is 0.
-function useAnimatedNumber(target: number): number {
-  const [value, setValue] = useState(0);
-  // remembers the number on screen, so a later change starts from there and not from 0.
-  const current = useRef(0);
-
-  useEffect(() => {
-    const from = current.current;
-    // people who turned animations off on their computer get the final number at once.
-    const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let start: number | null = null;
-    let frame = 0;
-
-    // runs before each new picture of the screen. "now" is the time in milliseconds.
-    function step(now: number) {
-      // the first frame marks the starting time.
-      start ??= now;
-      // the share of the time that has passed, never above 1.
-      const time = isStill ? 1 : Math.min((now - start) / DURATION, 1);
-      current.current = from + (target - from) * easeInOut(time);
-      setValue(current.current);
-      // asks for the next frame until the time is over.
-      if (time < 1) frame = requestAnimationFrame(step);
-    }
-
-    frame = requestAnimationFrame(step);
-    // stops the animation when the target changes or the card leaves the screen.
-    return () => cancelAnimationFrame(frame);
-  }, [target]);
-
-  return value;
-}
-
 type ProfileProgressProps = {
   items: ProfileItem[];
   // runs when a missing item is pressed.

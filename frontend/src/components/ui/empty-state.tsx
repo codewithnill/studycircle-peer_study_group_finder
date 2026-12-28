@@ -21,6 +21,8 @@ type EmptyStateProps = {
   action?: EmptyStateAction;
   // an optional second link, shown beside the first button in the quieter outline look.
   secondaryAction?: { label: string; href: string };
+  // true when the card is the whole page, so its title is the main heading.
+  isPageTitle?: boolean;
 };
 
 /**
@@ -29,7 +31,10 @@ type EmptyStateProps = {
  * note: an onClick action works only when the parent is a client component,
  * because a function cannot travel from the server to the browser. a link (href) works everywhere.
  */
-export function EmptyState({ title, message, action, secondaryAction }: EmptyStateProps) {
+export function EmptyState({ title, message, action, secondaryAction, isPageTitle = false }: EmptyStateProps) {
+  // "h1" is the main heading of a page. "h2" is the heading of a part of a page.
+  const Heading = isPageTitle ? "h1" : "h2";
+
   return (
     // the card: the same shape as the loading and error cards, so a page can switch between them without jumping.
     <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/70 px-4 py-12 text-center">
@@ -44,8 +49,8 @@ export function EmptyState({ title, message, action, secondaryAction }: EmptySta
 
       {/* the texts in one small group, so the title and the message sit close together. */}
       <div className="flex flex-col gap-1.5">
-        {/* h2, because the page itself already has the main h1 title. */}
-        <h2 className="font-display text-lg font-semibold text-foreground">{title}</h2>
+        {/* usually h2, because the page itself already has the main h1 title. */}
+        <Heading className="font-display text-lg font-semibold text-foreground">{title}</Heading>
         {/* the message shows only when one is given. max-w-md keeps long lines short enough to read easily. */}
         {message && <p className="mx-auto max-w-md text-sm text-muted">{message}</p>}
       </div>

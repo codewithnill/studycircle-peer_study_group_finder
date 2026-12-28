@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 // borrows the pieces of the page.
 import { AccountCard } from "@/components/profile/account-card";
+import { AdminShortcuts } from "@/components/profile/admin-shortcuts";
 import { ProfileForm } from "@/components/profile/profile-details";
 import { ProfileHero } from "@/components/profile/profile-hero";
 import { ProfileProgress } from "@/components/profile/profile-progress";
@@ -97,6 +98,8 @@ export function MyProfile() {
   }
 
   const { profile } = state;
+  // an admin gets shortcuts to the admin pages in place of the student parts.
+  const isAdmin = profile.role === "admin";
 
   // changes some fields of the profile on screen.
   function patch(changes: Partial<OwnProfile>) {
@@ -129,6 +132,7 @@ export function MyProfile() {
     <div className={COLUMN}>
       <ProfileHero
         profile={profile}
+        tag={isAdmin ? "Administrator" : undefined}
         onPhotoChange={changePhoto}
         action={
           <button
@@ -170,15 +174,21 @@ export function MyProfile() {
         />
       )}
 
-      {/* side by side from 1024px wide. at 100% the completeness card draws nothing, so subjects takes the full width. */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
-        <div className="flex min-w-0 flex-1 flex-col *:flex-1">
-          <SubjectsCard subjects={profile.subjects} onChange={(subjects) => patch({ subjects })} />
-        </div>
-        <ProfileProgress items={getProfileItems(profile)} onPick={jumpTo} />
-      </div>
+      {isAdmin ? (
+        <AdminShortcuts />
+      ) : (
+        <>
+          {/* side by side from 1024px wide. at 100% the completeness card draws nothing, so subjects takes the full width. */}
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+            <div className="flex min-w-0 flex-1 flex-col *:flex-1">
+              <SubjectsCard subjects={profile.subjects} onChange={(subjects) => patch({ subjects })} />
+            </div>
+            <ProfileProgress items={getProfileItems(profile)} onPick={jumpTo} />
+          </div>
 
-      <SuggestedGroups subjects={profile.subjects} />
+          <SuggestedGroups subjects={profile.subjects} />
+        </>
+      )}
 
       <AccountCard profile={profile} />
     </div>

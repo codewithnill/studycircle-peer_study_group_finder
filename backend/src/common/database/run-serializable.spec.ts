@@ -53,6 +53,35 @@ describe('runSerializable', () => {
     expect(transaction).toHaveBeenCalledTimes(2);
   });
 
+  // builds the error that a raw query gives, with the reason inside.
+  function rawError(kind: string): Error {
+    return Object.assign(prismaError('P2010'), { meta: { driverAdapterError: { cause: { kind } } } });
+  }
+
+  // the leader lock is a raw query, so its collision must be tried again too.
+  it('tries again after a collision in a raw query', async () => {
+    transaction.mockRejectedValueOnce(rawError('TransactionWriteConflict')).mockResolvedValueOnce('done');
+
+    await expect(runSerializable(runner, work)).resolves.toBe('done');
+    expect(transaction).toHaveBeenCalledTimes(2);
+  });
+
+  // after the last try, the error carries the code that the filter turns into 409.
+  it('passes a repeated raw collision on as P2034', async () => {
+    transaction.mockRejectedValue(rawError('TransactionWriteConflict'));
+
+    await expect(runSerializable(runner, work)).rejects.toMatchObject({ code: 'P2034' });
+    expect(transaction).toHaveBeenCalledTimes(SERIALIZABLE_MAX_ATTEMPTS);
+  });
+
+  // a raw query that failed for another reason is not tried again.
+  it('does not try again after another raw query error', async () => {
+    transaction.mockRejectedValue(rawError('UniqueConstraintViolation'));
+
+    await expect(runSerializable(runner, work)).rejects.toMatchObject({ code: 'P2010' });
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
   // a collision every time: after the last try the error reaches the caller, and the filter answers 409.
   it('gives up after the maximum number of tries and passes the P2034 error on', async () => {
     const conflict = prismaError('P2034');
