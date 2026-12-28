@@ -143,20 +143,30 @@ export function GroupsTable() {
   const [subjectsFailed, setSubjectsFailed] = useState(false);
   // grows on "load the list again".
   const [subjectsAttempt, setSubjectsAttempt] = useState(0);
+  // true while a second try is on the way. the button shows "loading..." then.
+  const [subjectsRetrying, setSubjectsRetrying] = useState(false);
+
+  // starts one more try at loading the subject list.
+  function retrySubjects() {
+    setSubjectsRetrying(true);
+    setSubjectsAttempt((value) => value + 1);
+  }
 
   // loads the subject list.
   useEffect(() => {
     // turns true when the page is left, so a late reply is ignored.
     let ignore = false;
-    fetchAllSubjects()
-      .then((list) => {
-        if (ignore) return;
-        setSubjects(list);
-        setSubjectsFailed(false);
-      })
-      .catch(() => {
-        if (!ignore) setSubjectsFailed(true);
-      });
+    // a second try waits at least 600 milliseconds (a bit over half a second).
+    // without the wait, a quick failure changes nothing on screen, and the button looks broken.
+    const shortWait = new Promise((done) => setTimeout(done, subjectsAttempt > 0 ? 600 : 0));
+    // allSettled() waits for both to finish, even when the request fails.
+    Promise.allSettled([fetchAllSubjects(), shortWait]).then(([result]) => {
+      if (ignore) return;
+      // "fulfilled" means the request worked.
+      if (result.status === "fulfilled") setSubjects(result.value);
+      setSubjectsFailed(result.status === "rejected");
+      setSubjectsRetrying(false);
+    });
     return () => {
       ignore = true;
     };
@@ -187,16 +197,27 @@ export function GroupsTable() {
         <Select id="group-subject" label="Subject" options={subjectOptions} value={subjectId} placeholder="All subjects" emptyOptionLabel="All subjects" onChange={(value) => go({ subjectId: value, page: 1 })} />
       </div>
 
-      {subjectsFailed && (
+      {/* hidden while the big card shows or the groups load, so there is only one error at a time. */}
+      {subjectsFailed && !error && !isLoading && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm">
           <p className="text-danger">The subject list did not load.</p>
-          <button type="button" onClick={() => setSubjectsAttempt((value) => value + 1)} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            Load the list again
+          <button type="button" onClick={retrySubjects} disabled={subjectsRetrying} className={buttonStyles({ variant: "outline", size: "sm" })}>
+            {subjectsRetrying ? "Loading..." : "Load the list again"}
           </button>
         </div>
       )}
 
-      {error && <ErrorState title="Could not load the groups" message={error} onRetry={reload} />}
+      {error && (
+        <ErrorState
+          title="Could not load the groups"
+          message={error}
+          onRetry={() => {
+            // loads the groups again, and the subject list too when it also failed.
+            reload();
+            if (subjectsFailed) retrySubjects();
+          }}
+        />
+      )}
       {!error && !data && <LoadingState />}
 
       {!error && data && (
