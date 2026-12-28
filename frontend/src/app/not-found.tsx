@@ -1,10 +1,8 @@
-// borrows the Link component for the button back to the home page.
-import Link from "next/link";
+// borrows the shared card for "nothing here", so this screen matches the other missing-page screens.
+import { EmptyState } from "@/components/ui/empty-state";
 // borrows the full site header and footer, so the 404 page still looks like part of the site.
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-// borrows the shared button classes.
-import { buttonStyles } from "@/components/ui/button-styles";
 
 /**
  * the "page not found" page for every unknown address.
@@ -17,13 +15,13 @@ export default function NotFound() {
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-24 text-center sm:px-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-accent">404</p>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Page not found</h1>
-          <p className="text-muted">This page does not exist yet, or the address is wrong.</p>
-          <Link href="/" className={buttonStyles({ variant: "primary" })}>
-            Go to the home page
-          </Link>
+        <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+          <EmptyState
+            isPageTitle
+            title="Page not found"
+            message="Error 404. This page does not exist, or the address is wrong."
+            action={{ label: "Go to the home page", href: "/" }}
+          />
         </div>
       </main>
 
