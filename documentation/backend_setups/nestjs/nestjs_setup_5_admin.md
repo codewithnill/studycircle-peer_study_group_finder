@@ -2,7 +2,7 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, and subjects and levels.
 
-**Last change (27 December 2026):** first version, with Part 24.
+**Last change (28 December 2026):** added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
@@ -14,7 +14,7 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
-| `nestjs_setup_5_admin.md` (this file) | 102 to 106 |
+| `nestjs_setup_5_admin.md` (this file) | 102 to 111 |
 
 A Step or Part named in the text may be in another file. Use the table above.
 
@@ -26,6 +26,12 @@ A Step or Part named in the text may be in another file. Use the table above.
 - Step 104 — Dashboard Numbers and Tables
 - Step 105 — Subjects and Levels
 - Step 106 — Tests and Verify Part 24
+- Part 25 — The Admin Routes, Second Half
+- Step 107 — The Dashboard Graph Numbers
+- Step 108 — One Student for the Admin
+- Step 109 — Subject Search
+- Step 110 — Course Code Rules
+- Step 111 — Tests and Verify Part 25
 - Known Limits
 - Folder Structure (After the Admin Routes)
 - Troubleshooting
@@ -136,11 +142,81 @@ Postman tests 150 to 169 (in `postman_manual_api_tests_101_to_200.md`) are writt
 
 A controller method that returns a promise needs `void` in front of the call in a test that ignores the result. Without it, lint reports `no-floating-promises`.
 
+# Part 25 — The Admin Routes, Second Half
+
+**What problem this solves:** four numbers do not show how the platform changes over time, and a table row does not show whether a student really takes part. A long subject list is also hard to use without a search.
+
+No migration and no schema change.
+
+## Step 107 — The Dashboard Graph Numbers
+
+| Route | Success reply |
+|---|---|
+| `GET /admin/dashboard/trends?range=12m` | `range`, `bucket`, `totals`, `points`, `group_status`, `top_subjects` |
+
+| `range` | Points |
+|---|---|
+| `1m` | 30 days |
+| `3m` | 13 weeks |
+| `12m` (default) | 12 calendar months |
+
+All days are Bangladesh days. Any other word gives `400`. `group_status` and `top_subjects` (the 5 subjects with most groups) count all time.
+
+| File | What it does |
+|---|---|
+| `src/admin/dashboard-range.ts` (+ spec) | Cuts a range into points |
+| `src/admin/admin-trends.service.ts` (+ spec) | Counts students, groups, join requests, and sessions. It reads only dates and statuses |
+| `src/admin/dto/dashboard-trends.dto.ts` | Allows only the three range words |
+
+The reply of your own profile now also has `created_at` (`src/users/users.service.ts`), so the profile page can show the join date. A public profile does not have it.
+
+## Step 108 — One Student for the Admin
+
+| Route | Success reply |
+|---|---|
+| `GET /admin/users/:id` | Name, role, status, study details, join date, photo addresses, subjects, `stats`, `attendance_by_month` |
+| `GET /admin/users/:id/groups` | A page of the person's groups with `meta`, newest joined first |
+
+- `stats` holds `groups_now`, `groups_led`, `sessions_marked`, `sessions_attended`, `posts_shared`, and `files_shared`.
+- Cancelled sessions and deleted groups, posts, and files are not counted.
+- A suspended account is shown, with no photo addresses. An unknown or deleted id gives `404`.
+- **Safety:** there is no email, no password hash, and no text of any post or chat.
+
+| File | What it does |
+|---|---|
+| `src/admin/admin-student.service.ts` (+ spec) | The details, the counts, and the groups |
+| `src/admin/admin.controller.ts`, `admin.module.ts` (CHANGED) | The two routes |
+
+## Step 109 — Subject Search
+
+`GET /admin/subjects?q=physics` looks in the name, the category, and the course code. Capital letters are ignored. The count in `meta` uses the same search. `q` can have up to 150 characters.
+
+The query shape is `src/admin/dto/list-subjects.dto.ts`.
+
+## Step 110 — Course Code Rules
+
+| Rule | Status | Message |
+|---|---|---|
+| A course code has no small letter | `400` | `Use capital letters in the course code, for example CSC3215.` |
+| A course code belongs to one subject only | `409` | `A subject with this course code already exists, for example CSC3240 is used by Operating Systems.` |
+
+The code and the name in the second message come from the real row. An empty code is allowed on any number of subjects. Hidden subjects count too. Older rows with small letters stay until they are edited. The database has no rule for this, so the check is in `admin-lookups.service.ts`.
+
+## Step 111 — Tests and Verify Part 25
+
+Run from `backend/`:
+
+```powershell
+npm run test
+```
+
+The result was 681 tests in 72 suites, all passed. The new e2e tests were not written for this part, and the e2e run was not repeated.
+
 ## Known Limits
 
 | Limit | Plain-English explanation |
 |---|---|
-| No admin pages yet | Only the routes exist. The frontend comes later |
+| No e2e tests for Part 25 | The new routes have unit tests only |
 | Open reports stay at 0 | Students cannot send reports yet |
 | Activity rows cannot be read in the app | The log page is a later item. Use DBeaver |
 | The week is fixed to Bangladesh time | Another country would need a setting |
@@ -160,7 +236,10 @@ backend/
 │   │   ├── admin-lookups.service.ts       (NEW, + spec)
 │   │   ├── admin.constants.ts             (NEW)
 │   │   ├── dashboard-week.ts              (NEW, + spec)
-│   │   └── dto/                           (NEW: 6 DTO files, query-transforms.ts, 1 spec)
+│   │   ├── dashboard-range.ts             (NEW, + spec)
+│   │   ├── admin-trends.service.ts        (NEW, + spec)
+│   │   ├── admin-student.service.ts       (NEW, + spec)
+│   │   └── dto/                           (NEW: 8 DTO files, query-transforms.ts, 2 specs)
 │   └── auth/guards/roles.guard.ts         (CHANGED)
 └── test/
     ├── admin.e2e-spec.ts                  (NEW)
