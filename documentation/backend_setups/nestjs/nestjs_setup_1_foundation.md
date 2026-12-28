@@ -2,7 +2,7 @@
 
 **What this file is for:** starting the backend: the project, the database connection in NestJS, the shared API layer, the seed script, the tests, and the dependency audit. It also holds the tool versions and the old change log.
 
-**Last change (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, the links to the API shape file were changed to `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (28 December 2026):** the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (26 December 2026), the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, the links to the API shape file were changed to `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -14,6 +14,8 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
+| `nestjs_setup_5_admin.md` | 102 to 122 |
+| `nestjs_setup_6_reviews.md` | 123 to 125 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`.
 
