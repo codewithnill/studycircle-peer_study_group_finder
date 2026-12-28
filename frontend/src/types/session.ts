@@ -39,6 +39,27 @@ export type SessionAttendee = {
 };
 
 // one session with its people, as GET /sessions/:id gives it.
+// the review of the logged-in member.
+export type MyReview = {
+  id: number;
+  // from 1 to 5.
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+// the answer of GET /sessions/:id/reviews. it has two shapes:
+// a member gets "my_review", and the leader gets the numbers and the list without names.
+export type SessionReviews =
+  | { session_id: number; my_review: MyReview | null }
+  | {
+      session_id: number;
+      average_rating: number | null;
+      review_count: number;
+      reviews: { rating: number; comment: string | null }[];
+    };
+
 export type SessionDetails = StudySession & {
   attendees: SessionAttendee[];
 };

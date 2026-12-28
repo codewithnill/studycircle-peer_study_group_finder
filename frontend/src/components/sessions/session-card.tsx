@@ -8,6 +8,7 @@ import Link from "next/link";
 import { AttendancePanel } from "@/components/sessions/attendance-panel";
 import { lengthWords } from "@/components/sessions/session-form";
 import { SessionMenu } from "@/components/sessions/session-menu";
+import { OwnReview, ReviewForm, ReviewSummary, useReviews } from "@/components/sessions/session-reviews";
 import { SessionText } from "@/components/sessions/session-text";
 // borrows the shared button look, the "are you sure?" box, and the text box.
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -58,7 +59,7 @@ type SessionCardProps = {
  */
 export function SessionCard({ session, now, timeFormat, isLeader, isArchived, onEdit, onChanged, onFailed }: SessionCardProps) {
   // which extra box is open under the card.
-  const [panel, setPanel] = useState<"cancel" | "complete" | "people" | "attendance" | null>(null);
+  const [panel, setPanel] = useState<"cancel" | "complete" | "people" | "attendance" | "review" | "reviews" | null>(null);
   const [reason, setReason] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   // the people of the session. null while loading.
@@ -131,6 +132,14 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
   const shownPeople = isCompleted ? people?.filter((person) => person.attended === true) : people;
   const toggleButton = buttonStyles({ variant: "ghost", size: "sm" });
 
+  // the reviews are loaded only for completed sessions.
+  const { reviews, error: reviewError, reload: reloadReviews, setMyReview } = useReviews(session.id, isCompleted);
+  // the answer has "my_review" for a member, and "reviews" for the leader.
+  const myReview = reviews && "my_review" in reviews ? reviews.my_review : undefined;
+  const summary = reviews && "reviews" in reviews ? reviews : null;
+  // a member without a review can rate, unless the group is archived.
+  const canRate = !isLeader && !isArchived && myReview === null;
+
   return (
     <article className={`flex flex-col gap-3 rounded-2xl border border-l-4 border-line ${state.edge} bg-surface/70 p-5`}>
       {/* the top line: the big clock, the day and length, then the labels and the menu. */}
@@ -186,10 +195,28 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
                 {session.i_am_attending ? "✓ Attending · Take back" : "I will attend"}
               </button>
             )}
+            {isCompleted && canRate && (
+              <button type="button" aria-expanded={panel === "review"} className={buttonStyles({ variant: "outline", size: "sm" })}
+                onClick={() => setPanel(panel === "review" ? null : "review")}>
+                ★ Rate this session {panel === "review" ? "▴" : "▾"}
+              </button>
+            )}
+            {isLeader && summary && summary.review_count === 0 && <span className="text-sm text-muted">No reviews yet</span>}
             {isLeader && isCompleted && (
               <button type="button" aria-expanded={panel === "attendance"} className={buttonStyles({ variant: "outline", size: "sm" })}
                 onClick={() => setPanel(panel === "attendance" ? null : "attendance")}>
                 {panel === "attendance" ? "Hide attendance ▴" : "Attendance and report ▾"}
+              </button>
+            )}
+            {isLeader && summary && summary.review_count > 0 && (
+              <button type="button" aria-expanded={panel === "reviews"} className={buttonStyles({ variant: "outline", size: "sm" })}
+                onClick={() => {
+                  // opening loads the newest reviews.
+                  if (panel !== "reviews") reloadReviews();
+                  setPanel(panel === "reviews" ? null : "reviews");
+                }}>
+                ★ {summary.average_rating?.toFixed(1)} · {summary.review_count === 1 ? "1 review" : `${summary.review_count} reviews`}{" "}
+                {panel === "reviews" ? "▴" : "▾"}
               </button>
             )}
           </div>
@@ -224,6 +251,34 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
             </>
           )}
         </div>
+      )}
+
+      {isCompleted && reviewError && (
+        <p role="alert" className="text-sm text-danger">
+          Reviews could not be loaded. {reviewError}{" "}
+          <button type="button" onClick={reloadReviews} className="font-semibold underline">Try again</button>
+        </p>
+      )}
+
+      {/* the member's own review stays on the card. while it is edited, the form takes its place. */}
+      {myReview && panel !== "review" && <OwnReview review={myReview} onEdit={isArchived ? undefined : () => setPanel("review")} />}
+
+      {panel === "review" && !isArchived && (
+        <ReviewForm
+          sessionId={session.id}
+          review={myReview ?? null}
+          onCancel={() => setPanel(null)}
+          onSaved={(saved) => {
+            setMyReview(saved);
+            setPanel(null);
+            onChanged("Your review was saved.");
+          }}
+          onOutdated={onFailed}
+        />
+      )}
+
+      {panel === "reviews" && summary && summary.average_rating !== null && (
+        <ReviewSummary average={summary.average_rating} reviews={summary.reviews} />
       )}
 
       {panel === "complete" && (
