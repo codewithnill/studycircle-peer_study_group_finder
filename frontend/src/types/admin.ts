@@ -205,3 +205,19 @@ export type AdminImpact = {
   repeat_groups: { count: number; total_groups: number; percent: number | null };
   reviews: { average_rating: number | null; review_count: number };
 };
+
+// one row of the activity log, from GET /admin/actions.
+export type AdminLogEntry = {
+  id: number;
+  // the fixed word of the action, for example "suspended_user".
+  action: string;
+  target_type: string;
+  // text, because the id of a message can be too big for a javascript number.
+  target_id: string;
+  // the name or title of the target. "null" when it no longer exists.
+  target_name: string | null;
+  // extra facts, different from action to action.
+  details: Record<string, unknown> | null;
+  created_at: string;
+  admin: NamedItem;
+};
