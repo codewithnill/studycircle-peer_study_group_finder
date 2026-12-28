@@ -10,7 +10,8 @@ const PHYSICS = { id: 1, name: 'Physics', category: null, courseCode: null, isAc
 function fakePrisma() {
   const fake = {
     subject: {
-      findMany: jest.fn().mockResolvedValue([{ id: 1, name: 'Physics' }]),
+      count: jest.fn().mockResolvedValue(0),
+      findMany: jest.fn().mockResolvedValue([{ id: 1, name: 'Physics', courseCode: 'PHY1101' }]),
       findUnique: jest.fn().mockResolvedValue(PHYSICS),
       create: jest.fn().mockResolvedValue({ ...PHYSICS, id: 2, name: 'Algebra' }),
       update: jest.fn().mockResolvedValue({ ...PHYSICS, isActive: false }),
@@ -53,6 +54,29 @@ describe('AdminLookupsService', () => {
       'A subject with this name already exists',
     );
     expect(prisma.subject.create).not.toHaveBeenCalled();
+  });
+
+  // a code that another subject uses is refused, and the message names that subject.
+  it('refuses a course code that is already used', async () => {
+    await expect(service.createSubject(9, { name: 'Algebra', courseCode: 'PHY1101' })).rejects.toThrow(
+      'A subject with this course code already exists, for example PHY1101 is used by Physics.',
+    );
+    expect(prisma.subject.create).not.toHaveBeenCalled();
+  });
+
+  // a subject may keep its own code while it is edited.
+  it('lets a subject keep its own course code', async () => {
+    await expect(service.updateSubject(9, 1, { courseCode: 'PHY1101' })).resolves.toBeDefined();
+  });
+
+  // the search word is used on all three columns, for the rows and for the count.
+  it('searches the name, the category and the course code', async () => {
+    await service.listSubjects({ q: 'phy' });
+
+    const match = { contains: 'phy', mode: 'insensitive' };
+    const where = { OR: [{ name: match }, { category: match }, { courseCode: match }] };
+    expect(prisma.subject.count).toHaveBeenCalledWith({ where });
+    expect(prisma.subject.findMany.mock.calls[0][0].where).toEqual(where);
   });
 
   // hiding is logged with its own word.

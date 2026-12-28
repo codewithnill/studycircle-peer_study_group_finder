@@ -1,13 +1,15 @@
 // imports "Transform". it runs a small cleaning function on a value before the checks run.
 import { Transform } from 'class-transformer';
 // imports the check decorators. "ValidateIf" runs the checks only when its test says so.
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 // imports the shared text cleaners.
 import { trimText, trimToNull } from '../../common/utils/text-transforms';
 // imports the column size limits.
 import {
   SUBJECT_CATEGORY_MAX_LENGTH,
+  SUBJECT_COURSE_CODE_CAPITALS_MESSAGE,
   SUBJECT_COURSE_CODE_MAX_LENGTH,
+  SUBJECT_COURSE_CODE_PATTERN,
   SUBJECT_NAME_MAX_LENGTH,
 } from '../admin.constants';
 
@@ -33,6 +35,8 @@ export class UpdateSubjectDto {
   @Transform(trimToNull)
   @IsString()
   @MaxLength(SUBJECT_COURSE_CODE_MAX_LENGTH)
+  // @Matches() refuses a small letter. the code is not changed by the server.
+  @Matches(SUBJECT_COURSE_CODE_PATTERN, { message: SUBJECT_COURSE_CODE_CAPITALS_MESSAGE })
   courseCode?: string | null;
 
   // false hides the subject, and true shows it again. the client sends is_active.
