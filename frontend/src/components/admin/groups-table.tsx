@@ -20,6 +20,8 @@ import { PersonLink } from "@/components/admin/user-hover-card";
 import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
 // borrows the "are you sure?" popup and the shape of its question.
 import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
+// borrows the popup that lists the join questions of a group.
+import { JoinQuestionsDialog } from "@/components/admin/join-questions-dialog";
 // borrows the words and requests of the four group actions.
 import { flagGroupQuestion, removeGroupQuestion, restoreGroupQuestion, unflagGroupQuestion } from "@/lib/moderation";
 // borrows the shared table look.
@@ -191,6 +193,8 @@ export function GroupsTable() {
 
   // the question in the popup, or null while the popup is closed.
   const [question, setQuestion] = useState<ModerationQuestion | null>(null);
+  // the group whose questions are on screen, or null while that popup is closed.
+  const [questionsGroup, setQuestionsGroup] = useState<AdminGroup | null>(null);
   // a short line after an action, for example "Rafi was suspended."
   const [notice, setNotice] = useState("");
 
@@ -207,21 +211,19 @@ export function GroupsTable() {
     reload();
   }
 
-  // a removed group gets a "restore" button. every other group gets the arrow menu.
+  // every row gets the arrow menu. a removed group can only be restored or read.
   function rowActions(group: AdminGroup) {
-    if (group.status === "removed") {
-      return (
-        <button type="button" onClick={() => ask(restoreGroupQuestion(group))} aria-label={`Restore ${group.title}`} className={buttonStyles({ variant: "outline", size: "sm" })}>
-          Restore
-        </button>
-      );
-    }
-    const items: MenuItem[] = [
-      group.is_flagged
-        ? { label: "Remove flag", onSelect: () => ask(unflagGroupQuestion(group)) }
-        : { label: "Flag for later", onSelect: () => ask(flagGroupQuestion(group)) },
-      { label: "Remove group", danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
-    ];
+    const view: MenuItem = { label: "View group questions", onSelect: () => setQuestionsGroup(group) };
+    const items: MenuItem[] =
+      group.status === "removed"
+        ? [view, { label: "Restore", onSelect: () => ask(restoreGroupQuestion(group)) }]
+        : [
+            view,
+            group.is_flagged
+              ? { label: "Remove flag", onSelect: () => ask(unflagGroupQuestion(group)) }
+              : { label: "Flag for later", onSelect: () => ask(flagGroupQuestion(group)) },
+            { label: "Remove group", danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
+          ];
     return <ActionMenu label={`Actions for ${group.title}`} items={items} />;
   }
 
@@ -368,6 +370,7 @@ export function GroupsTable() {
       )}
 
       {/* the popup exists only while open, so every opening starts fresh. */}
+      {questionsGroup && <JoinQuestionsDialog group={questionsGroup} onClose={() => setQuestionsGroup(null)} />}
       {question && <ModerationDialog question={question} onClose={() => setQuestion(null)} onDone={handleDone} />}
     </div>
   );

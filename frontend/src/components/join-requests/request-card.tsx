@@ -44,8 +44,8 @@ type RequestCardProps = {
 };
 
 /**
- * one waiting request: who asks, what they wrote, and the approve and reject controls.
- * safety: the name and the message come from another person. react shows them as plain text, so they never run as code.
+ * one waiting request: who asks, what they answered, and the approve and reject controls.
+ * safety: the name and the answers come from another person. react shows them as plain text, so they never run as code.
  */
 export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: RequestCardProps) {
   // the part of the card that shows now.
@@ -151,10 +151,25 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
         </div>
       </div>
 
-      {/* the student's note. "whitespace-pre-line" keeps the line breaks. */}
-      <p className="rounded-xl border border-line bg-background/60 p-4 text-sm wrap-break-word whitespace-pre-line">
-        {request.message ?? <span className="text-muted">No message.</span>}
-      </p>
+      {/* the answers. a "dl" is a list of pairs: here a question and its answer. */}
+      {request.answers.length > 0 && (
+        <dl className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4 text-sm wrap-anywhere">
+          {request.answers.map((item) => (
+            <div key={item.id}>
+              <dt className="text-xs text-muted">{item.question}</dt>
+              {/* "whitespace-pre-line" keeps the line breaks. */}
+              <dd className="mt-0.5 whitespace-pre-line">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {/* an old note, sent before join questions existed. */}
+      {request.message && (
+        <p className="rounded-xl border border-line bg-background/60 p-4 text-sm wrap-break-word whitespace-pre-line">
+          {request.message}
+        </p>
+      )}
 
       {/* "role=alert" makes a screen reader read the message at once. */}
       {error && (

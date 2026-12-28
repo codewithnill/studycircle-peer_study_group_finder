@@ -7,6 +7,8 @@ import type { FieldErrors } from "@/lib/api-error";
 import { todayInBangladesh } from "@/lib/exam-date";
 // borrows the type of the search filters, to read what a student searched for.
 import type { GroupFilters } from "@/lib/group-search";
+// borrows the limits of join questions.
+import { JOIN_QUESTION_MAX_LENGTH, JOIN_QUESTION_MIN_LENGTH, JOIN_QUESTIONS_MAX } from "@/lib/join-requests";
 // borrows the shapes of a group and of one subject or level row.
 import type { GroupDetails, LookupOption } from "@/types/group";
 
@@ -38,6 +40,8 @@ export type GroupFormValues = {
   location: string;
   max_size: string;
   members_can_post: boolean;
+  // the join questions, in the order they are asked.
+  questions: string[];
 };
 
 // a form with nothing filled in.
@@ -52,6 +56,7 @@ export const EMPTY_GROUP_FORM: GroupFormValues = {
   location: "",
   max_size: "",
   members_can_post: false,
+  questions: [],
 };
 
 // the order of the boxes on the screen, so the cursor can jump to the first problem.
@@ -100,6 +105,13 @@ export function checkGroupForm(
     errors.exam_date = [EXAM_DATE_IN_PAST_MESSAGE];
   }
 
+  // each question box must hold enough words. the key says which box is wrong, for example "questions_0".
+  values.questions.forEach((question, index) => {
+    const length = question.trim().length;
+    if (length === 0) errors[`questions_${index}`] = ["Write the question, or remove it"];
+    else if (length < JOIN_QUESTION_MIN_LENGTH) errors[`questions_${index}`] = [`Write at least ${JOIN_QUESTION_MIN_LENGTH} characters.`];
+  });
+
   // the size must be digits only, inside the range.
   const size = values.max_size.trim();
   if (!/^\d+$/.test(size) || Number(size) < GROUP_SIZE_MIN || Number(size) > GROUP_SIZE_MAX) {
@@ -125,13 +137,15 @@ export function toGroupBody(values: GroupFormValues) {
     location: values.location.trim() || undefined,
     max_size: Number(values.max_size),
     members_can_post: values.members_can_post,
+    // an empty list means "no questions".
+    questions: values.questions.map((question) => question.trim()),
   };
 }
 
 /**
  * turns a saved group into the values of the form, for the edit page.
  */
-export function groupToFormValues(group: GroupDetails): GroupFormValues {
+export function groupToFormValues(group: GroupDetails, questions: string[] = []): GroupFormValues {
   return {
     title: group.title,
     // dropdowns and boxes work with text, so numbers become text. a missing value becomes "".
@@ -144,6 +158,8 @@ export function groupToFormValues(group: GroupDetails): GroupFormValues {
     location: group.location ?? "",
     max_size: String(group.max_size),
     members_can_post: group.members_can_post,
+    // the questions come from their own request, so they are passed in.
+    questions,
   };
 }
 
@@ -185,6 +201,13 @@ export function readGroupDraft(userId: number): GroupFormValues | null {
       } else if (typeof saved[key] === "string") {
         values[key] = saved[key];
       }
+    }
+    // the questions are a list, so they are checked on their own. only texts are kept, and no more than the limit.
+    if (Array.isArray(saved.questions)) {
+      values.questions = saved.questions
+        .filter((item): item is string => typeof item === "string")
+        .slice(0, JOIN_QUESTIONS_MAX)
+        .map((item) => item.slice(0, JOIN_QUESTION_MAX_LENGTH));
     }
     return values;
   } catch {

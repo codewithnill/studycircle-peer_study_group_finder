@@ -2,10 +2,17 @@
 import { api } from "@/lib/api";
 // borrows the shape of the "meta" block of a list, and the shape of one request. "import type" loads no running code.
 import type { PageMeta } from "@/types/group";
-import type { LeaderJoinRequest, MyJoinRequest } from "@/types/join-request";
+import type { JoinQuestion, LeaderJoinRequest, MyJoinRequest } from "@/types/join-request";
 
-// the longest message the server accepts. it must stay the same as the backend limit.
-export const JOIN_MESSAGE_MAX_LENGTH = 500;
+// the limits of join questions and answers. they must stay the same as the backend limits.
+export const JOIN_QUESTIONS_MAX = 5;
+export const JOIN_QUESTION_MIN_LENGTH = 5;
+export const JOIN_QUESTION_MAX_LENGTH = 200;
+export const JOIN_ANSWER_MAX_LENGTH = 500;
+
+// exact copies of two server messages. both mean that the leader changed the questions.
+export const QUESTIONS_CHANGED_MESSAGE = "The questions have changed. Please reload";
+export const ANSWER_ALL_QUESTIONS_MESSAGE = "Please answer every question. Reload the page if the questions changed";
 
 // how many requests one page of "my requests" shows.
 export const REQUESTS_PER_PAGE = 10;
@@ -46,13 +53,34 @@ export async function findMyLatestRequest(groupId: number): Promise<MyJoinReques
 }
 
 /**
- * sends a new join request. an empty message is allowed.
+ * gives the questions of a group, in order.
+ * safety: the server answers only the leader and a student who may ask to join right now.
+ */
+export async function listJoinQuestions(groupId: number): Promise<JoinQuestion[]> {
+  const response = await api.get<{ data: JoinQuestion[] }>(`/groups/${groupId}/join-questions`);
+  return response.data.data;
+}
+
+/**
+ * sends a new join request with one answer for each question.
  * safety: the server takes the student from the login cookie, so no user id is sent.
  */
-export async function sendJoinRequest(groupId: number, message: string): Promise<MyJoinRequest> {
-  const response = await api.post<{ data: MyJoinRequest }>(`/groups/${groupId}/join-requests`, {
-    message: message.trim(),
-  });
+export async function sendJoinRequest(
+  groupId: number,
+  answers: { question_id: number; answer: string }[],
+): Promise<MyJoinRequest> {
+  const response = await api.post<{ data: MyJoinRequest }>(`/groups/${groupId}/join-requests`, { answers });
+  return response.data.data;
+}
+
+/**
+ * changes the student's own answers. the server allows it only while the request is pending.
+ */
+export async function updateJoinAnswers(
+  requestId: number,
+  answers: { id: number; answer: string }[],
+): Promise<MyJoinRequest> {
+  const response = await api.patch<{ data: MyJoinRequest }>(`/join-requests/${requestId}/answers`, { answers });
   return response.data.data;
 }
 

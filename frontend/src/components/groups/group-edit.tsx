@@ -17,13 +17,15 @@ import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the helpers that fill the form and build the request body.
 import { groupToFormValues, toGroupUpdateBody, type GroupFormValues } from "@/lib/group-form";
+// borrows the call that reads the group's join questions.
+import { listJoinQuestions } from "@/lib/join-requests";
 // borrows the shapes of the replies. "import type" loads no running code.
 import type { GroupDetails, LookupOption } from "@/types/group";
 
 // the four situations of the page.
 type EditState =
   | { status: "loading" }
-  | { status: "ready"; group: GroupDetails; subjects: LookupOption[]; levels: LookupOption[] }
+  | { status: "ready"; group: GroupDetails; subjects: LookupOption[]; levels: LookupOption[]; questions: string[] }
   | { status: "not-found" }
   | { status: "error"; message: string };
 
@@ -65,14 +67,18 @@ export function GroupEdit({ groupId }: { groupId: string }) {
       api.get<{ data: LookupOption[] }>("/subjects"),
       api.get<{ data: LookupOption[] }>("/levels"),
     ])
-      .then(([group, subjects, levels]) => {
-        if (ignore) return;
+      .then(async ([group, subjects, levels]) => {
         const details = group.data.data;
+        // only the leader gets a form, so only then are the questions asked for.
+        // without them the form must not open, or a save would remove the saved ones.
+        const questions = details.my_role === "leader" ? await listJoinQuestions(details.id) : [];
+        if (ignore) return;
         setState({
           status: "ready",
           group: details,
           subjects: withCurrent(subjects.data.data, details.subject),
           levels: withCurrent(levels.data.data, details.level),
+          questions: questions.map((item) => item.question),
         });
       })
       .catch((error: unknown) => {
@@ -181,12 +187,14 @@ export function GroupEdit({ groupId }: { groupId: string }) {
 
       <GroupForm
         // the form always starts from the saved values. no draft is kept.
-        initialValues={groupToFormValues(group)}
+        initialValues={groupToFormValues(group, state.questions)}
         subjects={state.subjects}
         levels={state.levels}
         submitLabel="Save changes"
         busyLabel="Saving..."
         submitIcon={null}
+        // nothing can be saved until the leader changes something.
+        requireChange
         cancelHref={`/groups/${group.id}`}
         savedExamDate={group.exam_date ?? ""}
         onSubmit={saveGroup}
