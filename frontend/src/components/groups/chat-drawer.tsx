@@ -5,6 +5,8 @@
 import { useEffect, useRef } from "react";
 // borrows the chat itself.
 import { ChatPanel } from "@/components/groups/chat-panel";
+// borrows the helper that makes two letters from a name.
+import { getInitials } from "@/lib/initials";
 // borrows the type that says why the chat closed.
 import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the shape of a group.
@@ -42,12 +44,19 @@ export function ChatDrawer({ group, onClose, onLost }: ChatDrawerProps) {
       }}
       className="fixed right-0 bottom-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-surface sm:right-5 sm:bottom-5 sm:h-136 sm:max-h-[calc(100dvh-6rem)] sm:w-96 sm:rounded-2xl sm:border sm:border-primary/70 sm:shadow-glow"
     >
-      {/* the top bar: the group name, and the close button. */}
-      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-raised px-4 py-3">
-        <div className="min-w-0">
+      {/* the top bar: two letters of the group, the group name, and the close button. */}
+      <div className="flex items-center gap-3 border-b border-line bg-linear-to-r from-primary-strong/30 to-electric/15 px-4 py-3">
+        {/* decoration only, because the name is written next to it. */}
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-xs font-bold text-white">
+          {getInitials(group.title)}
+        </span>
+        {/* "flex-1" takes the free width, so the close button stays at the right end. */}
+        <div className="min-w-0 flex-1">
           {/* "truncate" cuts a long title with "...". */}
           <h2 className="truncate font-display text-base font-semibold">{group.title}</h2>
-          <p className="text-xs text-muted">Group chat</p>
+          <p className="text-xs text-muted">
+            Group chat · {group.member_count} {group.member_count === 1 ? "member" : "members"}
+          </p>
         </div>
         <button
           ref={closeRef}

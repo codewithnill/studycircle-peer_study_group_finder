@@ -2,8 +2,10 @@
 "use client";
 
 // useLayoutEffect runs before the screen is painted, so scrolling does not "jump" visibly.
-// useRef holds the scroll box. useState holds the delete error.
-import { useLayoutEffect, useRef, useState } from "react";
+// useRef holds the scroll box. useState holds values such as the delete error.
+// useEffect runs code after a draw, and useCallback keeps the same function between draws.
+// "Fragment" is an invisible wrapper: it holds the day line and the message together.
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 // borrows the message bubble and the message box.
 import { ChatComposer } from "@/components/groups/chat-composer";
 import { ChatMessageItem } from "@/components/groups/chat-message-item";
@@ -13,8 +15,12 @@ import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the logged-in person, to know which messages are their own.
 import { useAuth } from "@/hooks/use-auth";
+// borrows the hook that downloads a private photo.
+import { usePhoto } from "@/hooks/use-photo";
 // borrows the chat logic.
 import { useGroupChat, type ChatLostReason } from "@/hooks/use-group-chat";
+// borrows the helpers for the day lines and for grouping bubbles.
+import { formatDay, isSameDay, isSameGroup } from "@/lib/chat-time";
 // borrows the shape of a group.
 import type { GroupDetails } from "@/types/group";
 
@@ -26,6 +32,29 @@ type ChatPanelProps = {
   onLost: (reason: ChatLostReason) => void;
 };
 
+// what the photo loader needs: whose photo, and where to report the result.
+type PhotoLoaderProps = {
+  userId: number;
+  onLoad: (userId: number, src: string | null) => void;
+};
+
+/**
+ * downloads the photo of one writer and draws nothing.
+ * one loader per person means one download, even when the person has many groups of bubbles.
+ * safety: the server only sends a photo to a logged-in person.
+ */
+function PhotoLoader({ userId, onLoad }: PhotoLoaderProps) {
+  // null while loading, and when the person has no photo.
+  const src = usePhoto(`/api/v1/users/${userId}/avatar`);
+  // hands the result to the panel each time it changes.
+  useEffect(() => {
+    onLoad(userId, src);
+    // forgets the address when the loader goes away, because the address stops working then.
+    return () => onLoad(userId, null);
+  }, [userId, src, onLoad]);
+  return null;
+}
+
 /**
  * the messages and the message box of a group's chat. newest messages are at the bottom.
  * scrolling to the top loads older ones.
@@ -34,6 +63,14 @@ export function ChatPanel({ group, onLost }: ChatPanelProps) {
   const { user } = useAuth();
   const chat = useGroupChat(group.id, onLost);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // the photo address of each writer, found by the person's id.
+  const [photos, setPhotos] = useState<Record<number, string | null>>({});
+  // saves one photo address. "useCallback" keeps the function the same, so the loaders do not rerun.
+  const savePhoto = useCallback((userId: number, src: string | null) => {
+    setPhotos((current) => ({ ...current, [userId]: src }));
+  }, []);
+  // the ids of the other writers, each one once. a "Set" removes repeats.
+  const writerIds = [...new Set(chat.messages.map((message) => message.author.id))].filter((id) => id !== user?.id);
 
   const boxRef = useRef<HTMLDivElement>(null);
   // true while the reader is at the bottom. then new messages scroll into view.
@@ -132,18 +169,37 @@ export function ChatPanel({ group, onLost }: ChatPanelProps) {
                 )}
               </div>
             )}
-            <ul className="flex flex-col gap-4">
-              {chat.messages.map((message) => {
+            {/* draws nothing. it only downloads the photos. */}
+            {writerIds.map((id) => (
+              <PhotoLoader key={id} userId={id} onLoad={savePhoto} />
+            ))}
+            {/* the space between bubbles is set by each bubble itself. */}
+            <ul className="flex flex-col">
+              {chat.messages.map((message, index) => {
                 const isOwn = message.author.id === user?.id;
+                // the neighbours decide where a group of bubbles starts and ends.
+                const previous = chat.messages[index - 1];
+                const next = chat.messages[index + 1];
+                // the first message of each day gets a day line above it.
+                const startsDay = !previous || !isSameDay(previous.created_at, message.created_at);
                 return (
-                  <ChatMessageItem
-                    key={message.id}
-                    message={message}
-                    isOwn={isOwn}
-                    // safety: this only shows the button. the server checks every delete.
-                    canDelete={!isArchived && (isOwn || group.my_role === "leader")}
-                    onDelete={handleDelete}
-                  />
+                  <Fragment key={message.id}>
+                    {startsDay && (
+                      <li className="mt-3 self-center rounded-full border border-line bg-surface-raised px-3 py-0.5 text-xs text-muted">
+                        {formatDay(message.created_at)}
+                      </li>
+                    )}
+                    <ChatMessageItem
+                      message={message}
+                      isOwn={isOwn}
+                      startsGroup={!previous || !isSameGroup(previous, message)}
+                      endsGroup={!next || !isSameGroup(message, next)}
+                      photo={photos[message.author.id] ?? null}
+                      // safety: this only shows the button. the server checks every delete.
+                      canDelete={!isArchived && (isOwn || group.my_role === "leader")}
+                      onDelete={handleDelete}
+                    />
+                  </Fragment>
                 );
               })}
             </ul>

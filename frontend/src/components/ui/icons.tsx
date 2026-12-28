@@ -120,3 +120,95 @@ export function FlagIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a small arrow that points down, for the actions of a message.
+ */
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
+/**
+ * a bin, for "Delete".
+ */
+export function TrashIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" />
+    </Icon>
+  );
+}
+
+/**
+ * a paper plane, for "Send".
+ */
+export function SendIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M21 3 3 10l7 3 3 7Z" />
+      <path d="M10 13 21 3" />
+    </Icon>
+  );
+}
+
+/**
+ * a tick, for something that worked.
+ */
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+/**
+ * a clock, for "please wait".
+ */
+export function ClockIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </Icon>
+  );
+}
+
+/**
+ * a magnifying glass with a cross, for something that is gone.
+ */
+export function NotFoundIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M8.5 8.5l5 5M13.5 8.5l-5 5" />
+    </Icon>
+  );
+}
+
+/**
+ * a warning triangle, for a problem.
+ */
+export function WarningIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 3.5 2.5 20h19Z" />
+      <path d="M12 10v4.5M12 17.5h.01" />
+    </Icon>
+  );
+}
+
+/**
+ * a crossed out radio signal, for "no connection".
+ */
+export function NoConnectionIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-3-2M2 9.5a15 15 0 0 1 4-2.6M22 9.5A15 15 0 0 0 10.5 5.6M12 20h.01" />
+    </Icon>
+  );
+}
