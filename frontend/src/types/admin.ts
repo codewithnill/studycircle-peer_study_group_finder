@@ -106,3 +106,40 @@ export type DashboardTrends = {
   group_status: Record<GroupStatus, number>;
   top_subjects: { id: number; name: string; groups: number }[];
 };
+
+// everything about one person, from GET /admin/users/:id.
+// safety: there is no email here, because the server does not send it.
+export type AdminStudent = {
+  id: number;
+  name: string;
+  role: "student" | "admin";
+  status: UserStatus;
+  department: string | null;
+  academic_year: number | null;
+  bio: string | null;
+  created_at: string;
+  // null when there is no photo, and always null for a suspended account.
+  avatar_url: string | null;
+  cover_url: string | null;
+  subjects: NamedItem[];
+  stats: {
+    groups_now: number;
+    groups_led: number;
+    sessions_marked: number;
+    sessions_attended: number;
+    posts_shared: number;
+    files_shared: number;
+  };
+  // six months, oldest first. "start" is the first day of the month, for example "2026-12-01".
+  attendance_by_month: { start: string; attended: number }[];
+};
+
+// one group of a person, from GET /admin/users/:id/groups.
+export type AdminStudentGroup = {
+  id: number;
+  title: string;
+  status: GroupStatus;
+  subject: NamedItem;
+  role: "leader" | "member";
+  joined_at: string;
+};

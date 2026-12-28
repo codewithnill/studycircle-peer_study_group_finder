@@ -25,6 +25,8 @@ type ProfileHeroProps = {
   tag?: string;
   // optional buttons shown beside the name.
   action?: ReactNode;
+  // the colors of the strip shown when there is no cover photo.
+  coverColors?: string;
   // given only on the own profile. it turns the photo buttons on.
   onPhotoChange?: (kind: PhotoKind, url: string | null) => void;
 };
@@ -34,7 +36,7 @@ const TAG = "max-w-full rounded-full border px-3 py-1 text-xs font-semibold wrap
 
 // the top banner of a profile: a clear cover, the profile photo over it, the name, and two tags.
 // both profile pages use it, so they look the same.
-export function ProfileHero({ profile, tag, action, onPhotoChange }: ProfileHeroProps) {
+export function ProfileHero({ profile, tag, action, onPhotoChange, coverColors = "from-primary-strong/50 via-surface-raised to-electric/40" }: ProfileHeroProps) {
   // downloads both photos. a null address sends no request.
   const avatar = usePhoto(profile.avatar_url);
   const cover = usePhoto(profile.cover_url);
@@ -53,7 +55,7 @@ export function ProfileHero({ profile, tag, action, onPhotoChange }: ProfileHero
         <CoverCropper key={coverEditor.chosen.preview} editor={coverEditor} />
       ) : (
         // the same 4 by 1 shape on every screen, so the cover looks exactly as it was placed.
-        <div className="relative aspect-4/1 w-full rounded-t-3xl bg-linear-to-r from-primary-strong/50 via-surface-raised to-electric/40">
+        <div className={`relative aspect-4/1 w-full rounded-t-3xl bg-linear-to-r ${coverColors}`}>
           {cover && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt={`Cover photo of ${profile.name}`} className="absolute inset-0 h-full w-full rounded-t-3xl object-cover" />

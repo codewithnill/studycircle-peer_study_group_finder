@@ -76,6 +76,8 @@ type StatCardProps = {
   value: number;
   // the line under the number.
   note: string;
+  // a sign written after the number, for example "%".
+  suffix?: string;
   // a share from 0 to 100. when given, a fill bar is drawn.
   percent?: number;
   // the values of the small graph. when given, the graph is drawn.
@@ -87,7 +89,7 @@ type StatCardProps = {
 /**
  * one number of the dashboard, in its own color. it goes inside a "dl" (a list of names and values).
  */
-export function StatCard({ color, icon, label, value, note, percent, trend, chip = false }: StatCardProps) {
+export function StatCard({ color, icon, label, value, note, suffix = "", percent, trend, chip = false }: StatCardProps) {
   const rgb = STAT_COLORS[color];
   // the number on screen. it climbs to the real value, and moves again when the value changes.
   // the movement waits until the card is on the screen.
@@ -134,8 +136,14 @@ export function StatCard({ color, icon, label, value, note, percent, trend, chip
       {/* "tabular-nums" gives every digit the same width, so the number does not shake. */}
       <dd className="px-5 font-display text-4xl font-bold tabular-nums">
         {/* screen readers hear only the real number, not every step of the counting. */}
-        <span aria-hidden="true">{Math.round(animated)}</span>
-        <span className="sr-only">{value}</span>
+        <span aria-hidden="true">
+          {Math.round(animated)}
+          {suffix}
+        </span>
+        <span className="sr-only">
+          {value}
+          {suffix}
+        </span>
       </dd>
       <dd className="px-5 pt-2 pb-4 text-xs">{noteLine}</dd>
       {percent !== undefined && (

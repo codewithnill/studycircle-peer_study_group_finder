@@ -42,23 +42,12 @@ const YEAR_WORDS: Record<number, string> = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4
 type Position = { top: number; left: number };
 
 /**
- * the "view profile" button of one person. a suspended account gets a greyed word in place of a link,
- * because the server hides the profile of a suspended account from everyone.
+ * the "view profile" button of one person. it works for suspended accounts too,
+ * because the admin page reads them through its own route.
  */
 export function ViewProfileButton({ user }: { user: AdminUser }) {
-  const classes = `${buttonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap`;
-
-  if (user.status === "suspended") {
-    return (
-      // aria-disabled tells a screen reader that this cannot be used.
-      <span aria-disabled="true" title="Not available while the account is suspended" className={`${classes} cursor-not-allowed opacity-40`}>
-        View profile
-      </span>
-    );
-  }
-
   return (
-    <Link href={`/users/${user.id}`} aria-label={`View profile of ${user.name}`} className={classes}>
+    <Link href={`/users/${user.id}`} aria-label={`View profile of ${user.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap`}>
       View profile
     </Link>
   );
@@ -151,17 +140,13 @@ function CardBody({ user, data }: { user: AdminUser; data: ReturnType<typeof use
             ))}
           </dl>
         )}
-        {isSuspended ? (
-          <p className="mt-3 px-2 text-sm text-muted">The full profile is hidden while the account is suspended.</p>
-        ) : (
-          <Link
-            href={`/users/${user.id}`}
-            aria-label={`View profile of ${user.name}`}
-            className={`mt-3 w-full rounded-lg bg-linear-to-r px-4 py-2 font-display text-sm font-semibold text-white transition hover:brightness-110 ${look.button}`}
-          >
-            View profile
-          </Link>
-        )}
+        <Link
+          href={`/users/${user.id}`}
+          aria-label={`View profile of ${user.name}`}
+          className={`mt-3 w-full rounded-lg bg-linear-to-r px-4 py-2 font-display text-sm font-semibold text-white transition hover:brightness-110 ${isSuspended ? "from-slate-600 to-slate-700" : look.button}`}
+        >
+          View profile
+        </Link>
       </div>
     </div>
   );
@@ -257,16 +242,9 @@ export function PersonWithCard({ user }: { user: AdminUser }) {
       <div className="min-w-0">
         {/* a name is never underlined. */}
         <p className="font-semibold wrap-break-word">
-          {user.status === "suspended" ? (
-            // tabIndex lets the keyboard reach the name, so the card can open.
-            <span tabIndex={0} onFocus={openSoon} onBlur={closeSoon} {...hover}>
-              {user.name}
-            </span>
-          ) : (
-            <Link href={`/users/${user.id}`} onFocus={openSoon} onBlur={closeSoon} {...hover}>
-              {user.name}
-            </Link>
-          )}
+          <Link href={`/users/${user.id}`} onFocus={openSoon} onBlur={closeSoon} {...hover}>
+            {user.name}
+          </Link>
         </p>
         <p className="text-xs break-all text-muted">{user.email}</p>
       </div>

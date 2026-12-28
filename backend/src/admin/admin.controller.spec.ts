@@ -3,6 +3,7 @@ import { AdminController } from './admin.controller';
 // imports the service types, so fakes can stand in for them.
 import type { AdminService } from './admin.service';
 import type { AdminTrendsService } from './admin-trends.service';
+import type { AdminStudentService } from './admin-student.service';
 // imports the name of the roles mark, the same one the roles guard reads.
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 // imports the fixed role words.
@@ -20,17 +21,26 @@ describe('AdminController', () => {
     // a fake service that remembers its calls.
     const service = { getDashboard: jest.fn(), listUsers: jest.fn(), listGroups: jest.fn() };
     const trends = { getTrends: jest.fn() };
-    const controller = new AdminController(service as unknown as AdminService, trends as unknown as AdminTrendsService);
+    const students = { getStudent: jest.fn(), listStudentGroups: jest.fn() };
+    const controller = new AdminController(
+      service as unknown as AdminService,
+      trends as unknown as AdminTrendsService,
+      students as unknown as AdminStudentService,
+    );
 
     // "void" says that the result is ignored on purpose.
     void controller.getDashboard();
     void controller.listUsers({ q: 'a' });
     void controller.listGroups({ subjectId: 1 });
     void controller.getTrends({ range: '3m' });
+    void controller.getStudent(7);
+    void controller.listStudentGroups(7, { page: 2 });
 
     expect(service.getDashboard).toHaveBeenCalled();
     expect(trends.getTrends).toHaveBeenCalledWith('3m');
     expect(service.listUsers).toHaveBeenCalledWith({ q: 'a' });
     expect(service.listGroups).toHaveBeenCalledWith({ subjectId: 1 });
+    expect(students.getStudent).toHaveBeenCalledWith(7);
+    expect(students.listStudentGroups).toHaveBeenCalledWith(7, { page: 2 });
   });
 });
