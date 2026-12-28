@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 101 onward, up to 200.
 
-**Last change (28 December 2026):** added tests 150 to 169 for the admin area. They are written but not done yet. Before that (26 December 2026), these tests were moved out of the old single test file.
+**Last change (28 December 2026):** added tests 170 to 200 for reports, suspensions, group actions, and the activity log. They are written but not done yet. Before that (also 28 December 2026), added tests 150 to 169 for the admin area. Before that (26 December 2026), these tests were moved out of the old single test file.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file. After its 100th test, start a new file (the next one is `postman_manual_api_tests_201_to_300.md`).
 
@@ -96,6 +96,7 @@
 | 10 | 23 December 2026 | 117 to 138 | Group files (upload, list, download, blocked types, size limit, access, delete, archived group, rate limit) and profile and cover photos (upload, view, profile addresses, refused uploads, remove, suspended account, rate limit). |
 | 11 | 26 December 2026 | 139 to 149 | Group rule fixes and closing a group (archived edit, ended session edit, not open and full messages, close with the DBeaver rows, the notification, a session in a closed group, reopen, archive, a refused move, a member refused). All passed. |
 | 12 | Not done yet | 150 to 169 | The admin area (dashboard and graph numbers, users and groups tables, one student and their groups, subjects and levels, refusals, the account date on the own profile). Written on 28 December 2026 from the code, and not run in Postman yet. |
+| 13 | Not done yet | 170 to 200 | Reports, the admin reports queue, flag, remove and restore a group, suspend, unsuspend and soft delete a user, the activity log, and the report rate limit. Written on 28 December 2026 from the code, and not run in Postman yet. |
 
 ## 7. Test Details
 
@@ -1819,5 +1820,588 @@ GET http://localhost:3000/api/v1/users/me/profile
 Body: none.
 
 **Expected:** status `200 OK`. `data` includes `created_at`. The public profile (`GET /users/2/profile`) does not.
+
+---
+
+**Round 13 setup (tests 170 to 200).** These steps have no number and need no image. All passwords here are throwaway demo values.
+
+1. `POST http://localhost:3000/api/v1/auth/register` with `{ "name": "Report Target", "email": "report.target@example.com", "password": "Correct-horse-9" }`. Write the id down as **T**. On a new run, use a new email (for example `report.target2@example.com`), because a deleted account keeps its email.
+2. Log in as that account. `GET http://localhost:3000/api/v1/subjects` and pick one `id`.
+3. `POST http://localhost:3000/api/v1/groups` with `{ "title": "Report Test Group", "subject_id": SUBJECT_ID, "description": "For the report tests.", "mode": "online", "max_size": 5 }`. Write the id down as **G**.
+4. `POST http://localhost:3000/api/v1/groups/G/posts` with `{ "body": "Buy my notes." }`. Write the id down as **P**.
+5. Log in as Anika (`student01`), then `POST http://localhost:3000/api/v1/groups/G/join-requests` with `{}`. Write the request id down.
+6. Log in as `report.target` again, then `POST http://localhost:3000/api/v1/join-requests/REQUEST_ID/approve`.
+
+Replace `T`, `G`, `P`, `R1`, `R2`, `R3`, and `SUBJECT_ID` with the real numbers. Login allows 5 calls per minute, so wait a minute after a `429`.
+
+---
+
+### Test 170 — A student reports a group
+
+**What it is for:** any student can report a live group.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "group", "target_id": G, "reason": "spam" }
+```
+
+**Expected:** status `201 Created`. `data` has `id`, `target_type` `group`, `target_id` as text, `reason`, `details` null, `status` `open`, `created_at`. No `reported_by`. Write the report id down as **R1**.
+
+---
+
+### Test 171 — A member reports a post
+
+**What it is for:** a member can report a post of the group.
+
+**Before:** the same login as test 170.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "post", "target_id": P, "reason": "spam" }
+```
+
+**Expected:** status `201 Created`. Write the report id down as **R2**.
+
+---
+
+### Test 172 — A student reports a person
+
+**What it is for:** a student account can be reported.
+
+**Before:** the same login.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "user", "target_id": T, "reason": "harassment" }
+```
+
+**Expected:** status `201 Created`. Write the report id down as **R3**.
+
+---
+
+### Test 173 — The same report again is refused
+
+**What it is for:** only one open report per person and thing.
+
+**Before:** the same login.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "group", "target_id": G, "reason": "spam" }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "You already reported this, and an admin has not answered yet", "errors": [] }
+```
+
+---
+
+### Test 174 — Reporting yourself is refused
+
+**What it is for:** nobody reports their own account.
+
+**Before:** the same login. Anika is user `2`.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "user", "target_id": 2, "reason": "spam" }
+```
+
+**Expected:** status `400`.
+
+```json
+{ "status_code": 400, "message": "You cannot report yourself or your own content", "errors": [] }
+```
+
+---
+
+### Test 175 — "other" needs details
+
+**What it is for:** the reason "other" must be explained.
+
+**Before:** the same login.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "post", "target_id": P, "reason": "other" }
+```
+
+**Expected:** status `400`, with one error for `details`.
+
+---
+
+### Test 176 — A non-member cannot report a post
+
+**What it is for:** posts are private to members.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student02@studycircle.test", "password": "Student@12345" }`.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "post", "target_id": P, "reason": "spam" }
+```
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "What you are reporting does not exist", "errors": [] }
+```
+
+---
+
+### Test 177 — No login is refused
+
+**What it is for:** reporting needs a login.
+
+**Before:** log out with `POST http://localhost:3000/api/v1/auth/logout`.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "group", "target_id": G, "reason": "spam" }
+```
+
+**Expected:** status `401`.
+
+```json
+{ "status_code": 401, "message": "Please log in to continue", "errors": [] }
+```
+
+---
+
+### Test 178 — The admin cannot send a report
+
+**What it is for:** reports are for students.
+
+**Before:** log in as the admin with `POST http://localhost:3000/api/v1/auth/login` (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "group", "target_id": G, "reason": "spam" }
+```
+
+**Expected:** status `403 Forbidden`.
+
+---
+
+### Test 179 — A student cannot open the queue
+
+**What it is for:** the queue is for the admin.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`.
+
+```text
+GET http://localhost:3000/api/v1/admin/reports
+```
+
+Body: none.
+
+**Expected:** status `403 Forbidden`.
+
+---
+
+### Test 180 — The admin reads the queue
+
+**What it is for:** open reports, oldest first.
+
+**Before:** log in as the admin with `POST http://localhost:3000/api/v1/auth/login` (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+GET http://localhost:3000/api/v1/admin/reports
+```
+
+Body: none.
+
+**Expected:** status `200`. R1, R2, and R3 in that order (after any older open reports), each with `reporter` (`id`, `name`). `meta` is present. No email.
+
+---
+
+### Test 181 — The admin reads one report
+
+**What it is for:** the admin sees the reported item only.
+
+**Before:** the admin login.
+
+```text
+GET http://localhost:3000/api/v1/admin/reports/R2
+```
+
+Body: none.
+
+**Expected:** status `200`. `target` has the post `body`, `author`, `group`, and `deleted` false. No email.
+
+---
+
+### Test 182 — The dashboard counts open reports
+
+**What it is for:** the number is real.
+
+**Before:** the admin login.
+
+```text
+GET http://localhost:3000/api/v1/admin/dashboard
+```
+
+Body: none.
+
+**Expected:** status `200`. `data.open_reports` is at least 3.
+
+---
+
+### Test 183 — The admin dismisses a report
+
+**What it is for:** a report with no problem is closed.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R3/dismiss
+```
+
+```json
+{ "note": "Checked, no problem found." }
+```
+
+**Expected:** status `200`, `data` `{ "id": R3, "status": "dismissed" }`.
+
+---
+
+### Test 184 — A closed report cannot be closed again
+
+**What it is for:** a report is answered once.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R3/dismiss
+```
+
+```json
+{ "note": "Again." }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "This report is already closed", "errors": [] }
+```
+
+---
+
+### Test 185 — Resolving removes the post
+
+**What it is for:** one action handles the content and the report.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R2/resolve
+```
+
+```json
+{ "action": "remove_content", "note": "This is an advert." }
+```
+
+**Expected:** status `200`. `status` `resolved`, `action` `remove_content`, `closed_report_ids` holds R2. Test 181 again now shows `deleted` true.
+
+---
+
+### Test 186 — The admin flags the group
+
+**What it is for:** a private mark for a closer look.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/groups/G/flag
+```
+
+```json
+{ "reason": "Watch this group." }
+```
+
+**Expected:** status `200`, `is_flagged` true.
+
+---
+
+### Test 187 — Flagging twice is refused
+
+**What it is for:** the mark is already there.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/groups/G/flag
+```
+
+```json
+{ "reason": "Watch this group." }
+```
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "This group is already flagged", "errors": [] }
+```
+
+---
+
+### Test 188 — The admin removes the flag
+
+**What it is for:** the mark can be taken away.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/groups/G/unflag
+```
+
+Body: none.
+
+**Expected:** status `200`, `is_flagged` false.
+
+---
+
+### Test 189 — The admin removes the group
+
+**What it is for:** the group is hidden from everyone.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/groups/G/remove
+```
+
+```json
+{ "reason": "Used for adverts." }
+```
+
+**Expected:** status `200`, `data.status` `removed`.
+
+---
+
+### Test 190 — A member cannot open a removed group
+
+**What it is for:** members lose access.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`.
+
+```text
+GET http://localhost:3000/api/v1/groups/G
+```
+
+Body: none.
+
+**Expected:** status `404`.
+
+```json
+{ "status_code": 404, "message": "This group does not exist", "errors": [] }
+```
+
+---
+
+### Test 191 — The admin restores the group
+
+**What it is for:** a removal can be undone.
+
+**Before:** log in as the admin with `POST http://localhost:3000/api/v1/auth/login` (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+POST http://localhost:3000/api/v1/admin/groups/G/restore
+```
+
+Body: none.
+
+**Expected:** status `200`, `data.status` `active`.
+
+---
+
+### Test 192 — The admin suspends the leader
+
+**What it is for:** the account is blocked and the group gets a new leader.
+
+**Before:** the admin login.
+
+```text
+POST http://localhost:3000/api/v1/admin/users/T/suspend
+```
+
+```json
+{ "reason": "Repeated adverts." }
+```
+
+**Expected:** status `200`, `data.status` `suspended`.
+
+---
+
+### Test 193 — A suspended person cannot log in
+
+**What it is for:** the block works.
+
+**Before:** nothing.
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "report.target@example.com", "password": "Correct-horse-9" }
+```
+
+**Expected:** status `401`.
+
+---
+
+### Test 194 — The other member now leads
+
+**What it is for:** a group always has one leader.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`.
+
+```text
+GET http://localhost:3000/api/v1/groups/G
+```
+
+Body: none.
+
+**Expected:** status `200`. `leader` is Anika, and `my_role` is `leader`.
+
+---
+
+### Test 195 — The admin unsuspends the account
+
+**What it is for:** the person can return.
+
+**Before:** log in as the admin with `POST http://localhost:3000/api/v1/auth/login` (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+POST http://localhost:3000/api/v1/admin/users/T/unsuspend
+```
+
+Body: none.
+
+**Expected:** status `200`, `data.status` `active`. The group keeps Anika as leader.
+
+---
+
+### Test 196 — An admin account is protected
+
+**What it is for:** the only admin cannot be locked out.
+
+**Before:** the admin login. Replace `ADMIN_ID` with the id shown when the admin logged in.
+
+```text
+POST http://localhost:3000/api/v1/admin/users/ADMIN_ID/suspend
+```
+
+```json
+{ "reason": "Test." }
+```
+
+**Expected:** status `403`.
+
+```json
+{ "status_code": 403, "message": "An admin account cannot be suspended or deleted", "errors": [] }
+```
+
+---
+
+### Test 197 — The admin soft deletes the account
+
+**What it is for:** the row stays, and the person is gone.
+
+**Before:** the admin login.
+
+```text
+DELETE http://localhost:3000/api/v1/admin/users/T
+```
+
+```json
+{ "reason": "Fake account." }
+```
+
+**Expected:** status `200`, `data` `{ "id": T, "deleted": true }`.
+
+---
+
+### Test 198 — A deleted person cannot log in
+
+**What it is for:** the delete works.
+
+**Before:** nothing.
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "report.target@example.com", "password": "Correct-horse-9" }
+```
+
+**Expected:** status `401`.
+
+---
+
+### Test 199 — The activity log
+
+**What it is for:** every admin action is recorded.
+
+**Before:** log in as the admin with `POST http://localhost:3000/api/v1/auth/login` (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+GET http://localhost:3000/api/v1/admin/actions?limit=20
+```
+
+Body: none.
+
+**Expected:** status `200`, newest first: `deleted_user`, `unsuspended_user`, `suspended_user`, `restored_group`, `removed_group`, `unflagged_group`, `flagged_group`, `resolved_report`, `removed_post`, `dismissed_report`. Each row has `target_type`, `target_id`, `details`, `created_at`, and `admin` (`id`, `name`).
+
+---
+
+### Test 200 — Too many reports
+
+**What it is for:** 10 reports in 10 minutes, then a stop.
+
+**Before:** restart the backend (this resets the counts), then log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`. Send the request 11 times.
+
+```text
+POST http://localhost:3000/api/v1/reports
+```
+
+```json
+{ "target_type": "group", "target_id": 999999, "reason": "spam" }
+```
+
+**Expected:** the first 10 give `404`, and the 11th gives `429 Too Many Requests`. Restart the backend afterwards.
 
 ---
