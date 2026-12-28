@@ -18,9 +18,9 @@ import { usePhoto } from "@/hooks/use-photo";
 // borrows the call that reads the public profile of one person.
 import { getPublicProfile } from "@/lib/profile";
 // borrows the helper that writes a moment as a day, for example "12 Dec 2026".
-import { formatDay } from "@/lib/admin";
-// borrows the shapes of a user row and of a public profile.
-import type { AdminUser } from "@/types/admin";
+import { formatDay, useAdminData } from "@/lib/admin";
+// borrows the shapes of a user row, of one person's full reply, and of a public profile.
+import type { AdminStudent, AdminUser, NamedItem } from "@/types/admin";
 import type { PublicProfile } from "@/types/profile";
 
 // waiting times in milliseconds (1000 make one second).
@@ -38,8 +38,24 @@ const GAP = 8;
 // the short word for each study year.
 const YEAR_WORDS: Record<number, string> = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th" };
 
-// where the card is drawn, counted from the top left corner of the window.
-type Position = { top: number; left: number };
+// where the card is drawn, counted from the top left corner of the window,
+// and which box of the page it is drawn inside.
+type Position = { top: number; left: number; root: Element };
+
+// what the card shows. a row that only knows an id and a name gets the rest a moment later,
+// so every other fact may be missing.
+type CardPerson = {
+  id: number;
+  name: string;
+  role?: AdminUser["role"];
+  status?: AdminUser["status"];
+  department?: string | null;
+  academic_year?: number | null;
+  created_at?: string;
+};
+
+// what the card draws: the person, the two photos, and the number of subjects ("..." while loading).
+type CardData = { avatar: string | null; cover: string | null; subjects: string };
 
 /**
  * the "view profile" button of one person. it works for suspended accounts too,
@@ -86,12 +102,12 @@ function useCardData(user: AdminUser, wanted: boolean) {
   const avatar = usePhoto(profile?.avatar_url ?? null);
   const cover = usePhoto(profile?.cover_url ?? null);
 
-  return { profile, avatar, cover };
+  return { avatar, cover, subjects: profile ? String(profile.subjects.length) : "..." };
 }
 
 // the whole card: a glowing edge around a dark inside.
-function CardBody({ user, data }: { user: AdminUser; data: ReturnType<typeof useCardData> }) {
-  const { profile, avatar, cover } = data;
+function CardBody({ user, data }: { user: CardPerson; data: CardData }) {
+  const { avatar, cover, subjects } = data;
   const isSuspended = user.status === "suspended";
 
   const look = cardLook(user.id);
@@ -120,17 +136,20 @@ function CardBody({ user, data }: { user: AdminUser; data: ReturnType<typeof use
         </div>
         <p className="mt-2 max-w-full font-display text-lg font-bold wrap-break-word">{user.name}</p>
         {study && <p className="max-w-full px-2 text-sm wrap-break-word text-muted">{study}</p>}
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <span className={`${LABEL} bg-white/10`}>{user.role === "admin" ? "Admin" : "Student"}</span>
-          <span className={`${LABEL} ${isSuspended ? "bg-danger/20 text-danger" : "bg-white/10"}`}>{isSuspended ? "Suspended" : "Active"}</span>
-        </div>
+        {/* the two labels wait until the facts have arrived, so nothing wrong is shown. */}
+        {user.status && (
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <span className={`${LABEL} bg-white/10`}>{user.role === "admin" ? "Admin" : "Student"}</span>
+            <span className={`${LABEL} ${isSuspended ? "bg-danger/20 text-danger" : "bg-white/10"}`}>{isSuspended ? "Suspended" : "Active"}</span>
+          </div>
+        )}
         {/* two small facts. a suspended account shows none. */}
         {!isSuspended && (
           <dl className="mt-3 grid w-full grid-cols-2 gap-2">
             {[
               // three dots show while the profile is still on the way.
-              ["Subjects", profile ? String(profile.subjects.length) : "..."],
-              ["Joined", formatDay(user.created_at)],
+              ["Subjects", subjects],
+              ["Joined", user.created_at ? formatDay(user.created_at) : "..."],
             ].map(([label, value]) => (
               // "col-reverse" puts the value on top, while a screen reader still hears the label first.
               <div key={label} className="flex flex-col-reverse rounded-lg border border-line bg-surface/70 px-2 py-2.5">
@@ -153,11 +172,10 @@ function CardBody({ user, data }: { user: AdminUser; data: ReturnType<typeof use
 }
 
 /**
- * the name circle, the name, and the email of one person, with a small card on hover.
- * the card opens after half a second on the circle or the name, and also when the name gets keyboard focus.
- * safety: react shows text inside {} as plain text, so a name can never run as code.
+ * a hook that holds the opening and closing of one card: the timers, the place, and the mouse events.
+ * both kinds of name below use it, so they behave the same way.
  */
-export function PersonWithCard({ user }: { user: AdminUser }) {
+function useHoverCard() {
   // "null" means the card is closed.
   const [position, setPosition] = useState<Position | null>(null);
   // the circle, used to place the card.
@@ -168,7 +186,6 @@ export function PersonWithCard({ user }: { user: AdminUser }) {
   const preloadTimer = useRef<number | undefined>(undefined);
   // turns true once the person shows interest in this row.
   const [wanted, setWanted] = useState(false);
-  const data = useCardData(user, wanted);
 
   // stops the waiting timer.
   function stopTimer() {
@@ -187,6 +204,9 @@ export function PersonWithCard({ user }: { user: AdminUser }) {
       // below the person, or above when the window ends first.
       const fitsBelow = box.bottom + GAP + CARD_HEIGHT <= window.innerHeight;
       setPosition({
+        // safety net for popups: a "dialog" is drawn above the whole page,
+        // so a card inside a popup must be drawn inside that popup to be seen.
+        root: anchor.current?.closest("dialog") ?? document.body,
         top: fitsBelow ? box.bottom + GAP : Math.max(GAP, box.top - GAP - CARD_HEIGHT),
         left: Math.max(GAP, Math.min(box.left, window.innerWidth - CARD_WIDTH - GAP)),
       });
@@ -234,6 +254,41 @@ export function PersonWithCard({ user }: { user: AdminUser }) {
     onPointerLeave: closeSoon,
   };
 
+  return { position, anchor, hover, wanted, openSoon, closeSoon, stopTimer };
+}
+
+/**
+ * draws the open card at the end of the page (or of the popup), so a scrolling table cannot cut it off.
+ */
+function FloatingCard({ card, user, data }: { card: ReturnType<typeof useHoverCard>; user: CardPerson; data: CardData }) {
+  const { position, stopTimer, closeSoon } = card;
+  if (!position) return null;
+  return createPortal(
+    <div
+      style={{ top: position.top, left: position.left, width: CARD_WIDTH }}
+      // the card keeps its own looks, even when it is opened from a small grey line of text.
+      className="fixed z-50 text-left text-sm font-normal text-foreground"
+      onPointerEnter={stopTimer}
+      onPointerLeave={closeSoon}
+      onFocus={stopTimer}
+      onBlur={closeSoon}
+    >
+      <CardBody user={user} data={data} />
+    </div>,
+    position.root,
+  );
+}
+
+/**
+ * the name circle, the name, and the email of one person, with a small card on hover.
+ * the card opens after half a second on the circle or the name, and also when the name gets keyboard focus.
+ * safety: react shows text inside {} as plain text, so a name can never run as code.
+ */
+export function PersonWithCard({ user }: { user: AdminUser }) {
+  const card = useHoverCard();
+  const { anchor, hover, openSoon, closeSoon } = card;
+  const data = useCardData(user, card.wanted);
+
   return (
     <div className="flex min-w-0 items-center gap-3">
       <span ref={anchor} className="shrink-0 cursor-pointer" {...hover}>
@@ -248,21 +303,55 @@ export function PersonWithCard({ user }: { user: AdminUser }) {
         </p>
         <p className="text-xs break-all text-muted">{user.email}</p>
       </div>
-      {/* drawn at the end of the page, so the scrolling table cannot cut it off. */}
-      {position &&
-        createPortal(
-          <div
-            style={{ top: position.top, left: position.left, width: CARD_WIDTH }}
-            className="fixed z-50"
-            onPointerEnter={stopTimer}
-            onPointerLeave={closeSoon}
-            onFocus={stopTimer}
-            onBlur={closeSoon}
-          >
-            <CardBody user={user} data={data} />
-          </div>,
-          document.body,
-        )}
+      <FloatingCard card={card} user={user} data={data} />
     </div>
+  );
+}
+
+/**
+ * a small name circle and name that open the profile, with the same card on hover.
+ * it is for rows that only know an id and a name, such as a group leader or a reporter.
+ * the other facts are asked for only when the mouse or the keyboard reaches the name.
+ */
+export function PersonLink({ person }: { person: NamedItem }) {
+  const card = useHoverCard();
+  const { anchor, hover, openSoon, closeSoon } = card;
+
+  return (
+    // "span" keeps this usable inside a line of text.
+    <span className="inline-flex max-w-full items-center gap-2 align-middle">
+      <span ref={anchor} className="shrink-0 cursor-pointer" {...hover}>
+        <UserAvatar userId={person.id} name={person.name} src={null} className="h-7 w-7 text-[11px]" />
+      </span>
+      {/* a name is never underlined. */}
+      <Link href={`/users/${person.id}`} onFocus={openSoon} onBlur={closeSoon} {...hover}
+        className="min-w-0 font-semibold text-foreground wrap-anywhere hover:text-accent">
+        {person.name}
+      </Link>
+      {/* the request starts only after interest, so a long table sends none by itself. */}
+      {card.wanted && <LoadedCard card={card} person={person} />}
+    </span>
+  );
+}
+
+/**
+ * loads everything about one person from the admin route, then draws the card.
+ * safety: this route answers admins only, and it is used on admin pages only.
+ */
+function LoadedCard({ card, person }: { card: ReturnType<typeof useHoverCard>; person: NamedItem }) {
+  // the admin route also answers for a suspended account.
+  const { data } = useAdminData<{ data: AdminStudent }>(`/admin/users/${person.id}`);
+  const student = data?.data;
+  // both stay "null" while loading, and when there is no photo.
+  const avatar = usePhoto(student?.avatar_url ?? null);
+  const cover = usePhoto(student?.cover_url ?? null);
+
+  return (
+    <FloatingCard
+      card={card}
+      // until the reply arrives, only the id and the name are known.
+      user={student ?? person}
+      data={{ avatar, cover, subjects: student ? String(student.subjects.length) : "..." }}
+    />
   );
 }

@@ -20,7 +20,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
+import { FlagIcon, GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
@@ -39,6 +39,7 @@ const ADMIN_LINKS = [
   { href: "/admin/users", label: "Users", Icon: SearchIcon },
   { href: "/admin/groups", label: "Groups", Icon: RequestsIcon },
   { href: "/admin/subjects", label: "Subjects and levels", Icon: PlusIcon },
+  { href: "/admin/reports", label: "Reports", Icon: FlagIcon },
 ];
 
 // the main links for a logged-out visitor, shown in the header from 768px wide.

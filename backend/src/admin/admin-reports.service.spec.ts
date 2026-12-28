@@ -36,6 +36,14 @@ describe('AdminReportsService', () => {
     prisma.report.count.mockResolvedValue(2);
   });
 
+  it('lists reports of every status when the status is "all"', async () => {
+    await service.listReports({ status: 'all' });
+    // an undefined status means prisma does not filter by it.
+    expect(prisma.report.count).toHaveBeenCalledWith({
+      where: { status: undefined, targetType: undefined, reason: undefined },
+    });
+  });
+
   it('lists open reports, oldest first, when no status is given', async () => {
     await service.listReports({});
     expect(prisma.report.findMany).toHaveBeenCalledWith(

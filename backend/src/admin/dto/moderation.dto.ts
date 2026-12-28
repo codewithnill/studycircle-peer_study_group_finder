@@ -50,11 +50,12 @@ export class ResolveReportDto extends DismissReportDto {
 
 // the query of the reports queue.
 export class ListReportsDto extends PaginationQueryDto {
-  // without a value, only open reports are shown.
+  // without a value, only open reports are shown. the word "all" shows every status.
+  // @IsIn() allows only the three status words of the schema, and "all".
   @IsOptional()
   @Transform(emptyToUndefined)
-  @IsEnum(ReportStatus)
-  status?: ReportStatus;
+  @IsIn([...Object.values(ReportStatus), 'all'])
+  status?: ReportStatus | 'all';
 
   // keeps only one kind of thing, for example messages. "?target_type=" means no filter.
   @IsOptional()

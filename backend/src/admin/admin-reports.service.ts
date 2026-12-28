@@ -56,7 +56,8 @@ export class AdminReportsService {
     const params = getPaginationParams({ page: dto.page, limit: dto.limit });
     // a value that is undefined is skipped by prisma, so a missing filter means "any".
     const where: Prisma.ReportWhereInput = {
-      status: dto.status ?? ReportStatus.open,
+      // "all" removes the status filter. no value means open reports only.
+      status: dto.status === 'all' ? undefined : (dto.status ?? ReportStatus.open),
       targetType: dto.targetType,
       reason: dto.reason,
     };
