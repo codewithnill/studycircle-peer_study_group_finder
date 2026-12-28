@@ -3,6 +3,8 @@
 
 // useState remembers whether the "delete?" question is open.
 import { useState } from "react";
+// borrows the "report" button and its popup.
+import { ReportButton } from "@/components/reports/report-button";
 // borrows the shape of one message.
 import type { ChatMessage } from "@/types/chat";
 
@@ -59,6 +61,10 @@ export function ChatMessageItem({ message, isOwn, canDelete, onDelete }: ChatMes
       >
         {message.body}
       </p>
+
+      {/* draws nothing under an own message. */}
+      <ReportButton targetType="message" targetId={message.id} ownerId={message.author.id}
+        ariaLabel={`Report the message of ${message.author.name}`} className={`${SMALL_BUTTON} text-muted`} />
 
       {canDelete &&
         (isAsking ? (

@@ -7,6 +7,8 @@ import { useState } from "react";
 import { FileTypeIcon, fileTypeLabel } from "@/components/files/file-type-icon";
 // borrows the checkbox.
 import { SelectBox } from "@/components/files/select-box";
+// borrows the "report" button and its popup.
+import { ReportButton } from "@/components/reports/report-button";
 // borrows the shared button look and the "are you sure?" box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
@@ -165,6 +167,9 @@ export function FileRow({
               Delete
             </button>
           )}
+          {/* draws nothing for the uploader. */}
+          <ReportButton targetType="file" targetId={file.id} ownerId={file.uploader.id}
+            ariaLabel={`Report ${file.original_name}`} disabled={isLocked} />
         </div>
       </div>
 

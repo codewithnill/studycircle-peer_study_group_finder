@@ -14,6 +14,8 @@ import { ProfileHero } from "@/components/profile/profile-hero";
 // borrows the comparison card and the list of shared groups.
 import { SharedGroups } from "@/components/profile/shared-groups";
 import { YouAndThem } from "@/components/profile/you-and-them";
+// borrows the "report" button and its popup.
+import { ReportButton } from "@/components/reports/report-button";
 // borrows the shared pieces.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -152,13 +154,15 @@ function StudentProfileView({ userId }: { userId: string }) {
     <div className={COLUMN}>
       <ProfileHero
         profile={profile}
-        // only the owner sees the edit button. the server protects the data itself.
+        // the owner sees the edit button, and other students see "report user". the server protects the data itself.
         action={
           user?.id === profile.id ? (
             <Link href="/profile" className={buttonStyles({ variant: "outline", size: "sm" })}>
               Edit my profile
             </Link>
-          ) : undefined
+          ) : (
+            <ReportButton targetType="user" targetId={profile.id} ownerId={profile.id} label="Report user" />
+          )
         }
       />
       {/* nothing to compare on the own public view. */}

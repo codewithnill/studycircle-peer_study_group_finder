@@ -108,3 +108,15 @@ export function PlusIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a flag on a pole, for "Report".
+ */
+export function FlagIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 21V4" />
+      <path d="M5 4h12l-2 4 2 4H5" />
+    </Icon>
+  );
+}

@@ -8,6 +8,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 // borrows the three dots menu.
 import { PostMenu } from "@/components/posts/post-menu";
+// borrows the report popup, and the check that says who may report.
+import { useCanReport } from "@/components/reports/report-button";
+import { ReportDialog } from "@/components/reports/report-dialog";
 // borrows the shared "are you sure?" box.
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the circle of a person: the photo, or colored letters.
@@ -59,6 +62,10 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   const [isCut, setIsCut] = useState(false);
   // true while the delete question is on screen.
   const [isAsking, setIsAsking] = useState(false);
+  // true while the report popup is open.
+  const [isReporting, setIsReporting] = useState(false);
+  // false for the writer of this post and for the admin.
+  const canReport = useCanReport(post.author.id);
   // points at the message, to measure it.
   const textRef = useRef<HTMLParagraphElement>(null);
   // a unique name that connects the button to the message.
@@ -75,7 +82,7 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   }, [isOpen, post.body]);
 
   // the menu shows only when there is at least one allowed action.
-  const hasMenu = canPin || post.can_edit || post.can_delete;
+  const hasMenu = canPin || post.can_edit || post.can_delete || canReport;
   // the "x hours ago" words, or null for an older post.
   const ago = formatAgo(post.created_at, now);
 
@@ -105,7 +112,8 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
             // an action that is not allowed is left out, so its row does not show.
             onTogglePin={canPin && !isBusy ? onTogglePin : undefined}
             onEdit={post.can_edit ? onEdit : undefined}
-            onDelete={post.can_delete ? () => setIsAsking(true) : undefined} />
+            onDelete={post.can_delete ? () => setIsAsking(true) : undefined}
+            onReport={canReport ? () => setIsReporting(true) : undefined} />
         )}
       </div>
 
@@ -127,6 +135,8 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
           cancelLabel="No, keep it" confirmLabel="Yes, delete" busyLabel="Deleting..." isBusy={isBusy}
           onCancel={() => setIsAsking(false)} onConfirm={onDelete} />
       )}
+
+      {isReporting && <ReportDialog targetType="post" targetId={post.id} onClose={() => setIsReporting(false)} />}
     </article>
   );
 }
