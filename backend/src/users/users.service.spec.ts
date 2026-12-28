@@ -116,9 +116,9 @@ describe('UsersService', () => {
       ]);
       // hidden subjects must never be read.
       expect(PUBLIC_PROFILE_SELECT.userSubjects.where).toEqual({ subject: { isActive: true } });
-      // the own profile adds only the email and the role, never the hash or the status.
+      // the own profile adds the email, the role, and the start date, never the hash or the status.
       const ownKeys = Object.keys(OWN_PROFILE_SELECT);
-      expect(ownKeys).toEqual(expect.arrayContaining(['email', 'role']));
+      expect(ownKeys).toEqual(expect.arrayContaining(['email', 'role', 'createdAt']));
       expect(ownKeys).not.toContain('passwordHash');
       expect(ownKeys).not.toContain('status');
     });

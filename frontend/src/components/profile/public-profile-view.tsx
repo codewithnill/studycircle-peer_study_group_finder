@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
+// borrows the router, to move to another page from code.
+import { useRouter } from "next/navigation";
 // borrows the top card of a profile.
 import { ProfileHero } from "@/components/profile/profile-hero";
 // borrows the comparison card and the list of shared groups.
@@ -48,6 +50,14 @@ export function PublicProfileView({ userId }: { userId: string }) {
   const [ownError, setOwnError] = useState("");
   const [ownAttempt, setOwnAttempt] = useState(0);
   const isOwn = user !== null && user !== undefined && String(user.id) === userId;
+  // an admin has no public page of their own to look at.
+  const isOwnAdmin = isOwn && user?.role === "admin";
+  const router = useRouter();
+
+  // sends an admin from their own public address to "my profile".
+  useEffect(() => {
+    if (isOwnAdmin) router.replace("/profile");
+  }, [isOwnAdmin, router]);
 
   // loads the own profile. not needed on the own public view.
   useEffect(() => {
@@ -84,7 +94,8 @@ export function PublicProfileView({ userId }: { userId: string }) {
     };
   }, [userId, isValidId, attempt]);
 
-  if (state.status === "loading") {
+  // nothing of the public page is drawn while the admin is being sent away.
+  if (state.status === "loading" || isOwnAdmin) {
     return (
       <div className={COLUMN}>
         <LoadingState label="Loading the profile..." />
