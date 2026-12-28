@@ -2,7 +2,7 @@
 
 **What this file is:** One place that lists every fixed value in the project. A fixed value is a word from a short list that a column is allowed to hold, like a status or a type.
 
-**Last change (29 December 2026):** added the reports queue word `all` (B8). Before that (28 December 2026), added the admin action `restored_group` (B4, now 18 values), and marked the admin group removal as built (A4, B1). The dashboard time range words (B7) were added the same day. Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
+**Last change (29 December 2026):** added the join question limits (B9). Before that (29 December 2026), added the reports queue word `all` (B8). Before that (28 December 2026), added the admin action `restored_group` (B4, now 18 values), and marked the admin group removal as built (A4, B1). The dashboard time range words (B7) were added the same day. Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
 
 **Why it exists:** Four people write code for this project. If one person writes `join_request_approved` and another writes `joinRequestApproved`, the app breaks in silent ways. This file stops that. Everyone uses the exact words below.
 
@@ -243,6 +243,18 @@ This word is not saved in the database. The admin reports page sends it in the a
 | `all` | Show reports of every status |
 
 The other allowed words are the three in A10. Without `status`, only `open` reports are shown.
+
+---
+
+### B9. Join question limits
+
+These are number limits, not words. The list lives in `src/join-requests/join-requests.constants.ts`, and the frontend keeps the same numbers in `frontend/src/lib/join-requests.ts`.
+
+| Rule | Value |
+|---|---|
+| Questions in one group | 0 to 5 |
+| Length of a question | 5 to 200 characters |
+| Length of an answer | 1 to 500 characters |
 
 ---
 

@@ -2,16 +2,16 @@
 
 **What this file is for:** the admin-only pages: the guard, the dashboard with its graphs, the users and groups tables, the student view, subjects and levels, the reports queue, moderation actions, impact numbers, and the activity log.
 
-**Last change (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
+**Last change (29 December 2026):** added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
 | `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56 | 23 to 30, 43 to 44 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61 | 36 to 42, 46 to 49 |
+| `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above.
 
@@ -191,3 +191,21 @@ Names of people on these pages open the profile, and show the hover card with a 
 | `components/header-nav.tsx` | The "Reports" and "Activity" links |
 
 No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Decision 63 — the join questions popup (29 December 2026)
+
+| Question | Decision |
+|---|---|
+| Where to open it | "View group questions" in each row's arrow menu. A removed group has the menu too, with "Restore" in it |
+| What it shows | A title band with the number of questions, the group with its subject tile and leader, and one numbered box for each question |
+| Can it change anything | No. It is view only |
+
+## Step 51 — View Group Questions
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/admin/join-questions-dialog.tsx` | The popup, with loading, empty, and error states |
+| `components/admin/groups-table.tsx` | The menu row. Removed groups now use the arrow menu |
+| `components/admin/action-menu.tsx` | A slightly wider menu |
+
+**Checks that passed:** `npm run lint` and `npm run build`.

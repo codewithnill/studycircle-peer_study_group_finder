@@ -2,7 +2,7 @@
 
 **What this file is for:** installing Prisma, making the environment files, writing the schema, running migrations, and checking the database.
 
-**Last change (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (29 December 2026):** added the `join_questions` migration and its two tables (Step 13), and the new table and migration counts (Step 15). Before that (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -14,6 +14,9 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
+| `nestjs_setup_5_admin.md` | 102 to 122, 126 |
+| `nestjs_setup_6_reviews.md` | 123 to 125 |
+| `nestjs_setup_7_join_questions.md` | 127 to 130 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -190,12 +193,14 @@ npx prisma format
 
 A migration is a saved SQL file that builds or changes the tables. The files in `backend/prisma/migrations/` are committed, so everyone builds the same database.
 
-There are two migrations:
+There are four migrations:
 
 | Migration | What it does |
 |---|---|
 | `20261106174645_init` | Creates all 17 tables, the enums, the foreign keys, the unique rules, and the normal indexes. It also holds **two hand-written SQL indexes** (below). |
 | `20261107061259_change_delete_rules` | Changes three foreign keys from `Cascade` to `Restrict` (`session_attendance.session_id`, `reviews.session_id`, `notifications.user_id`). |
+| `..._add_profile_photo_columns` | Adds two optional columns to `users`: `avatar_path` and `cover_path`. |
+| `20261228194806_join_questions` | Creates `group_join_questions` and `join_request_answers`, with their unique rules and `Restrict` foreign keys. See Step 128 in `nestjs_setup_7_join_questions.md`. |
 
 The two hand-written indexes were added at the end of the `init` migration file. Prisma cannot write this kind of index by itself (a "partial" index only covers rows that match a condition):
 
@@ -243,7 +248,7 @@ Run these checks:
 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 ```
 
-The count should be `18` (17 tables plus Prisma's `_prisma_migrations` table).
+The count should be `20` (19 tables plus Prisma's `_prisma_migrations` table).
 
 ```sql
 SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE '%one_%';
@@ -255,7 +260,7 @@ This should list the two partial indexes.
 SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at;
 ```
 
-This should list two migrations, both with a `finished_at` date.
+This should list four migrations, all with a `finished_at` date.
 
 - `git status` does not show `.env`, `node_modules/`, `dist/`, or anything in `src/generated/`.
 

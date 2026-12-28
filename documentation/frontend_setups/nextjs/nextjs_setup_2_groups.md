@@ -2,16 +2,16 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (29 December 2026):** added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
 | `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` (this file) | 22 to 31, 54 to 56 | 23 to 30, 43 to 44 |
+| `nextjs_setup_2_groups.md` (this file) | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61 | 36 to 42, 46 to 49 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`. The rules in Part 10 apply to this file too.
 
@@ -31,6 +31,7 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 - Decision 54 — the report form (29 December 2026)
 - Decision 55 — message cards (29 December 2026)
 - Decision 56 — the chat design (29 December 2026)
+- Decision 62 — join questions (29 December 2026)
 - Part 3. Setup Steps
 - Step 23 — Add the chat package (23 December 2026)
 - Step 24 — The group page and the chat (23 December 2026)
@@ -42,6 +43,7 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 - Step 30 — The edit group page (24 December 2026)
 - Step 43 — The report form (29 December 2026)
 - Step 44 — The chat design (29 December 2026)
+- Step 50 — Join questions (29 December 2026)
 
 ---
 
@@ -222,6 +224,22 @@ This replaces the delete button and the plain look of Decision 23.
 | Days | A small day label between days | The time alone does not say the day |
 | Sending | A rounded box and a round send button | Easy to reach on a phone |
 
+### Decision 62 — join questions (29 December 2026)
+
+This replaces the message box of Decision 28.
+
+**What problem this solves:** the leader learns what matters about a student before approving.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Writing | "Add question" and "Remove", up to 5, above "Members can write posts" | Simple, and it looks like the other fields |
+| Examples | Each of the five boxes has its own short example | They give ideas, and fit a phone |
+| Answering | In the card under the top card. With no questions, the card still opens | Nothing is sent by accident |
+| Questions changed while answering | A message and "Load new questions". Answers to unchanged questions stay | No typing is lost |
+| My answers | "View my answers" opens inside the request card. "Edit answers" only while pending | One place for everything |
+| Leader | The answers always show on the request card | No extra click |
+| Save buttons | "Save changes" (edit group) and "Save answers" stay faded until something changes | A save with no change makes no sense |
+
 ---
 
 ## Part 3. Setup Steps
@@ -362,3 +380,20 @@ No package was added. The create form also shows the new `429` and server error 
 | `components/ui/icons.tsx`, `button-styles.ts` | New icons and the red `danger` button |
 
 No package was added.
+
+### Step 50 — Join questions (29 December 2026)
+
+The backend is in `backend_setups/nestjs/nestjs_setup_7_join_questions.md`.
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/groups/questions-editor.tsx` | The question boxes of the group form |
+| `components/groups/group-form.tsx`, `group-edit.tsx`, `lib/group-form.ts` | The questions in the form and the saved draft, and the faded "Save changes" |
+| `hooks/use-join-request.ts`, `components/join-requests/join-card.tsx` | Loads the questions and sends the answers |
+| `components/join-requests/my-answers.tsx`, `my-requests.tsx` | View and edit the answers |
+| `components/join-requests/request-card.tsx` | The answers for the leader |
+| `lib/join-requests.ts`, `types/join-request.ts` | The calls, limits, and shapes |
+
+The edit page loads the questions before the form opens. Without them, a save would remove the saved ones.
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.

@@ -2,7 +2,7 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, subjects and levels, reports, moderation, the activity log, and impact numbers. The report route for students is here too, because the admin handles what it saves.
 
-**Last change (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
+**Last change (29 December 2026):** added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
@@ -16,6 +16,7 @@
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
 | `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
+| `nestjs_setup_7_join_questions.md` | 127 to 130 |
 
 A Step or Part named in the text may be in another file. Use the table above.
 
@@ -423,6 +424,8 @@ A race test, a handover and "the leader leaves" at the same moment, sometimes go
 
 **The fix:** `isTransactionConflict()` in `src/common/database/run-serializable.ts` also accepts a `P2010` error whose cause is `TransactionWriteConflict`. After the last try, the error gets the code `P2034`, so the reply is `409`, `The server was busy. Please try again`. The spec has 3 new tests.
 
+A collision can also show up only at commit time. That case is handled too. See Step 130 in `nestjs_setup_7_join_questions.md`.
+
 Docs: https://www.prisma.io/docs/orm/prisma-client/queries/transactions
 
 ## Step 122 — Tests and Verify Part 27
@@ -455,6 +458,16 @@ Added while the pages were built (29 December 2026). No migration.
 | `src/admin/admin-activity.service.ts` (+ spec) | `target_name` |
 
 **Checks that passed:** `npm run lint` and `npm run test` (722 tests in 78 suites). The e2e tests were not run again.
+
+## The Join Questions Route
+
+Added with the join questions (29 December 2026). The full feature is in `nestjs_setup_7_join_questions.md`.
+
+| Route | Success |
+|---|---|
+| `GET /admin/groups/:id/join-questions` | `200` with `id` and `question` for each one, in order |
+
+It is view only. A removed group can be read. A deleted or unknown group gives `404`. The admin controller guard gives `401` when logged out and `403` for a student. `AdminModule` imports `JoinRequestsModule` to use `JoinQuestionsService`.
 
 ## Known Limits
 
