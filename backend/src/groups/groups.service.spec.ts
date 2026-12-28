@@ -398,3 +398,73 @@ describe('GroupsService.updateGroup in each group status', () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe('GroupsService.updateGroup with join questions', () => {
+  // builds the edit fake, and adds the question table with the given saved questions.
+  function makeQuestionService(saved: string[]) {
+    const createMany = jest.fn().mockResolvedValue({});
+    const deleteMany = jest.fn().mockResolvedValue({});
+    const findMany = jest.fn().mockResolvedValue(saved.map((question) => ({ question })));
+    const update = jest.fn().mockResolvedValue({});
+    const prisma = {
+      group: {
+        findFirst: ({ select }: { select: { leaderId?: unknown } }) =>
+          Promise.resolve(
+            select.leaderId
+              ? { leaderId: 1, status: GroupStatus.active, mode: Mode.online, location: null, examDate: null }
+              : { ...ROW, status: GroupStatus.active, membersCanPost: false },
+          ),
+        update,
+      },
+      groupMember: { findFirst: () => Promise.resolve({ role: 'leader' }) },
+      groupJoinQuestion: { findMany, deleteMany, createMany },
+      $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(prisma),
+    };
+    return { service: new GroupsService(prisma as unknown as PrismaService), createMany, deleteMany };
+  }
+
+  // a changed list replaces the old one, with positions starting at 1.
+  it('replaces a changed list', async () => {
+    const { service, createMany, deleteMany } = makeQuestionService(['Old question?']);
+
+    await service.updateGroup(ROW.id, 1, { questions: ['First new?', 'Second new?'] });
+
+    expect(deleteMany).toHaveBeenCalledWith({ where: { groupId: ROW.id } });
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        { groupId: ROW.id, position: 1, question: 'First new?' },
+        { groupId: ROW.id, position: 2, question: 'Second new?' },
+      ],
+    });
+  });
+
+  // the same list keeps the same ids, so nobody filling the form is interrupted.
+  it('changes nothing when the list is the same', async () => {
+    const { service, createMany, deleteMany } = makeQuestionService(['Same question?']);
+
+    await service.updateGroup(ROW.id, 1, { questions: ['Same question?'] });
+
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  // an empty list removes every question. leaving the field out touches nothing.
+  it('removes all for an empty list, and ignores a missing list', async () => {
+    const first = makeQuestionService(['Old question?']);
+    await first.service.updateGroup(ROW.id, 1, { questions: [] });
+    expect(first.deleteMany).toHaveBeenCalled();
+    expect(first.createMany).not.toHaveBeenCalled();
+
+    const second = makeQuestionService(['Old question?']);
+    await second.service.updateGroup(ROW.id, 1, { title: 'New title' });
+    expect(second.deleteMany).not.toHaveBeenCalled();
+  });
+
+  // safety: only the leader may change the questions.
+  it('refuses a person who is not the leader', async () => {
+    const { service, deleteMany } = makeQuestionService(['Old question?']);
+
+    await expect(service.updateGroup(ROW.id, 3, { questions: [] })).rejects.toThrow(ForbiddenException);
+    expect(deleteMany).not.toHaveBeenCalled();
+  });
+});

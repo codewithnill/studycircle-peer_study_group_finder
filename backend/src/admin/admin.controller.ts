@@ -18,6 +18,9 @@ import { PaginationQueryDto } from '../common/pagination/pagination-query.dto';
 import { PROFILE_NOT_FOUND_MESSAGE } from '../users/users.constants';
 // imports the service that reads one person's page.
 import { AdminStudentService } from './admin-student.service';
+// imports the service that reads join questions, and the message for a group that does not exist.
+import { JoinQuestionsService } from '../join-requests/join-questions.service';
+import { GROUP_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 // imports the rate limit for admin reads.
 import { ADMIN_READ_THROTTLE } from './admin.constants';
 // imports the input shapes, so the validation pipe can check the query.
@@ -34,11 +37,12 @@ import { ListUsersDto } from './dto/list-users.dto';
 @Throttle(ADMIN_READ_THROTTLE)
 // the admin routes. the controller stays thin: it only calls the service.
 export class AdminController {
-  // the constructor receives the three services from nestjs.
+  // the constructor receives the four services from nestjs.
   constructor(
     private readonly admin: AdminService,
     private readonly trends: AdminTrendsService,
     private readonly students: AdminStudentService,
+    private readonly questions: JoinQuestionsService,
   ) {}
 
   // GET /api/v1/admin/dashboard gives the four dashboard numbers.
@@ -81,5 +85,12 @@ export class AdminController {
   @Get('groups')
   listGroups(@Query() query: ListGroupsDto) {
     return this.admin.listGroups(query);
+  }
+
+  // GET /api/v1/admin/groups/26/join-questions. view only: there is no route to change them here.
+  // @Get('groups/:id/join-questions') connects this method to that address.
+  @Get('groups/:id/join-questions')
+  listJoinQuestions(@Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) id: number) {
+    return this.questions.listForAdmin(id);
   }
 }

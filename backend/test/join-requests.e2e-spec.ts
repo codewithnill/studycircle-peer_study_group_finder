@@ -46,6 +46,7 @@ const SECOND = { name: 'Second Student', email: 'second@example.com', password: 
 // the exact keys of the student's view of a request, sorted a to z.
 // safety: no reviewed_by, so the student never gets the leader's id from this reply.
 const STUDENT_VIEW_KEYS = [
+  'answers',
   'created_at',
   'group_id',
   'group_title',
@@ -57,7 +58,7 @@ const STUDENT_VIEW_KEYS = [
 ];
 
 // the exact keys of the leader's view of a request, sorted a to z.
-const LEADER_VIEW_KEYS = ['created_at', 'id', 'message', 'review_note', 'reviewed_at', 'status', 'student'];
+const LEADER_VIEW_KEYS = ['answers', 'created_at', 'id', 'message', 'review_note', 'reviewed_at', 'status', 'student'];
 
 // builds the three-key error body, so each check reads in one short line.
 function errorBody(statusCode: number, message: string) {
@@ -178,14 +179,15 @@ describe('join request routes (e2e)', () => {
       const student = await registerAndLogin(app, STUDENT);
       const groupId = await seedGroup(leader.id);
 
-      const res = await send(student, groupId, { message: '  I need help with trees  ' }).expect(201);
+      const res = await send(student, groupId).expect(201);
 
       expect(Object.keys(res.body.data).sort()).toEqual(STUDENT_VIEW_KEYS);
       expect(res.body.data).toMatchObject({
         group_id: groupId,
         group_title: 'Graph Theory Prep',
         status: 'pending',
-        message: 'I need help with trees',
+        message: null,
+        answers: [],
         review_note: null,
         reviewed_at: null,
       });
@@ -214,7 +216,7 @@ describe('join request routes (e2e)', () => {
       const groupId = await seedGroup(leader.id);
 
       await sendOk(student, groupId);
-      const second = await send(student, groupId, { message: 'Please?' }).expect(409);
+      const second = await send(student, groupId).expect(409);
 
       expect(second.body).toEqual(errorBody(409, DUPLICATE_PENDING_MESSAGE));
       expect(await prisma.joinRequest.count()).toBe(1);
@@ -261,21 +263,20 @@ describe('join request routes (e2e)', () => {
       expect(await prisma.joinRequest.count()).toBe(0);
     });
 
-    // safety: the student cannot choose the status, and the message has a length limit.
-    it('refuses an unknown field and a message longer than 500 characters', async () => {
+    // safety: the student cannot choose the status, and the old message field is gone.
+    it('refuses an unknown field, the old message field included', async () => {
       const leader = await registerAndLogin(app, LEADER);
       const student = await registerAndLogin(app, STUDENT);
       const groupId = await seedGroup(leader.id);
 
-      const status = await send(student, groupId, { status: 'approved' }).expect(400);
-      expect(status.body).toEqual({
-        status_code: 400,
-        message: 'Validation failed',
-        errors: [{ field: 'status', message: 'property status should not exist' }],
-      });
-
-      const tooLong = await send(student, groupId, { message: 'a'.repeat(501) }).expect(400);
-      expect((tooLong.body.errors as { field: string }[]).map((error) => error.field)).toEqual(['message']);
+      for (const field of ['status', 'message']) {
+        const res = await send(student, groupId, { [field]: 'approved' }).expect(400);
+        expect(res.body).toEqual({
+          status_code: 400,
+          message: 'Validation failed',
+          errors: [{ field, message: `property ${field} should not exist` }],
+        });
+      }
       expect(await prisma.joinRequest.count()).toBe(0);
     });
 
@@ -304,7 +305,9 @@ describe('join request routes (e2e)', () => {
       const student = await registerAndLogin(app, STUDENT);
       const second = await registerAndLogin(app, SECOND);
       const groupId = await seedGroup(leader.id);
-      const pendingId = await sendOk(student, groupId, { message: 'I need help' });
+      const pendingId = await sendOk(student, groupId);
+      // a message saved before messages were removed is still shown.
+      await prisma.joinRequest.update({ where: { id: pendingId }, data: { message: 'I need help' } });
       const cancelledId = await sendOk(second, groupId);
       await act(second, cancelledId, 'cancel').expect(200);
 
@@ -522,7 +525,7 @@ describe('join request routes (e2e)', () => {
         data: { groupId, userId: student.id, status: JoinRequestStatus.approved, reviewedBy: leader.id },
       });
 
-      const requestId = await sendOk(student, groupId, { message: 'May I come back?' });
+      const requestId = await sendOk(student, groupId);
       await act(leader, requestId, 'approve').expect(200);
 
       const rows = await prisma.groupMember.findMany({ where: { groupId, userId: student.id } });

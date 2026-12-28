@@ -1,5 +1,5 @@
 // imports: the three nestjs errors the service throws, so the tests can check the kind of error.
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 // import: the fixed words from the schema, so the tests never type a status by hand.
 import {
   GroupMemberRole,
@@ -21,6 +21,9 @@ import { GROUP_NOT_FOUND_MESSAGE, LEADER_ONLY_MESSAGE } from '../groups/groups.c
 // import: the join request messages.
 import {
   ALREADY_MEMBER_MESSAGE,
+  ANSWER_ALL_QUESTIONS_MESSAGE,
+  ANSWER_NOT_IN_REQUEST_MESSAGE,
+  QUESTIONS_CHANGED_MESSAGE,
   DUPLICATE_PENDING_MESSAGE,
   GROUP_FULL_MESSAGE,
   GROUP_NOT_OPEN_MESSAGE,
@@ -53,6 +56,7 @@ const STUDENT_ROW = {
   reviewNote: null as string | null,
   createdAt: CREATED_AT,
   reviewedAt: null as Date | null,
+  answers: [] as { id: number; question: string; answer: string }[],
   group: { id: GROUP.id, title: GROUP.title },
 };
 
@@ -64,6 +68,7 @@ const LEADER_ROW = {
   reviewNote: null as string | null,
   createdAt: CREATED_AT,
   reviewedAt: null as Date | null,
+  answers: [] as { id: number; question: string; answer: string }[],
   user: { id: STUDENT_ID, name: 'Rafi', department: 'CSE', academicYear: 2 },
 };
 
@@ -75,6 +80,7 @@ const LEADER_VIEW = {
   reviewNote: null,
   createdAt: CREATED_AT,
   reviewedAt: null,
+  answers: [],
   student: { id: STUDENT_ID, name: 'Rafi', department: 'CSE', academicYear: 2 },
 };
 
@@ -88,6 +94,7 @@ const STUDENT_VIEW = {
   reviewNote: null,
   createdAt: CREATED_AT,
   reviewedAt: null,
+  answers: [],
 };
 
 // builds a fake prisma error with a given code, like "P2002".
@@ -126,6 +133,9 @@ describe('JoinRequestsService', () => {
   let userFindFirst: jest.Mock;
   let transaction: jest.Mock;
   let notificationsCreate: jest.Mock;
+  let questionFindMany: jest.Mock;
+  let answerCreateMany: jest.Mock;
+  let answerUpdateMany: jest.Mock;
   // the service under test.
   let service: JoinRequestsService;
 
@@ -158,6 +168,11 @@ describe('JoinRequestsService', () => {
     userFindFirst = jest.fn().mockResolvedValue({ id: STUDENT_ID });
     notificationsCreate = jest.fn().mockResolvedValue(undefined);
 
+    // the group asks no questions unless a test says so.
+    questionFindMany = jest.fn().mockResolvedValue([]);
+    answerCreateMany = jest.fn().mockResolvedValue({});
+    answerUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+
     // the fake database. the same object also acts as the transaction client.
     const db = {
       group: { findFirst: groupFindFirst },
@@ -173,6 +188,8 @@ describe('JoinRequestsService', () => {
         findMany: requestFindMany,
       },
       user: { findUniqueOrThrow: userFindUniqueOrThrow, findFirst: userFindFirst },
+      groupJoinQuestion: { findMany: questionFindMany },
+      joinRequestAnswer: { createMany: answerCreateMany, updateMany: answerUpdateMany },
       $transaction: undefined as unknown,
     };
     // the fake transaction simply runs the work with the fake database, the way prisma runs it with "tx".
@@ -188,14 +205,13 @@ describe('JoinRequestsService', () => {
   describe('sendRequest', () => {
     // the normal case: a pending request is saved, the leader is told, and the student gets the request back.
     it('saves a pending request, tells the leader, and gives back the student view', async () => {
-      const result = await service.sendRequest(GROUP.id, STUDENT_ID, { message: 'I need help with trees' });
+      const result = await service.sendRequest(GROUP.id, STUDENT_ID, {});
 
       expect(result).toEqual(STUDENT_VIEW);
       expect(requestCreate).toHaveBeenCalledWith({
         data: {
           groupId: GROUP.id,
           userId: STUDENT_ID,
-          message: 'I need help with trees',
           status: JoinRequestStatus.pending,
         },
         select: { id: true },
@@ -216,13 +232,48 @@ describe('JoinRequestsService', () => {
       );
     });
 
-    // the message is optional. a missing message is saved as null.
-    it('saves null when no message is sent', async () => {
-      await service.sendRequest(GROUP.id, STUDENT_ID, {});
+    // every answer is saved with its position and a copy of the question.
+    it('saves the answers with a copy of each question', async () => {
+      questionFindMany.mockResolvedValue([
+        { id: 11, position: 1, question: 'Which topic is hard?' },
+        { id: 12, position: 2, question: 'How often can you study?' },
+      ]);
 
-      expect(requestCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ message: null }) }),
+      await service.sendRequest(GROUP.id, STUDENT_ID, {
+        answers: [
+          { questionId: 12, answer: 'Twice a week' },
+          { questionId: 11, answer: 'Trees' },
+        ],
+      });
+
+      expect(answerCreateMany).toHaveBeenCalledWith({
+        data: [
+          { requestId: REQUEST.id, position: 1, question: 'Which topic is hard?', answer: 'Trees' },
+          { requestId: REQUEST.id, position: 2, question: 'How often can you study?', answer: 'Twice a week' },
+        ],
+      });
+    });
+
+    // every question is required, and nothing is saved without all answers.
+    it('gives 400 when a question has no answer', async () => {
+      questionFindMany.mockResolvedValue([{ id: 11, position: 1, question: 'Which topic is hard?' }]);
+
+      await expectHttpError(
+        service.sendRequest(GROUP.id, STUDENT_ID, {}),
+        BadRequestException,
+        ANSWER_ALL_QUESTIONS_MESSAGE,
       );
+      expect(requestCreate).not.toHaveBeenCalled();
+    });
+
+    // an answer for an old question means the leader changed the list.
+    it('gives 409 for an answer to a question the group no longer asks', async () => {
+      await expectHttpError(
+        service.sendRequest(GROUP.id, STUDENT_ID, { answers: [{ questionId: 99, answer: 'Trees' }] }),
+        ConflictException,
+        QUESTIONS_CHANGED_MESSAGE,
+      );
+      expect(requestCreate).not.toHaveBeenCalled();
     });
 
     // only an open group is searched for. a closed, archived, removed, deleted, or unknown group is not found.
@@ -265,6 +316,59 @@ describe('JoinRequestsService', () => {
       requestCreate.mockRejectedValue(other);
 
       await expect(service.sendRequest(GROUP.id, STUDENT_ID, {})).rejects.toBe(other);
+    });
+  });
+
+  describe('updateAnswers', () => {
+    const body = { answers: [{ id: 5, answer: 'Graphs' }] };
+
+    // a pending request: the row is locked first, then the answer of this request changes.
+    it('changes the answer of the student own pending request', async () => {
+      await expect(service.updateAnswers(REQUEST.id, STUDENT_ID, body)).resolves.toEqual(STUDENT_VIEW);
+
+      expect(requestUpdateMany).toHaveBeenCalledWith({
+        where: { id: REQUEST.id, userId: STUDENT_ID, status: JoinRequestStatus.pending },
+        data: { updatedAt: expect.any(Date) },
+      });
+      expect(answerUpdateMany).toHaveBeenCalledWith({
+        where: { id: 5, requestId: REQUEST.id },
+        data: { answer: 'Graphs' },
+      });
+    });
+
+    // safety: a non-member, the leader, or any other person gets the same 404.
+    it('gives 404 for another person request', async () => {
+      requestFindFirst.mockResolvedValue(null);
+
+      await expectHttpError(
+        service.updateAnswers(REQUEST.id, STRANGER_ID, body),
+        NotFoundException,
+        JOIN_REQUEST_NOT_FOUND_MESSAGE,
+      );
+      expect(answerUpdateMany).not.toHaveBeenCalled();
+    });
+
+    // approved, rejected, or cancelled: the locked write finds no pending row.
+    it('gives 409 when the request is no longer pending', async () => {
+      requestUpdateMany.mockResolvedValue({ count: 0 });
+
+      await expectHttpError(
+        service.updateAnswers(REQUEST.id, STUDENT_ID, body),
+        ConflictException,
+        REQUEST_ALREADY_ANSWERED_MESSAGE,
+      );
+      expect(answerUpdateMany).not.toHaveBeenCalled();
+    });
+
+    // safety: an answer id of another request changes nothing.
+    it('gives 400 for an answer that is not part of the request', async () => {
+      answerUpdateMany.mockResolvedValue({ count: 0 });
+
+      await expectHttpError(
+        service.updateAnswers(REQUEST.id, STUDENT_ID, body),
+        BadRequestException,
+        ANSWER_NOT_IN_REQUEST_MESSAGE,
+      );
     });
   });
 

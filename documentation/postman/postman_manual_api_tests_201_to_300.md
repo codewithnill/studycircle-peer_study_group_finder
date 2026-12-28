@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (28 December 2026):** new file, with tests 201 to 214 for reviews and the impact numbers. They are written but not done yet.
+**Last change (29 December 2026):** added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -16,6 +16,7 @@
 | Round | Date | Tests | Notes |
 |---|---|---|---|
 | 14 | Not done yet | 201 to 214 | Reviews and the impact numbers. Written on 28 December 2026 from the code, and not run in Postman yet. |
+| 15 | Not done yet | 215 to 228 | Join questions. Written on 29 December 2026 from the code, and not run in Postman yet. A join request body no longer takes `message`, so send `{}` where an older test sends it. |
 
 ## 7. Test Details
 
@@ -297,5 +298,249 @@ GET http://localhost:3000/api/v1/admin/groups/G/reviews
 Body: none.
 
 **Expected:** status `200`, `data` `{ "group_id": G, "average_rating": 5, "review_count": 1 }`.
+
+---
+
+**Round 15 setup.** These steps have no number and need no image. Log in as Anika, send `GET http://localhost:3000/api/v1/subjects`, and pick one `id` as `SUBJECT_ID`. Replace `J`, `Q1`, `Q2`, `R`, and `A1` with the real numbers. Login allows 5 calls per minute.
+
+---
+
+### Test 215 — The leader adds questions to a group
+
+**What it is for:** a group is created with two questions.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Question Test Group", "subject_id": SUBJECT_ID, "description": "For the question tests.", "mode": "online", "max_size": 5, "questions": ["Which topic is hard for you?", "How often can you study?"] }
+```
+
+**Expected:** status `201 Created`. Write the group id down as **J**.
+
+---
+
+### Test 216 — More than 5 questions are refused
+
+**What it is for:** the limit of 5.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+PATCH http://localhost:3000/api/v1/groups/J
+```
+
+```json
+{ "questions": ["Question 1", "Question 2", "Question 3", "Question 4", "Question 5", "Question 6"] }
+```
+
+**Expected:** status `400`, and the error `field` is `questions`.
+
+---
+
+### Test 217 — A student reads the questions before asking
+
+**What it is for:** a student sees what will be asked.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+GET http://localhost:3000/api/v1/groups/J/join-questions
+```
+
+Body: none.
+
+**Expected:** status `200`, and `data` holds two items with `id` and `question`. Write the ids down as **Q1** and **Q2**.
+
+---
+
+### Test 218 — A missing answer is refused
+
+**What it is for:** every question is required.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+POST http://localhost:3000/api/v1/groups/J/join-requests
+```
+
+```json
+{ "answers": [ { "question_id": Q1, "answer": "Trees." } ] }
+```
+
+**Expected:** status `400`, message `Please answer every question. Reload the page if the questions changed`.
+
+---
+
+### Test 219 — A request carries the answers
+
+**What it is for:** the answers are saved with the request.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+POST http://localhost:3000/api/v1/groups/J/join-requests
+```
+
+```json
+{ "answers": [ { "question_id": Q1, "answer": "Trees and graphs." }, { "question_id": Q2, "answer": "Twice a week." } ] }
+```
+
+**Expected:** status `201 Created`. `data.answers` holds two items with `id`, `question`, `answer`. Write the request id down as **R** and the first answer id as **A1**.
+
+---
+
+### Test 220 — The student edits an answer while pending
+
+**What it is for:** only the named answer changes.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+PATCH http://localhost:3000/api/v1/join-requests/R/answers
+```
+
+```json
+{ "answers": [ { "id": A1, "answer": "Dynamic programming." } ] }
+```
+
+**Expected:** status `200`, and the first answer shows the new text. The second is unchanged.
+
+---
+
+### Test 221 — The leader sees the answers
+
+**What it is for:** the leader decides with more information.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+GET http://localhost:3000/api/v1/groups/J/join-requests
+```
+
+Body: none.
+
+**Expected:** status `200`, and the request has `answers` with the new first answer.
+
+---
+
+### Test 222 — Another person cannot edit the answers
+
+**What it is for:** only the owner may edit.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+PATCH http://localhost:3000/api/v1/join-requests/R/answers
+```
+
+```json
+{ "answers": [ { "id": A1, "answer": "Changed by the leader." } ] }
+```
+
+**Expected:** status `404`, message `This join request does not exist`.
+
+---
+
+### Test 223 — A non-leader cannot change the questions
+
+**What it is for:** only the leader edits the group.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+PATCH http://localhost:3000/api/v1/groups/J
+```
+
+```json
+{ "questions": [] }
+```
+
+**Expected:** status `403`, message `Only the group leader can do this`.
+
+---
+
+### Test 224 — No edit after a rejection
+
+**What it is for:** the answers are locked once answered.
+
+**Before:** log in as Anika and send `POST http://localhost:3000/api/v1/join-requests/R/reject` with `{ "reason": "Not this time" }`. Then log in as Rafi.
+
+```text
+PATCH http://localhost:3000/api/v1/join-requests/R/answers
+```
+
+```json
+{ "answers": [ { "id": A1, "answer": "Too late." } ] }
+```
+
+**Expected:** status `409`, message `This request has already been answered`.
+
+---
+
+### Test 225 — A rejected student can still view the answers
+
+**What it is for:** viewing stays possible.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+GET http://localhost:3000/api/v1/users/me/join-requests
+```
+
+Body: none.
+
+**Expected:** status `200`, and request R still has its `answers`, with status `rejected`.
+
+---
+
+### Test 226 — A member cannot read the questions
+
+**What it is for:** only the leader and people who can join see them.
+
+**Before:** as Rafi, send test 219 again and write the new request id down. Log in as Anika and approve it with `POST http://localhost:3000/api/v1/join-requests/REQUEST_ID/approve`. Then log in as Rafi.
+
+```text
+GET http://localhost:3000/api/v1/groups/J/join-questions
+```
+
+Body: none.
+
+**Expected:** status `403`, message `Only the group leader can do this`.
+
+---
+
+### Test 227 — The admin views the questions
+
+**What it is for:** the admin can check what a group asks.
+
+**Before:** log in as the admin (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups/J/join-questions
+```
+
+Body: none.
+
+**Expected:** status `200`, and `data` holds the two questions.
+
+---
+
+### Test 228 — A student cannot use the admin route
+
+**What it is for:** the admin route is for the admin only.
+
+**Before:** log in as Rafi (`student02`).
+
+```text
+GET http://localhost:3000/api/v1/admin/groups/J/join-questions
+```
+
+Body: none.
+
+**Expected:** status `403`.
 
 ---
