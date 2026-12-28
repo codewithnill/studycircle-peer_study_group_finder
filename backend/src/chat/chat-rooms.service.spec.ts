@@ -81,4 +81,30 @@ describe('ChatRoomsService', () => {
 
     expect(() => service.removeUserFromGroup(34, 26)).not.toThrow();
   });
+
+  // safety: a suspended person loses every open connection at once.
+  it('disconnects every connection of one person, and does nothing before the gateway attaches', () => {
+    const disconnectSockets = jest.fn();
+    inRoom.mockReturnValue({ disconnectSockets });
+    // before "attach" there is no namespace, so nothing happens.
+    service.disconnectUser(34);
+    expect(inRoom).not.toHaveBeenCalled();
+    service.attach(namespace);
+
+    service.disconnectUser(34);
+
+    expect(inRoom).toHaveBeenCalledWith('user:34');
+    expect(disconnectSockets).toHaveBeenCalledWith(true);
+  });
+
+  // an admin removed a group: everyone is told and leaves the room.
+  it('closes the room of a removed group', () => {
+    service.attach(namespace);
+
+    service.closeGroupRoom(26);
+
+    expect(to).toHaveBeenCalledWith('group:26');
+    expect(emit).toHaveBeenCalledWith('removed_from_group', { group_id: 26 });
+    expect(socketsLeave).toHaveBeenCalledWith('group:26');
+  });
 });

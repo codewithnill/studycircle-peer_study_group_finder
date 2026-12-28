@@ -38,6 +38,35 @@ export class ChatRoomsService {
     this.endGroupAccess(userId, groupId, false);
   }
 
+  // an admin suspended or deleted a person: every open connection of that person is closed.
+  // safety: without this, an open tab would keep receiving messages until the login token runs out.
+  disconnectUser(userId: number): void {
+    if (!this.namespace) {
+      return;
+    }
+    try {
+      // "disconnectSockets(true)" also closes the connection under the chat channel.
+      this.namespace.in(userRoom(userId)).disconnectSockets(true);
+    } catch (error) {
+      // only logged. every later chat event of this person is refused anyway.
+      this.logger.error('could not disconnect the person', error instanceof Error ? error.stack : String(error));
+    }
+  }
+
+  // an admin removed a group: every connection leaves the group room and gets "removed_from_group".
+  closeGroupRoom(groupId: number): void {
+    if (!this.namespace) {
+      return;
+    }
+    try {
+      // tell the connections first, while they are still in the room.
+      this.namespace.to(groupRoom(groupId)).emit(CHAT_EVENTS.removedFromGroup, { group_id: groupId });
+      this.namespace.in(groupRoom(groupId)).socketsLeave(groupRoom(groupId));
+    } catch (error) {
+      this.logger.error('could not close the group room', error instanceof Error ? error.stack : String(error));
+    }
+  }
+
   // a message was deleted: every connection in the group room gets "message_deleted" with the message id,
   // so open screens take the message away at once. the id is sent as text, because json cannot carry a bigint.
   // the delete is already saved when this runs, so a problem here is only logged.

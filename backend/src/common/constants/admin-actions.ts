@@ -25,7 +25,7 @@ export type AdminTargetType =
 export const ADMIN_TARGET_TYPE_VALUES: AdminTargetType[] =
   Object.values(ADMIN_TARGET_TYPES);
  
-// the seventeen admin actions in the mvp.
+// the eighteen admin actions in the mvp.
 // the pattern is "past tense verb + thing". every admin change writes one row in the log.
 export const ADMIN_ACTIONS = {
   // users
@@ -36,6 +36,7 @@ export const ADMIN_ACTIONS = {
   REMOVED_GROUP: 'removed_group',
   FLAGGED_GROUP: 'flagged_group',
   UNFLAGGED_GROUP: 'unflagged_group',
+  RESTORED_GROUP: 'restored_group',
   // reports
   RESOLVED_REPORT: 'resolved_report',
   DISMISSED_REPORT: 'dismissed_report',
@@ -53,10 +54,10 @@ export const ADMIN_ACTIONS = {
   DEACTIVATED_LEVEL: 'deactivated_level',
 } as const;
  
-// a type that means "any one of the seventeen words above".
+// a type that means "any one of the eighteen words above".
 export type AdminAction = (typeof ADMIN_ACTIONS)[keyof typeof ADMIN_ACTIONS];
  
-// the seventeen words as a list, for dtos to check incoming data.
+// the eighteen words as a list, for dtos to check incoming data.
 export const ADMIN_ACTION_VALUES: AdminAction[] = Object.values(ADMIN_ACTIONS);
  
 // says which target type each action uses.
@@ -72,6 +73,7 @@ export const ADMIN_ACTION_TARGET_TYPE: Record<AdminAction, AdminTargetType> = {
   [ADMIN_ACTIONS.REMOVED_GROUP]: ADMIN_TARGET_TYPES.GROUP,
   [ADMIN_ACTIONS.FLAGGED_GROUP]: ADMIN_TARGET_TYPES.GROUP,
   [ADMIN_ACTIONS.UNFLAGGED_GROUP]: ADMIN_TARGET_TYPES.GROUP,
+  [ADMIN_ACTIONS.RESTORED_GROUP]: ADMIN_TARGET_TYPES.GROUP,
   [ADMIN_ACTIONS.RESOLVED_REPORT]: ADMIN_TARGET_TYPES.REPORT,
   [ADMIN_ACTIONS.DISMISSED_REPORT]: ADMIN_TARGET_TYPES.REPORT,
   [ADMIN_ACTIONS.REMOVED_POST]: ADMIN_TARGET_TYPES.POST,
