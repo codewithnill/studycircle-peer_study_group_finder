@@ -16,6 +16,12 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 // borrows the name of a person, which opens the profile and shows a card on hover.
 import { PersonLink } from "@/components/admin/user-hover-card";
+// borrows the arrow button with its short list of actions.
+import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
+// borrows the "are you sure?" popup and the shape of its question.
+import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
+// borrows the words and requests of the four group actions.
+import { flagGroupQuestion, removeGroupQuestion, restoreGroupQuestion, unflagGroupQuestion } from "@/lib/moderation";
 // borrows the shared table look.
 import { CARD, CARD_EDGE, CELL, HEAD, Meter, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel, Tile, type Tone } from "@/components/admin/table-parts";
 // borrows the shared admin helpers and label colors.
@@ -38,6 +44,9 @@ const STATUS_OPTIONS = [
   { value: "removed", label: "Removed" },
 ];
 
+// the one choice of the flag dropdown. the empty choice shows every group.
+const FLAG_OPTIONS = [{ value: "true", label: "Flagged only" }];
+
 // the word and color of each status.
 const STATUS_LOOK: Record<GroupStatus, { label: string; tone: Tone }> = {
   active: { label: "Active", tone: "green" },
@@ -47,15 +56,16 @@ const STATUS_LOOK: Record<GroupStatus, { label: string; tone: Tone }> = {
 };
 
 // the filters as they are kept in the address. "" means "no filter".
-type Filters = { status: string; subjectId: string; page: number };
+type Filters = { status: string; subjectId: string; flagged: string; page: number };
 
 /**
  * writes the filters as an address.
  */
-function toAddress({ status, subjectId, page }: Filters): string {
+function toAddress({ status, subjectId, flagged, page }: Filters): string {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (subjectId) params.set("subject_id", subjectId);
+  if (flagged) params.set("flagged", flagged);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/admin/groups?${query}` : "/admin/groups";
@@ -120,7 +130,7 @@ function Exam({ day }: { day: string | null }) {
 }
 
 /**
- * the groups table with a status filter, a subject filter, and pages.
+ * the groups table with a status filter, a subject filter, a flag filter, and pages.
  * there is no search box, because the backend offers none for groups.
  */
 export function GroupsTable() {
@@ -133,9 +143,10 @@ export function GroupsTable() {
   const filters: Filters = {
     status: STATUS_OPTIONS.some((option) => option.value === rawStatus) ? rawStatus : "",
     subjectId: /^[1-9]\d{0,8}$/.test(rawSubject) ? rawSubject : "",
+    flagged: params.get("flagged") === "true" ? "true" : "",
     page: readPage(params.get("page")),
   };
-  const { status, subjectId, page } = filters;
+  const { status, subjectId, flagged, page } = filters;
 
   // every subject, for the dropdown.
   const [subjects, setSubjects] = useState<AdminSubject[]>([]);
@@ -175,7 +186,44 @@ export function GroupsTable() {
   const apiParams = new URLSearchParams({ page: String(page), limit: String(ADMIN_PAGE_SIZE) });
   if (status) apiParams.set("status", status);
   if (subjectId) apiParams.set("subject_id", subjectId);
+  if (flagged) apiParams.set("flagged", flagged);
   const { data, error, isLoading, reload } = useAdminData<Paged<AdminGroup>>(`/admin/groups?${apiParams.toString()}`);
+
+  // the question in the popup, or null while the popup is closed.
+  const [question, setQuestion] = useState<ModerationQuestion | null>(null);
+  // a short line after an action, for example "Rafi was suspended."
+  const [notice, setNotice] = useState("");
+
+  // opens the popup and clears the old line.
+  function ask(next: ModerationQuestion) {
+    setNotice("");
+    setQuestion(next);
+  }
+
+  // runs after the server answered: closes the popup, says what happened, and loads the list again.
+  function handleDone(message: string) {
+    setQuestion(null);
+    setNotice(message);
+    reload();
+  }
+
+  // a removed group gets a "restore" button. every other group gets the arrow menu.
+  function rowActions(group: AdminGroup) {
+    if (group.status === "removed") {
+      return (
+        <button type="button" onClick={() => ask(restoreGroupQuestion(group))} aria-label={`Restore ${group.title}`} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          Restore
+        </button>
+      );
+    }
+    const items: MenuItem[] = [
+      group.is_flagged
+        ? { label: "Remove flag", onSelect: () => ask(unflagGroupQuestion(group)) }
+        : { label: "Flag for later", onSelect: () => ask(flagGroupQuestion(group)) },
+      { label: "Remove group", danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
+    ];
+    return <ActionMenu label={`Actions for ${group.title}`} items={items} />;
+  }
 
   // puts new filters into the address.
   function go(changes: Partial<Filters>) {
@@ -190,10 +238,11 @@ export function GroupsTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* the two filters: stacked on phones, side by side from 768px. */}
-      <div className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 md:grid-cols-2">
+      {/* the three filters: stacked on phones, side by side from 768px. */}
+      <div className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 md:grid-cols-3">
         <Select id="group-status" label="Status" options={STATUS_OPTIONS} value={status} placeholder="All statuses" emptyOptionLabel="All statuses" onChange={(value) => go({ status: value, page: 1 })} />
         <Select id="group-subject" label="Subject" options={subjectOptions} value={subjectId} placeholder="All subjects" emptyOptionLabel="All subjects" onChange={(value) => go({ subjectId: value, page: 1 })} />
+        <Select id="group-flag" label="Flag" options={FLAG_OPTIONS} value={flagged} placeholder="All groups" emptyOptionLabel="All groups" onChange={(value) => go({ flagged: value, page: 1 })} />
       </div>
 
       {/* hidden while the big card shows or the groups load, so there is only one error at a time. */}
@@ -205,6 +254,11 @@ export function GroupsTable() {
           </button>
         </div>
       )}
+
+      {/* this line stays on the page, so screen readers hear new words in it. */}
+      <p role="status" className={notice ? "rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm" : "sr-only"}>
+        {notice}
+      </p>
 
       {error && (
         <ErrorState
@@ -225,7 +279,7 @@ export function GroupsTable() {
             <EmptyState
               title="No groups found"
               message="Try fewer filters."
-              action={status || subjectId ? { label: "Clear filters", onClick: () => go({ status: "", subjectId: "", page: 1 }) } : undefined}
+              action={status || subjectId || flagged ? { label: "Clear filters", onClick: () => go({ status: "", subjectId: "", flagged: "", page: 1 }) } : undefined}
             />
           )}
 
@@ -258,6 +312,7 @@ export function GroupsTable() {
                       <p className="text-xs">
                         Exam <Exam day={group.exam_date} />
                       </p>
+                      <div className="flex justify-end">{rowActions(group)}</div>
                     </li>
                   ))}
                 </ul>
@@ -274,6 +329,9 @@ export function GroupsTable() {
                         <th scope="col" className={HEAD}>Members</th>
                         <th scope="col" className={HEAD}>Exam</th>
                         <th scope="col" className={`${HEAD} text-center`}>Status</th>
+                        <th scope="col" className={HEAD}>
+                          <span className="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -297,6 +355,7 @@ export function GroupsTable() {
                           <td className={`${CELL} text-center`}>
                             <StatusChip status={group.status} />
                           </td>
+                          <td className={`${CELL} text-right`}>{rowActions(group)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -307,6 +366,9 @@ export function GroupsTable() {
           )}
         </>
       )}
+
+      {/* the popup exists only while open, so every opening starts fresh. */}
+      {question && <ModerationDialog question={question} onClose={() => setQuestion(null)} onDone={handleDone} />}
     </div>
   );
 }

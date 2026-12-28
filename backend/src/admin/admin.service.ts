@@ -164,6 +164,8 @@ export class AdminService {
       deletedAt: null,
       status: dto.status,
       subjectId: dto.subjectId,
+      // turns the word into true or false. without a word, the mark is not checked.
+      isFlagged: dto.flagged === undefined ? undefined : dto.flagged === 'true',
     };
 
     const [total, rows] = await Promise.all([

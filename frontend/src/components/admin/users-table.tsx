@@ -15,6 +15,12 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select } from "@/components/ui/select";
 // borrows the name cell with its hover card, and the "view profile" button.
 import { PersonWithCard, ViewProfileButton } from "@/components/admin/user-hover-card";
+// borrows the arrow button with its short list of actions.
+import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
+// borrows the "are you sure?" popup and the shape of its question.
+import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
+// borrows the words and requests of the three account actions.
+import { deleteUserQuestion, suspendQuestion, unsuspendQuestion } from "@/lib/moderation";
 // borrows the shared table look.
 import { CARD, CARD_EDGE, CELL, HEAD, Pill, ROW, ROW_EDGE, SmallIcon, TablePanel } from "@/components/admin/table-parts";
 // borrows the shared admin helpers and label colors.
@@ -160,6 +166,42 @@ export function UsersTable() {
   if (status) apiParams.set("status", status);
   const { data, error, isLoading, reload } = useAdminData<Paged<AdminUser>>(`/admin/users?${apiParams.toString()}`);
 
+  // the question in the popup, or null while the popup is closed.
+  const [question, setQuestion] = useState<ModerationQuestion | null>(null);
+  // a short line after an action, for example "Rafi was suspended."
+  const [notice, setNotice] = useState("");
+
+  // opens the popup and clears the old line.
+  function ask(next: ModerationQuestion) {
+    setNotice("");
+    setQuestion(next);
+  }
+
+  // runs after the server answered: closes the popup, says what happened, and loads the list again.
+  function handleDone(message: string) {
+    setQuestion(null);
+    setNotice(message);
+    reload();
+  }
+
+  // the "view profile" button, plus the actions for a student.
+  function rowActions(user: AdminUser) {
+    const items: MenuItem[] = [
+      user.status === "suspended"
+        ? { label: "Unsuspend", onSelect: () => ask(unsuspendQuestion(user)) }
+        : { label: "Suspend", onSelect: () => ask(suspendQuestion(user)) },
+      { label: "Delete account", danger: true, onSelect: () => ask(deleteUserQuestion(user)) },
+    ];
+    return (
+      <div className="flex items-center justify-end gap-2">
+        <ViewProfileButton user={user} />
+        {/* safety: the server never suspends or deletes an admin, so admins get no menu.
+            the empty box keeps the buttons of all rows in one line. */}
+        {user.role === "admin" ? <span aria-hidden="true" className="w-10.5" /> : <ActionMenu label={`Actions for ${user.name}`} items={items} />}
+      </div>
+    );
+  }
+
   // puts new filters into the address.
   function go(changes: Partial<Filters>) {
     router.push(toAddress({ ...filters, q: text.trim(), ...changes }), { scroll: false });
@@ -190,6 +232,11 @@ export function UsersTable() {
         <Select id="user-role" label="Role" options={ROLE_OPTIONS} value={role} placeholder="All roles" emptyOptionLabel="All roles" onChange={(value) => go({ role: value, page: 1 })} />
         <Select id="user-status" label="Status" options={STATUS_OPTIONS} value={status} placeholder="All statuses" emptyOptionLabel="All statuses" onChange={(value) => go({ status: value, page: 1 })} />
       </div>
+
+      {/* this line stays on the page, so screen readers hear new words in it. */}
+      <p role="status" className={notice ? "rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm" : "sr-only"}>
+        {notice}
+      </p>
 
       {error && <ErrorState title="Could not load the users" message={error} onRetry={reload} />}
       {!error && !data && <LoadingState />}
@@ -244,7 +291,7 @@ export function UsersTable() {
                       <p className="text-xs text-muted">
                         Joined <Joined day={user.created_at} />
                       </p>
-                      <ViewProfileButton user={user} />
+                      {rowActions(user)}
                     </li>
                   ))}
                 </ul>
@@ -262,7 +309,7 @@ export function UsersTable() {
                         <th scope="col" className={HEAD}>Year</th>
                         <th scope="col" className={HEAD}>Joined</th>
                         <th scope="col" className={HEAD}>
-                          <span className="sr-only">Profile</span>
+                          <span className="sr-only">Actions</span>
                         </th>
                       </tr>
                     </thead>
@@ -287,9 +334,7 @@ export function UsersTable() {
                           <td className={CELL}>
                             <Joined day={user.created_at} />
                           </td>
-                          <td className={`${CELL} text-right`}>
-                            <ViewProfileButton user={user} />
-                          </td>
+                          <td className={CELL}>{rowActions(user)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -300,6 +345,9 @@ export function UsersTable() {
           )}
         </>
       )}
+
+      {/* the popup exists only while open, so every opening starts fresh. */}
+      {question && <ModerationDialog question={question} onClose={() => setQuestion(null)} onDone={handleDone} />}
     </div>
   );
 }
