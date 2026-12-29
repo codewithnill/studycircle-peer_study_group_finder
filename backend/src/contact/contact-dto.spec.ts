@@ -27,7 +27,7 @@ describe('contact input rules', () => {
   });
 
   it('refuses short values and a bad email', async () => {
-    await expect(wrongFields({ name: 'R', email: 'nope', subject: 'a', message: 'short' })).resolves.toEqual([
+    await expect(wrongFields({ name: 'R', email: 'nope', subject: 'a', message: '   ' })).resolves.toEqual([
       'email',
       'message',
       'name',

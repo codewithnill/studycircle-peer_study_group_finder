@@ -3,7 +3,7 @@ export const CONTACT_NAME_MIN_LENGTH = 2;
 export const CONTACT_NAME_MAX_LENGTH = 100;
 export const CONTACT_SUBJECT_MIN_LENGTH = 3;
 export const CONTACT_SUBJECT_MAX_LENGTH = 150;
-export const CONTACT_MESSAGE_MIN_LENGTH = 10;
+export const CONTACT_MESSAGE_MIN_LENGTH = 1;
 export const CONTACT_MESSAGE_MAX_LENGTH = 1000;
 
 // the field messages. each one starts with the field name, as the api shape rules say.

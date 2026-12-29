@@ -4,13 +4,13 @@
 import { api } from "@/lib/api";
 
 // the platform address. it is public, so it may be written in the code.
-export const TEAM_EMAIL = "studycircle.team@gmail.com";
+export const TEAM_EMAIL = "team.studycircle.bd@gmail.com";
 
 // the length limits. they are the same numbers as in backend/src/contact/contact.constants.ts.
 export const CONTACT_LIMITS = {
   name: { min: 2, max: 100 },
   subject: { min: 3, max: 150 },
-  message: { min: 10, max: 1000 },
+  message: { min: 1, max: 1000 },
 } as const;
 
 // everything the form holds. "fax" is the honeypot, a hidden box that only a bot fills.
