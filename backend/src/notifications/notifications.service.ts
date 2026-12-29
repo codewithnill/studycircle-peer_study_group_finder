@@ -268,6 +268,23 @@ export class NotificationsService {
     return toNotificationView(updated);
   }
 
+  // makes one notification unread again, by forgetting the time it was read.
+  async markUnread(notificationId: number, userId: number): Promise<NotificationView> {
+    // safety: the user id is part of the filter, so only an own notification changes.
+    const { count } = await this.prisma.notification.updateMany({
+      where: { id: notificationId, userId },
+      data: { readAt: null },
+    });
+    if (count === 0) {
+      throw new NotFoundException(NOTIFICATION_NOT_FOUND_MESSAGE);
+    }
+    const row = await this.prisma.notification.findFirstOrThrow({
+      where: { id: notificationId, userId },
+      select: NOTIFICATION_SELECT,
+    });
+    return toNotificationView(row);
+  }
+
   // marks every unread notification of the person as read, in one command, and says how many changed.
   // rows that are already read keep their first read time, because the filter skips them.
   async markAllRead(userId: number): Promise<MarkAllReadResult> {

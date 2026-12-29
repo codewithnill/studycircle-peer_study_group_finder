@@ -280,6 +280,8 @@ model GroupMember {
   // it has no foreign key on purpose: it is only a marker, and a message row may go away.
   lastReadMessageId BigInt?   @map("last_read_message_id")
   mutedAt           DateTime?         @map("muted_at") @db.Timestamptz(6)
+  markedUnread      Boolean           @default(false) @map("marked_unread")
+  pinnedAt          DateTime?         @map("pinned_at") @db.Timestamptz(6)
 
   group     Group             @relation(fields: [groupId], references: [id], onDelete: Restrict)
   user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)

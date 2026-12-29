@@ -6,7 +6,7 @@ import { GroupMemberRole, GroupMemberStatus, GroupStatus, Prisma } from '../gene
 // borrows the page-number helpers.
 import { getPaginationParams, paginated, PaginatedResult } from '../common/pagination/pagination';
 // borrows only the type of the "page" and "limit" input.
-import type { PaginationQueryDto } from '../common/pagination/pagination-query.dto';
+import type { InboxQueryDto } from './dto/inbox-query.dto';
 // borrows the sentence for an unknown group.
 import { GROUP_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 // borrows the shared database connection.
@@ -18,8 +18,17 @@ import { CHAT_EVENTS } from './chat.constants';
 // borrows the membership check, the rule for visible authors, and the shape of a live message.
 import { MessagePayload, MessagesService, VISIBLE_AUTHOR } from './messages.service';
 
-// the sentence for a chat where only the person has written, or nobody.
-export const NOTHING_TO_MARK_UNREAD_MESSAGE = 'There is no message from another member to mark as unread';
+// the sentence for a chat where nobody has written.
+export const NOTHING_TO_MARK_UNREAD_MESSAGE = 'There is no message to mark as unread';
+
+// how many chats one person may pin, and the sentence for one more.
+export const MAX_PINNED_CHATS = 3;
+export const PIN_LIMIT_MESSAGE = `You can pin up to ${MAX_PINNED_CHATS} chats. Unpin one first`;
+
+// a pin from before the latest join is forgotten, so a person who comes back starts clean.
+function isPinnedNow(row: { pinnedAt?: Date | null; joinedAt: Date }): boolean {
+  return Boolean(row.pinnedAt) && row.pinnedAt! >= row.joinedAt;
+}
 
 // one row of the inbox.
 export interface InboxItem {
@@ -30,6 +39,8 @@ export interface InboxItem {
   myRole: GroupMemberRole;
   // true while the person has muted this chat.
   isMuted: boolean;
+  // true while the person has pinned this chat to the top.
+  isPinned: boolean;
   // empty when nobody has written in the group yet.
   lastMessage: { id: bigint; body: string; createdAt: Date; author: { id: number; name: string } } | null;
   unreadCount: number;
@@ -56,9 +67,12 @@ export class InboxService implements OnModuleInit {
   }
 
   // one page of the inbox, the newest message first. groups with no message come last.
-  async listInbox(userId: number, dto: PaginationQueryDto): Promise<PaginatedResult<InboxItem>> {
+  async listInbox(userId: number, dto: InboxQueryDto): Promise<PaginatedResult<InboxItem>> {
     const params = getPaginationParams({ page: dto.page, limit: dto.limit });
-    const items = await this.buildInbox(userId);
+    const all = await this.buildInbox(userId);
+    // the search looks in the group name, and capital letters do not matter.
+    const words = dto.search?.trim().toLowerCase();
+    const items = words ? all.filter((item) => item.title.toLowerCase().includes(words)) : all;
     // a student is in few groups, so the sorted list is cut into pages here.
     return paginated(items.slice(params.skip, params.skip + params.take), params, items.length);
   }
@@ -67,11 +81,10 @@ export class InboxService implements OnModuleInit {
   async countUnread(userId: number): Promise<{ unreadCount: number }> {
     const memberships = await this.findMemberships(userId);
     // a muted chat adds nothing to the number in the header.
-    const counts = await this.countByGroup(
-      userId,
-      memberships.filter((row) => !row.mutedAt),
-    );
-    return { unreadCount: [...counts.values()].reduce((sum, count) => sum + count, 0) };
+    const loud = memberships.filter((row) => !row.mutedAt);
+    const counts = await this.countByGroup(userId, loud);
+    // a chat that was marked by hand counts as one, when it has no real unread message.
+    return { unreadCount: loud.reduce((sum, row) => sum + (counts.get(row.groupId) ?? (row.markedUnread ? 1 : 0)), 0) };
   }
 
   // remembers that this person has seen everything in one group chat.
@@ -80,6 +93,14 @@ export class InboxService implements OnModuleInit {
     if (!(await this.messages.findReadableGroup(groupId, userId))) {
       throw new NotFoundException(GROUP_NOT_FOUND_MESSAGE);
     }
+
+    // opening a chat also clears the "marked as unread" flag.
+    const cleared = await this.prisma.groupMember.updateMany({
+      where: { groupId, userId, status: GroupMemberStatus.active, markedUnread: true },
+      data: { markedUnread: false },
+    });
+    // whether something changed that other tabs should hear about.
+    let changed = cleared.count > 0;
 
     // the newest message of the group, deleted ones included, because only its number matters.
     const newest = await this.prisma.message.findFirst({
@@ -99,31 +120,31 @@ export class InboxService implements OnModuleInit {
         },
         data: { lastReadMessageId: newest.id },
       });
-      // other open tabs of the same person load the inbox again.
-      if (count > 0) {
-        this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
-      }
+      changed = changed || count > 0;
+    }
+
+    // other open tabs of the same person load the inbox again.
+    if (changed) {
+      this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
     }
 
     return { groupId, unreadCount: 0 };
   }
 
-  // makes one chat look unread again, by moving the marker to just before the newest message of someone else.
+  // marks one chat as "come back to this". it only sets a flag, so any chat with a message
+  // can be marked, even one where the person wrote every message.
   async markUnread(groupId: number, userId: number): Promise<{ groupId: number; unreadCount: number }> {
     await this.assertReadable(groupId, userId);
 
-    // the newest visible message of another person. the own messages never count as unread.
-    const newest = await this.prisma.message.findFirst({
-      where: { groupId, userId: { not: userId }, deletedAt: null, user: VISIBLE_AUTHOR },
-      orderBy: { id: Prisma.SortOrder.desc },
-      select: { id: true, createdAt: true },
+    // an empty chat has nothing to come back to.
+    const message = await this.prisma.message.findFirst({
+      where: { groupId, deletedAt: null, user: VISIBLE_AUTHOR },
+      select: { id: true },
     });
-    // a message from before the person joined never counts either.
-    const { count } = newest
+    const { count } = message
       ? await this.prisma.groupMember.updateMany({
-          where: { groupId, userId, status: GroupMemberStatus.active, joinedAt: { lte: newest.createdAt } },
-          // ids grow with time, so "one less" leaves exactly this message unread.
-          data: { lastReadMessageId: newest.id - 1n },
+          where: { groupId, userId, status: GroupMemberStatus.active },
+          data: { markedUnread: true },
         })
       : { count: 0 };
     if (count === 0) {
@@ -143,6 +164,33 @@ export class InboxService implements OnModuleInit {
     });
     this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
     return { groupId, isMuted };
+  }
+
+  // pins or unpins one chat for this person only.
+  async setPinned(groupId: number, userId: number, isPinned: boolean): Promise<{ groupId: number; isPinned: boolean }> {
+    await this.assertReadable(groupId, userId);
+    if (isPinned) {
+      const others = (await this.findMemberships(userId)).filter((row) => row.groupId !== groupId && isPinnedNow(row));
+      if (others.length >= MAX_PINNED_CHATS) {
+        throw new ConflictException(PIN_LIMIT_MESSAGE);
+      }
+    }
+    await this.prisma.groupMember.updateMany({
+      where: { groupId, userId, status: GroupMemberStatus.active },
+      data: { pinnedAt: isPinned ? new Date() : null },
+    });
+    this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
+    return { groupId, isPinned };
+  }
+
+  // says whether this person has muted one chat. the chat window asks, to name its menu choice.
+  async getMuted(groupId: number, userId: number): Promise<{ isMuted: boolean }> {
+    await this.assertReadable(groupId, userId);
+    const membership = await this.prisma.groupMember.findFirst({
+      where: { groupId, userId, status: GroupMemberStatus.active },
+      select: { mutedAt: true },
+    });
+    return { isMuted: Boolean(membership?.mutedAt) };
   }
 
   // safety: stops everyone who is not an active member of a live group.
@@ -209,6 +257,8 @@ export class InboxService implements OnModuleInit {
         lastReadMessageId: true,
         role: true,
         mutedAt: true,
+        markedUnread: true,
+        pinnedAt: true,
         group: { select: { title: true, status: true } },
       },
     });
@@ -263,8 +313,12 @@ export class InboxService implements OnModuleInit {
     const lastByGroup = new Map(lastMessages.map((message) => [message.groupId, message]));
     const counts = await this.countByGroup(userId, memberships);
 
-    // groups with a message come first (higher id first). the others follow, the newest join first.
+    // pinned chats come first. then groups with a message (higher id first), then the newest join first.
     const sorted = [...memberships].sort((a, b) => {
+      const pinned = Number(isPinnedNow(b)) - Number(isPinnedNow(a));
+      if (pinned !== 0) {
+        return pinned;
+      }
       const first = lastByGroup.get(a.groupId)?.id ?? 0n;
       const second = lastByGroup.get(b.groupId)?.id ?? 0n;
       if (first !== second) {
@@ -281,10 +335,11 @@ export class InboxService implements OnModuleInit {
         status: row.group.status,
         myRole: row.role,
         isMuted: Boolean(row.mutedAt),
+        isPinned: isPinnedNow(row),
         lastMessage: last
           ? { id: last.id, body: last.body, createdAt: last.createdAt, author: { id: last.user.id, name: last.user.name } }
           : null,
-        unreadCount: counts.get(row.groupId) ?? 0,
+        unreadCount: counts.get(row.groupId) ?? (row.markedUnread ? 1 : 0),
       };
     });
   }

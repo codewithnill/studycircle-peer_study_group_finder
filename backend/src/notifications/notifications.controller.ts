@@ -63,6 +63,17 @@ export class NotificationsController {
 
   // marks every unread notification as read.
   // @Post('users/me/notifications/read-all') answers to POST /api/v1/users/me/notifications/read-all. it takes no body.
+  // makes one notification unread again. @Post() answers to POST /api/v1/notifications/31/unread.
+  @Post('notifications/:id/unread')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 60, ttl: ONE_MINUTE_MS } })
+  markUnread(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(NOTIFICATION_NOT_FOUND_MESSAGE)) notificationId: number,
+  ) {
+    return this.notifications.markUnread(notificationId, user.userId);
+  }
+
   // removes one own notification for good. @Delete() answers to DELETE /api/v1/notifications/12.
   @Delete('notifications/:id')
   @Throttle({ default: { limit: 60, ttl: ONE_MINUTE_MS } })

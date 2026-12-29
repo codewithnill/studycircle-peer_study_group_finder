@@ -39,20 +39,32 @@ describe('InboxService', () => {
     expect(prisma.message.groupBy).not.toHaveBeenCalled();
   });
 
-  it('moves the marker to just before the newest message of another person', async () => {
+  it('marks a chat as unread with a flag', async () => {
     messages.findReadableGroup.mockResolvedValue({ id: 2 });
-    prisma.message.findFirst.mockResolvedValue({ id: 9n, createdAt: new Date() });
+    prisma.message.findFirst.mockResolvedValue({ id: 9n });
     prisma.groupMember.updateMany.mockResolvedValue({ count: 1 });
     await expect(service.markUnread(2, 3)).resolves.toEqual({ groupId: 2, unreadCount: 1 });
-    expect(prisma.groupMember.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { lastReadMessageId: 8n } }),
-    );
+    expect(prisma.groupMember.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { markedUnread: true } }));
   });
 
-  it('refuses "unread" when nobody else has written', async () => {
+  it('counts a chat that was marked by hand as one', async () => {
+    prisma.groupMember.findMany.mockResolvedValue([{ groupId: 2, joinedAt: new Date(), lastReadMessageId: 9n, markedUnread: true }]);
+    prisma.message.groupBy.mockResolvedValue([]);
+    await expect(service.countUnread(3)).resolves.toEqual({ unreadCount: 1 });
+  });
+
+  it('refuses "unread" for an empty chat', async () => {
     messages.findReadableGroup.mockResolvedValue({ id: 2 });
     prisma.message.findFirst.mockResolvedValue(null);
     await expect(service.markUnread(2, 3)).rejects.toThrow(ConflictException);
+  });
+
+  it('refuses a fourth pinned chat', async () => {
+    messages.findReadableGroup.mockResolvedValue({ id: 9 });
+    const joinedAt = new Date('2026-01-01');
+    prisma.groupMember.findMany.mockResolvedValue([1, 2, 3].map((groupId) => ({ groupId, joinedAt, pinnedAt: new Date() })));
+    await expect(service.setPinned(9, 3, true)).rejects.toThrow(ConflictException);
+    expect(prisma.groupMember.updateMany).not.toHaveBeenCalled();
   });
 
   it('refuses to mute a chat that the person cannot read', async () => {

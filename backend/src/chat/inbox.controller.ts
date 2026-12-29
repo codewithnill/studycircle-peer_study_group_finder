@@ -3,7 +3,7 @@ import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } fro
 // borrows the logged-in person.
 import { AuthUser, CurrentUser } from '../auth/decorators/current-user.decorator';
 // borrows the "page" and "limit" input.
-import { PaginationQueryDto } from '../common/pagination/pagination-query.dto';
+import { InboxQueryDto } from './dto/inbox-query.dto';
 // borrows the check that turns the id in the address into a number.
 import { ParseIdPipe } from '../common/pipes/parse-id.pipe';
 // borrows the sentence for an unknown group.
@@ -21,7 +21,7 @@ export class InboxController {
   // gives one page of the person's groups with the last message and the unread count.
   // @Get() answers to GET /api/v1/users/me/inbox.
   @Get('users/me/inbox')
-  listInbox(@CurrentUser() user: AuthUser, @Query() dto: PaginationQueryDto) {
+  listInbox(@CurrentUser() user: AuthUser, @Query() dto: InboxQueryDto) {
     return this.inbox.listInbox(user.userId, dto);
   }
 
@@ -50,6 +50,25 @@ export class InboxController {
     @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number,
   ) {
     return this.inbox.markUnread(groupId, user.userId);
+  }
+
+  // pins one chat to the top of the own chat list.
+  @Post('groups/:id/pin')
+  @HttpCode(HttpStatus.OK)
+  pin(@CurrentUser() user: AuthUser, @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number) {
+    return this.inbox.setPinned(groupId, user.userId, true);
+  }
+
+  // ends the pin. @Delete() answers to DELETE /api/v1/groups/12/pin.
+  @Delete('groups/:id/pin')
+  unpin(@CurrentUser() user: AuthUser, @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number) {
+    return this.inbox.setPinned(groupId, user.userId, false);
+  }
+
+  // says whether the chat is muted. @Get() answers to GET /api/v1/groups/12/mute.
+  @Get('groups/:id/mute')
+  getMuted(@CurrentUser() user: AuthUser, @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number) {
+    return this.inbox.getMuted(groupId, user.userId);
   }
 
   // mutes one group chat for the logged-in person.
