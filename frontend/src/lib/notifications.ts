@@ -78,3 +78,9 @@ export function formatAgo(iso: string): string {
 
   return formatDay(iso);
 }
+
+/** removes one notification for good, then tells the bell. */
+export async function deleteNotification(id: number): Promise<void> {
+  await api.delete(`/notifications/${id}`);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+}

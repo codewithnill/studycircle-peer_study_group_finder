@@ -20,6 +20,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the bell, and the hook that counts the unread notifications.
 import { BellLink } from "@/components/notifications/bell-link";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+// borrows the message button, which opens the chat list.
+import { MessagesButton } from "@/components/messages/messages-button";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
@@ -153,9 +155,10 @@ export function HeaderNav() {
           ))}
         </ul>
 
-        {/* the bell, before the name chip. admins have no notifications. */}
+        {/* the message button and the bell, before the name chip. admins have neither. */}
         {isStudent && (
-          <span className="ml-2 flex">
+          <span className="ml-2 flex gap-3">
+            <MessagesButton />
             <BellLink count={unread} isCurrent={isCurrent("/notifications")} />
           </span>
         )}
@@ -181,7 +184,8 @@ export function HeaderNav() {
 
       {/* the menu version, shown only while the wide version is hidden. */}
       <div className={`flex items-center gap-3 ${isStudent ? "xl:hidden" : "lg:hidden"}`}>
-        {/* on small screens the bell stays outside the menu, so news is seen at once. */}
+        {/* on small screens the two buttons stay outside the menu, so news is seen at once. */}
+        {isStudent && <MessagesButton onClick={() => setIsMenuOpen(false)} />}
         {isStudent && <BellLink count={unread} isCurrent={isCurrent("/notifications")} onClick={() => setIsMenuOpen(false)} />}
         {/* the ☰ button. it shows ✕ while the menu is open. */}
         <button

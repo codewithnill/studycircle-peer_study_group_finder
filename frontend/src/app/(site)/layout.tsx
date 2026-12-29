@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 // borrows the wrapper that hides its content on the pages that need a login.
 import { HideOnProtected } from "@/components/hide-on-protected";
+// borrows the holder of the chat list and the chat window opened from it.
+import { ChatDockProvider } from "@/components/messages/chat-dock-provider";
 
 // the props of this layout: the current page inside the group.
 type SiteLayoutProps = {
@@ -18,7 +20,7 @@ type SiteLayoutProps = {
  */
 export default function SiteLayout({ children }: SiteLayoutProps) {
   return (
-    <>
+    <ChatDockProvider>
       <SiteHeader />
 
       {/* the main area: the current page shows here.
@@ -31,6 +33,6 @@ export default function SiteLayout({ children }: SiteLayoutProps) {
       <HideOnProtected>
         <SiteFooter />
       </HideOnProtected>
-    </>
+    </ChatDockProvider>
   );
 }

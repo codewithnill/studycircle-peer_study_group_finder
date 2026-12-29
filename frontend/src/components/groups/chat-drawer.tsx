@@ -5,6 +5,8 @@
 import { useEffect, useRef } from "react";
 // borrows the chat itself.
 import { ChatPanel } from "@/components/groups/chat-panel";
+// borrows the color of a round picture, so a group has the same color here and in the chat list.
+import { avatarColor } from "@/lib/avatar";
 // borrows the helper that makes two letters from a name.
 import { getInitials } from "@/lib/initials";
 // borrows the type that says why the chat closed.
@@ -47,7 +49,7 @@ export function ChatDrawer({ group, onClose, onLost }: ChatDrawerProps) {
       {/* the top bar: two letters of the group, the group name, and the close button. */}
       <div className="flex items-center gap-3 border-b border-line bg-linear-to-r from-primary-strong/30 to-electric/15 px-4 py-3">
         {/* decoration only, because the name is written next to it. */}
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-xs font-bold text-white">
+        <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br font-display text-xs font-bold text-white ${avatarColor(group.id)}`}>
           {getInitials(group.title)}
         </span>
         {/* "flex-1" takes the free width, so the close button stays at the right end. */}

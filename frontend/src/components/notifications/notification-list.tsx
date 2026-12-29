@@ -14,7 +14,9 @@ import { NotificationIcon } from "@/components/notifications/notification-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { DoubleTickIcon } from "@/components/ui/icons";
+import { CheckIcon, DoubleTickIcon, TrashIcon } from "@/components/ui/icons";
+// borrows the three-dot menu.
+import { RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Pagination } from "@/components/ui/pagination";
 // borrows the hook that notices a return to this tab.
@@ -26,6 +28,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { getErrorMessage } from "@/lib/api-error";
 // borrows the api calls and the small helpers of notifications.
 import {
+  deleteNotification,
   formatAgo,
   listNotifications,
   markAllNotificationsRead,
@@ -95,14 +98,19 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
  * one row. a see-through link (or button) covers the whole row, and the names sit above it as their own links.
  * a link inside a link is not allowed in html, so they are built side by side.
  */
-function Row({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
+function Row({ item, onOpen, onDelete }: { item: AppNotification; onOpen: () => void; onDelete: () => void }) {
   const href = notificationHref(item);
   // the words a screen reader says for the covering link.
   const label = `${item.is_read ? "" : "Unread: "}${item.message}`;
   const cover = "absolute inset-0 h-full w-full";
+  // the choices of the three-dot menu. "onOpen" also is what marks a row as read.
+  const choices: RowMenuItem[] = [
+    ...(item.is_read ? [] : [{ label: "Mark as read", Icon: CheckIcon, onSelect: onOpen }]),
+    { label: "Delete notification", Icon: TrashIcon, isDanger: true, onSelect: onDelete },
+  ];
 
   return (
-    <li className={`relative transition hover:bg-surface-raised ${item.is_read ? "" : "bg-surface-raised/70"}`}>
+    <li className={`group relative transition hover:bg-surface-raised ${item.is_read ? "" : "bg-surface-raised/70"}`}>
       {href ? (
         <Link href={href} onClick={onOpen} aria-label={label} className={cover} />
       ) : (
@@ -123,6 +131,12 @@ function Row({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
           </p>
         </div>
         {!item.is_read && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />}
+        {/* shown under the mouse, with the keyboard, and always on a phone. */}
+        <RowMenu
+          label="Notification options"
+          items={choices}
+          className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        />
         {href && (
           <span aria-hidden="true" className="shrink-0 text-xl text-muted">
             ›
@@ -209,6 +223,18 @@ export function NotificationList() {
   }
 
   // runs when a row is pressed. the page does not wait, so moving on feels instant.
+  // removes one row. an emptied last page steps back to the page before.
+  async function removeRow(item: AppNotification) {
+    setMarkError("");
+    try {
+      await deleteNotification(item.id);
+      if (reply?.data.length === 1 && page > 1) goToPage(page - 1);
+      else setAttempt((value) => value + 1);
+    } catch (error) {
+      setMarkError(getErrorMessage(error));
+    }
+  }
+
   function openRow(item: AppNotification) {
     if (item.is_read) return;
     markNotificationRead(item.id)
@@ -273,7 +299,7 @@ export function NotificationList() {
       {reply && reply.data.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/70">
           {reply.data.map((item) => (
-            <Row key={item.id} item={item} onOpen={() => openRow(item)} />
+            <Row key={item.id} item={item} onOpen={() => openRow(item)} onDelete={() => void removeRow(item)} />
           ))}
         </ul>
       )}

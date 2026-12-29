@@ -6,6 +6,10 @@ import type { Socket } from "socket.io-client";
 // borrows the one shared api client, and the error helpers.
 import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
+// borrows the "everything here has been seen" request.
+import { markGroupRead } from "@/lib/inbox";
+// borrows the hook that notices a return to this tab.
+import { useRefreshOnReturn } from "@/hooks/use-refresh-on-return";
 // borrows the helper that builds the chat socket.
 import { createChatSocket } from "@/lib/chat-socket";
 // borrows the shapes of chat data.
@@ -237,6 +241,34 @@ export function useGroupChat(groupId: number, onLost: (reason: ChatLostReason) =
       socketRef.current = null;
     };
   }, [groupId, addMessages, dropMessage, syncLatest]);
+
+  // the id of the newest message on screen, or null while there is none.
+  const newestId = messages.length > 0 ? messages[messages.length - 1].id : null;
+
+  // the newest message that was already marked. it stops a second mark of the same message,
+  // so "mark as unread" stays in place while this chat is open.
+  const markedRef = useRef<string | null>(null);
+
+  // marks the chat as read. a hidden tab marks nothing, because nobody is looking.
+  const markSeen = useCallback((id: string) => {
+    if (document.visibilityState !== "visible" || markedRef.current === id) return;
+    markedRef.current = id;
+    // a failure only leaves the number in the header, so it needs no message.
+    markGroupRead(groupId).catch(() => {
+      // a failed mark may be tried again.
+      markedRef.current = null;
+    });
+  }, [groupId]);
+
+  // runs when the chat first shows its messages, and again for every newer one.
+  useEffect(() => {
+    if (newestId !== null) markSeen(newestId);
+  }, [newestId, markSeen]);
+
+  // messages that arrived in a hidden tab are marked when the person comes back.
+  useRefreshOnReturn(() => {
+    if (newestId !== null) markSeen(newestId);
+  });
 
   /** loads the page before the oldest message on screen. */
   const loadOlder = useCallback(async () => {

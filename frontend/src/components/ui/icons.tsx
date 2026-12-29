@@ -249,3 +249,38 @@ export function DoubleTickIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a speech bubble with three dots, for the message button of the header.
+ */
+export function MessagesIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 3.5c-5 0-8.5 3.4-8.5 8 0 2.5 1.1 4.6 2.9 6V21l3-1.6c.8.2 1.7.4 2.6.4 5 0 8.5-3.6 8.5-8.3S17 3.5 12 3.5z" />
+      <path d="M8 11.7h.01M12 11.7h.01M16 11.7h.01" strokeWidth={2.6} />
+    </Icon>
+  );
+}
+
+/**
+ * an envelope with a dot, for "mark as unread".
+ */
+export function UnreadIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M20 12.5V18H4V6h9M4 7l8 6 4-3" />
+      <circle cx="18.5" cy="6" r="2.5" fill="currentColor" />
+    </Icon>
+  );
+}
+
+/**
+ * a crossed bell, for "mute".
+ */
+export function BellOffIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M8.5 6.5A5 5 0 0 1 17 10c0 2 .4 3.4.9 4.4M15 17H5s2-1.5 2-6.500M10.500 20a1.700 1.700 0 0 0 3 0M4 4l16 16" />
+    </Icon>
+  );
+}
