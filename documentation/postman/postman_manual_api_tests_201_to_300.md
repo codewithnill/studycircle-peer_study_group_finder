@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (29 December 2026):** added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
+**Last change (29 December 2026):** added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | 14 | Not done yet | 201 to 214 | Reviews and the impact numbers. Written on 28 December 2026 from the code, and not run in Postman yet. |
 | 15 | Not done yet | 215 to 228 | Join questions. Written on 29 December 2026 from the code, and not run in Postman yet. A join request body no longer takes `message`, so send `{}` where an older test sends it. |
+| 16 | Not done yet | 229 to 238 | Contact routes. Written on 29 December 2026 from the code, and not run in Postman yet. Each contact route allows 3 calls in 10 minutes. |
 
 ## 7. Test Details
 
@@ -542,5 +543,191 @@ GET http://localhost:3000/api/v1/admin/groups/J/join-questions
 Body: none.
 
 **Expected:** status `403`.
+
+---
+
+**Round 16** (tests 229 to 238): the contact routes. Run them in order, because the rate limit counts every call, also a refused one. Restarting the backend clears the counts.
+
+---
+
+### Test 229 — A visitor sends a message
+
+**What it is for:** a person with no account can write to the team.
+
+**Before:** log out with `POST http://localhost:3000/api/v1/auth/logout`. The mail settings must be in `backend/.env`. Restart the backend, so the contact counts start at zero.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "Rafi Visitor", "email": "rafi@example.com", "subject": "Question from Postman", "message": "How do study groups work?" }
+```
+
+**Expected:** status `200` and `{ "data": null }`. One email reaches the team inbox from `StudyCircle`, with the subject `[Contact] Question from Postman`. Pressing Reply shows `rafi@example.com`. Look in Sent and Spam too.
+
+---
+
+### Test 230 — Bad fields are refused
+
+**What it is for:** each wrong field is named.
+
+**Before:** nothing. This is call 2 of the visitor route.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "R", "email": "nope", "subject": "a", "message": "   " }
+```
+
+**Expected:** status `400`, message `Validation failed`, and `errors` names `name`, `email`, `subject`, and `message`. No email is sent.
+
+---
+
+### Test 231 — The honeypot
+
+**What it is for:** a bot fills the hidden field. It is told that all is fine, and nothing is sent.
+
+**Before:** nothing. This is call 3.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "Bot", "email": "bot@example.com", "subject": "Cheap offer", "message": "Buy now.", "fax": "12345" }
+```
+
+**Expected:** status `200` and `{ "data": null }`. **No email arrives.**
+
+---
+
+### Test 232 — The fourth send is stopped
+
+**What it is for:** the rate limit protects the team inbox.
+
+**Before:** send this right after test 231, inside 10 minutes.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "Rafi Visitor", "email": "rafi@example.com", "subject": "Question from Postman", "message": "How do study groups work?" }
+```
+
+**Expected:** status `429`, message `Too many requests. Please try again later`. No email arrives.
+
+---
+
+### Test 233 — A student sends a message
+
+**What it is for:** the name and email come from the login.
+
+**Before:** log in with `POST http://localhost:3000/api/v1/auth/login`, body `{ "email": "student01@studycircle.test", "password": "Student@12345" }`.
+
+```text
+POST http://localhost:3000/api/v1/contact/me
+```
+
+```json
+{ "subject": "Note from a student", "message": "The search works well." }
+```
+
+**Expected:** status `200` and `{ "data": null }`. The email shows `From: Anika Rahman <student01@studycircle.test>` and `logged-in student`.
+
+---
+
+### Test 234 — A student cannot send another email
+
+**What it is for:** nobody can write under a false address.
+
+**Before:** stay logged in as Anika. This is call 2 of the student route.
+
+```text
+POST http://localhost:3000/api/v1/contact/me
+```
+
+```json
+{ "email": "someone@example.com", "subject": "Note from a student", "message": "The search works well." }
+```
+
+**Expected:** status `400`, and `errors` says `property email should not exist`. No email is sent.
+
+---
+
+### Test 235 — The student route needs a login
+
+**What it is for:** a visitor cannot use it.
+
+**Before:** log out with `POST http://localhost:3000/api/v1/auth/logout`. This is call 3.
+
+```text
+POST http://localhost:3000/api/v1/contact/me
+```
+
+```json
+{ "subject": "Note from a student", "message": "The search works well." }
+```
+
+**Expected:** status `401`, message `Please log in to continue`.
+
+---
+
+### Test 236 — The admin cannot use the student route
+
+**What it is for:** the admin receives these messages and does not send them.
+
+**Before:** **restart the backend** (the three calls of the student route are used up). Log in as the admin (`admin@studycircle.test`, password from `backend/.env`). Never put that request in an image.
+
+```text
+POST http://localhost:3000/api/v1/contact/me
+```
+
+```json
+{ "subject": "Note from a student", "message": "The search works well." }
+```
+
+**Expected:** status `403`, message `You do not have permission to do this`. No email is sent.
+
+---
+
+### Test 237 — New lines and HTML stay harmless
+
+**What it is for:** nobody can add mail headers or run code inside the email.
+
+**Before:** nothing. The restart of test 236 also cleared the visitor count.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "Rafi Visitor", "email": "rafi@example.com", "subject": "Hello\r\nBcc: other@example.com", "message": "<b>Bold?</b>\nSecond line." }
+```
+
+**Expected:** status `200`. The email subject is one line, `[Contact] Hello Bcc: other@example.com`. Nobody gets a hidden copy. The text shows `<b>Bold?</b>` as plain words, then `Second line.` on a new line.
+
+---
+
+### Test 238 — The mail server is not set up
+
+**What it is for:** the reply hides the reason.
+
+**Before:** in `backend/.env`, put `#` in front of `MAIL_USER` and `MAIL_APP_PASSWORD`, then restart the backend.
+
+```text
+POST http://localhost:3000/api/v1/contact
+```
+
+```json
+{ "name": "Rafi Visitor", "email": "rafi@example.com", "subject": "Question from Postman", "message": "How do study groups work?" }
+```
+
+**Expected:** status `503`, message `Something went wrong on our side`, `errors` empty. The backend terminal says that mail is not set up.
+
+**Cleanup:** remove the two `#` signs and restart the backend.
 
 ---
