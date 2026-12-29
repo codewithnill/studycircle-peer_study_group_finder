@@ -16,6 +16,9 @@ import { ChatGateway } from './chat.gateway';
 import { MessagesController } from './messages.controller';
 // import: the database rules of the chat.
 import { MessagesService } from './messages.service';
+// imports the messages inbox: its routes and its logic.
+import { InboxController } from './inbox.controller';
+import { InboxService } from './inbox.service';
 
 // the chat module: the real-time group chat (weeks 6 and 7 of the plan).
 // it holds the websocket gateway (the live connection), the login check for it, the saved messages,
@@ -29,8 +32,8 @@ import { MessagesService } from './messages.service';
   imports: [AuthModule, UsersModule],
   // providers are the classes that nestjs creates inside this module. a gateway is a provider too.
   // controllers hold routes. nestjs reads their decorators and connects the addresses.
-  controllers: [MessagesController],
-  providers: [ChatGateway, ChatAuthService, MessagesService, ChatRoomsService, ChatRateLimiter],
+  controllers: [MessagesController, InboxController],
+  providers: [ChatGateway, ChatAuthService, MessagesService, ChatRoomsService, ChatRateLimiter, InboxService],
   // "exports" lets the groups module use the rooms service, so a removal can cut an open connection at once.
   exports: [ChatRoomsService],
 })

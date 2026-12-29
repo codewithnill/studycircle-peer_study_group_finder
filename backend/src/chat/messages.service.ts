@@ -31,7 +31,7 @@ export type ChatGroup = Prisma.GroupGetPayload<{ select: typeof CHAT_GROUP_SELEC
 // the filter for authors whose messages may be shown: active accounts that are not deleted.
 // safety: a suspended or deleted person is hidden in every view (api shape rules, section 7), the same rule as posts.
 // people who left a group or were removed stay visible, because their account is still active.
-const VISIBLE_AUTHOR = { status: UserStatus.active, deletedAt: null } satisfies Prisma.UserWhereInput;
+export const VISIBLE_AUTHOR = { status: UserStatus.active, deletedAt: null } satisfies Prisma.UserWhereInput;
 
 // the fields of one saved message, with the author's id and name.
 // safety: only the author's id and name. never the email (api shape rules, section 7).

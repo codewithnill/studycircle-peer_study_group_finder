@@ -22,6 +22,10 @@ export const CHAT_EVENTS = {
   sessionExpired: 'session_expired',
   // server -> everyone in a group room: a message was deleted, so open screens take it away.
   messageDeleted: 'message_deleted',
+  // for the header: a new message in one of the person's groups, with its sender and text.
+  inboxMessage: 'inbox_message',
+  // for the header: something changed (read or deleted), so the inbox should be loaded again.
+  inboxChanged: 'inbox_changed',
 } as const;
 
 // the longest message body, counted after the spaces at both ends are removed.

@@ -18,6 +18,29 @@ export class ChatRoomsService {
   private readonly logger = new Logger(ChatRoomsService.name);
   // the "/chat" namespace. the gateway hands it over when it starts. it stays null in unit tests that build no gateway.
   private namespace: Namespace | null = null;
+  // the function to call after a message was deleted. the inbox service sets it.
+  private deletedListener: ((groupId: number) => void) | null = null;
+
+  // remembers who else wants to hear about a deleted message.
+  // this way the callers of "announceMessageDeleted" do not need to know about the inbox.
+  onMessageDeleted(listener: (groupId: number) => void): void {
+    this.deletedListener = listener;
+  }
+
+  // sends one event to every open connection of the given people, in any group or none.
+  // safety: the caller must pass only people who may see the content right now.
+  emitToUsers(userIds: number[], event: string, payload: object): void {
+    // an empty list would mean "send to everyone", so it must stop here.
+    if (!this.namespace || userIds.length === 0) {
+      return;
+    }
+    try {
+      this.namespace.to(userIds.map(userRoom)).emit(event, payload);
+    } catch (error) {
+      // the change is already saved, so a failed live event is only logged.
+      this.logger.error('could not send the live event', error instanceof Error ? error.stack : String(error));
+    }
+  }
 
   // the gateway calls this once, right after the socket.io server starts.
   attach(namespace: Namespace): void {
@@ -71,6 +94,8 @@ export class ChatRoomsService {
   // so open screens take the message away at once. the id is sent as text, because json cannot carry a bigint.
   // the delete is already saved when this runs, so a problem here is only logged.
   announceMessageDeleted(groupId: number, messageId: bigint): void {
+    // the inbox hears it too, so a deleted text leaves the preview.
+    this.deletedListener?.(groupId);
     if (!this.namespace) {
       return;
     }
