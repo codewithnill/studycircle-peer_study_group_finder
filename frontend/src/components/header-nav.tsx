@@ -2,6 +2,8 @@
 // because it reads the login state, remembers whether the phone menu is open, and reads the current address.
 "use client";
 
+// borrows the small label of the project.
+import { Tooltip } from "@/components/ui/tooltip";
 // borrows useEffect (run after drawing) and useState (remember a value).
 import { useEffect, useState } from "react";
 // borrows the Link component for moving between pages without a full reload.
@@ -165,18 +167,19 @@ export function HeaderNav() {
 
         {/* the name chip: the photo or two letters, and the name. it opens the own profile.
             max-w and truncate cut a very long name with "..." so the header never breaks. */}
-        <Link
-          href="/profile"
-          title="My profile"
-          aria-current={isCurrent("/profile") ? "page" : undefined}
-          className={`ml-3 flex items-center gap-2 rounded-full border bg-surface/70 py-1 pl-1 pr-3 transition hover:border-primary ${
-            isCurrent("/profile") ? "border-primary" : "border-line"
-          }`}
-        >
-          <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
-          <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
-          <span className="sr-only">, my profile</span>
-        </Link>
+        <Tooltip label="My profile" className="ml-3 flex">
+          <Link
+            href="/profile"
+            aria-current={isCurrent("/profile") ? "page" : undefined}
+            className={`flex items-center gap-2 rounded-full border bg-surface/70 py-1 pl-1 pr-3 transition hover:border-primary ${
+              isCurrent("/profile") ? "border-primary" : "border-line"
+            }`}
+          >
+            <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
+            <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span className="sr-only">, my profile</span>
+          </Link>
+        </Tooltip>
 
         {/* the logout button, a quiet ghost button after the name chip. */}
         <LogoutButton className="ml-1" />

@@ -240,9 +240,9 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
               <ul className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
                 {shownPeople.map((person) => (
                   <li key={person.user_id}>
-                    {/* the whole pill opens the profile. a very long name is cut with "...", and resting the mouse shows it all. */}
-                    <Link href={`/users/${person.user_id}`} title={person.name}
-                      className="block max-w-48 truncate rounded-full border border-line bg-surface-raised px-3 py-1 text-xs transition hover:border-primary">
+                    {/* the whole pill opens the profile. a very long name moves to a second line, so it is never cut. */}
+                    <Link href={`/users/${person.user_id}`}
+                      className="block max-w-48 rounded-2xl border border-line bg-surface-raised px-3 py-1 text-xs wrap-break-word transition hover:border-primary">
                       {person.name}
                     </Link>
                   </li>

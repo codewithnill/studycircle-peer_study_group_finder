@@ -14,7 +14,11 @@ import { NotificationIcon } from "@/components/notifications/notification-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { CheckIcon, DoubleTickIcon, TrashIcon } from "@/components/ui/icons";
+import { CheckIcon, DoubleTickIcon, TrashIcon, UnreadIcon } from "@/components/ui/icons";
+// borrows the name with a hover card.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
+// borrows the "are you sure?" popup.
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 // borrows the three-dot menu.
 import { RowMenu, type RowMenuItem } from "@/components/ui/row-menu";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -33,6 +37,7 @@ import {
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  markNotificationUnread,
   notificationHref,
   type NotificationsReply,
 } from "@/lib/notifications";
@@ -74,11 +79,12 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
 
   return (
     <>
-      {person > 0 && (
-        <Name href={actor_id ? `/users/${actor_id}` : null} onClick={onOpen}>
-          {message.slice(0, person)}
-        </Name>
-      )}
+      {person > 0 &&
+        (actor_id ? (
+          <StudentNameWithCard id={actor_id} name={message.slice(0, person)} className={NAME_LINK} onClick={onOpen} />
+        ) : (
+          <strong className={NAME}>{message.slice(0, person)}</strong>
+        ))}
       {group && at >= 0 ? (
         <>
           {rest.slice(0, at)}
@@ -98,14 +104,18 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
  * one row. a see-through link (or button) covers the whole row, and the names sit above it as their own links.
  * a link inside a link is not allowed in html, so they are built side by side.
  */
-function Row({ item, onOpen, onDelete }: { item: AppNotification; onOpen: () => void; onDelete: () => void }) {
+type RowProps = { item: AppNotification; onOpen: () => void; onUnread: () => void; onDelete: () => void };
+
+function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
   const href = notificationHref(item);
   // the words a screen reader says for the covering link.
   const label = `${item.is_read ? "" : "Unread: "}${item.message}`;
   const cover = "absolute inset-0 h-full w-full";
   // the choices of the three-dot menu. "onOpen" also is what marks a row as read.
   const choices: RowMenuItem[] = [
-    ...(item.is_read ? [] : [{ label: "Mark as read", Icon: CheckIcon, onSelect: onOpen }]),
+    item.is_read
+      ? { label: "Mark as unread", Icon: UnreadIcon, onSelect: onUnread }
+      : { label: "Mark as read", Icon: CheckIcon, onSelect: onOpen },
     { label: "Delete notification", Icon: TrashIcon, isDanger: true, onSelect: onDelete },
   ];
 
@@ -223,13 +233,32 @@ export function NotificationList() {
   }
 
   // runs when a row is pressed. the page does not wait, so moving on feels instant.
-  // removes one row. an emptied last page steps back to the page before.
+  // the row that is asked about, or null while no popup is open.
+  const [toDelete, setToDelete] = useState<AppNotification | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // removes the chosen row. an emptied last page steps back to the page before.
   async function removeRow(item: AppNotification) {
-    setMarkError("");
+    setIsDeleting(true);
+    setDeleteError("");
     try {
       await deleteNotification(item.id);
+      setToDelete(null);
       if (reply?.data.length === 1 && page > 1) goToPage(page - 1);
       else setAttempt((value) => value + 1);
+    } catch (error) {
+      setDeleteError(getErrorMessage(error));
+    }
+    setIsDeleting(false);
+  }
+
+  // makes one read row unread again.
+  async function unreadRow(item: AppNotification) {
+    setMarkError("");
+    try {
+      await markNotificationUnread(item.id);
+      setAttempt((value) => value + 1);
     } catch (error) {
       setMarkError(getErrorMessage(error));
     }
@@ -299,13 +328,28 @@ export function NotificationList() {
       {reply && reply.data.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/70">
           {reply.data.map((item) => (
-            <Row key={item.id} item={item} onOpen={() => openRow(item)} onDelete={() => void removeRow(item)} />
+            <Row key={item.id} item={item} onOpen={() => openRow(item)} onUnread={() => void unreadRow(item)} onDelete={() => {
+                setDeleteError("");
+                setToDelete(item);
+              }} />
           ))}
         </ul>
       )}
 
       {reply && reply.data.length > 0 && (
         <Pagination page={page} totalPages={reply.meta.total_pages} onChange={goToPage} label="Notifications pages" />
+      )}
+      {toDelete && (
+        <ConfirmDialog
+          title="Delete this notification?"
+          detail="It is removed for good and cannot be brought back."
+          confirmLabel="Delete"
+          busyLabel="Deleting..."
+          isBusy={isDeleting}
+          error={deleteError}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => void removeRow(toDelete)}
+        />
       )}
     </div>
   );

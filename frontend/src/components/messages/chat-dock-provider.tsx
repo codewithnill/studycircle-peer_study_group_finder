@@ -4,7 +4,7 @@
 // useState remembers a value between draws. "ReactNode" is the type of anything react can draw.
 import { type ReactNode, useState } from "react";
 // borrows the current address.
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 // borrows the logged-in person.
 import { useAuth } from "@/hooks/use-auth";
 // borrows the live chat list.
@@ -17,7 +17,7 @@ import { MessagesPopup } from "@/components/messages/messages-popup";
 import { LeaveDialog } from "@/components/messages/leave-dialog";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { GROUP_LEFT_EVENT, INBOX_CHANGED_EVENT } from "@/lib/inbox";
-import type { InboxItem } from "@/types/inbox";
+import type { ChatTarget } from "@/types/inbox";
 
 /**
  * holds the chat list and the chat window opened from it. it sits above the pages,
@@ -26,6 +26,7 @@ import type { InboxItem } from "@/types/inbox";
 export function ChatDockProvider({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   // safety: only a logged-in student has group chats.
   const userId = status === "logged-in" && user !== null && user.role !== "admin" ? user.id : null;
 
@@ -35,7 +36,7 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
   const [dock, setDock] = useState<{ userId: number; groupId: number } | null>(null);
 
   // the popup opened from a row menu, or null.
-  const [dialog, setDialog] = useState<{ userId: number; kind: "report" | "leave"; item: InboxItem } | null>(null);
+  const [dialog, setDialog] = useState<{ userId: number; kind: "report" | "leave"; item: ChatTarget } | null>(null);
 
   // moving to another page closes the list. react allows this kind of update while drawing.
   if (listPath !== null && listPath !== pathname) setListPath(null);
@@ -55,6 +56,12 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
         dockGroupId,
         toggleList: () => setListPath(isListOpen ? null : pathname),
         closeChat: () => setDock(null),
+        askReport: (item) => {
+          if (userId !== null) setDialog({ userId, kind: "report", item });
+        },
+        askLeave: (item) => {
+          if (userId !== null) setDialog({ userId, kind: "leave", item });
+        },
       }}
     >
       {children}
@@ -67,6 +74,12 @@ export function ChatDockProvider({ children }: { children: ReactNode }) {
         <MessagesPopup
           userId={userId}
           inbox={inbox}
+          onView={(groupId) => {
+            setListPath(null);
+            // on a phone the chat window covers the whole screen, so it is closed.
+            if (window.matchMedia("(max-width: 639px)").matches) setDock(null);
+            router.push(`/groups/${groupId}`);
+          }}
           onReport={(item) => {
             setListPath(null);
             setDialog({ userId, kind: "report", item });

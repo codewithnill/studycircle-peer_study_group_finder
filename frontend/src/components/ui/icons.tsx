@@ -284,3 +284,14 @@ export function BellOffIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a push pin, for "pin chat".
+ */
+export function PinIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />
+    </Icon>
+  );
+}

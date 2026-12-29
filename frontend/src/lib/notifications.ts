@@ -40,6 +40,12 @@ export async function markNotificationRead(id: number): Promise<void> {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
 }
 
+/** makes one notification unread again, then tells the bell. */
+export async function markNotificationUnread(id: number): Promise<void> {
+  await api.post(`/notifications/${id}/unread`);
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
+}
+
 /** marks every notification as read, then tells the bell. */
 export async function markAllNotificationsRead(): Promise<void> {
   await api.post("/users/me/notifications/read-all");

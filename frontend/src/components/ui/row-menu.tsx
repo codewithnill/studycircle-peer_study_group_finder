@@ -23,7 +23,15 @@ const ITEM_HEIGHT = 44;
  * a "three dots" button that opens a small menu with drawings and words.
  * the menu is placed on the screen itself ("fixed"), so a scroll box never cuts it off.
  */
-export function RowMenu({ label, items, className }: { label: string; items: RowMenuItem[]; className: string }) {
+type RowMenuProps = {
+  label: string;
+  items: RowMenuItem[];
+  className: string;
+  // the drawing of the button. three dots when nothing else is given.
+  TriggerIcon?: RowMenuItem["Icon"];
+};
+
+export function RowMenu({ label, items, className, TriggerIcon = DotsIcon }: RowMenuProps) {
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -72,7 +80,7 @@ export function RowMenu({ label, items, className }: { label: string; items: Row
         aria-expanded={isOpen}
         className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-raised text-muted transition hover:text-foreground ${className} ${isOpen ? "opacity-100!" : ""}`}
       >
-        <DotsIcon />
+        <TriggerIcon />
       </button>
       {place && (
         <div

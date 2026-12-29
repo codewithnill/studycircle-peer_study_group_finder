@@ -21,7 +21,9 @@ const SETTLE_MS = 300;
 const MAX_RETRY_MS = 15_000;
 
 // what is kept of the last load. the owner is kept too, so one person never sees the list of another.
-type Loaded = { userId: number; items: InboxItem[]; pages: number; totalPages: number };
+type Loaded = { userId: number; search: string; items: InboxItem[]; pages: number; totalPages: number };
+// the search waits this long after the last key, so each letter does not send a request.
+const SEARCH_WAIT_MS = 300;
 
 /**
  * the unread number and the chat list of one person, kept up to date by live events.
@@ -36,6 +38,18 @@ export function useInbox(userId: number | null, isOpen: boolean) {
   const [error, setError] = useState<string | null>(null);
   // how many pages the person has scrolled to.
   const [pagesWanted, setPagesWanted] = useState(1);
+  // the words in the search bar, and the words that were really asked for.
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
+
+  // moves the typed words into "search" after a short pause. a new search starts at page 1.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(typed.trim());
+      setPagesWanted(1);
+    }, SEARCH_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
 
   // the live connection. it lives as long as the person is logged in.
   useEffect(() => {
@@ -120,12 +134,12 @@ export function useInbox(userId: number | null, isOpen: boolean) {
   useEffect(() => {
     if (userId === null || !isOpen) return;
     let ignore = false;
-    Promise.all(Array.from({ length: pagesWanted }, (_, index) => listInbox(index + 1)))
+    Promise.all(Array.from({ length: pagesWanted }, (_, index) => listInbox(index + 1, search)))
       .then((replies) => {
         if (ignore) return;
         // a "Map" keeps one row per group, in case a group moved between two pages.
         const byGroup = new Map(replies.flatMap((reply) => reply.data).map((item) => [item.group_id, item]));
-        setLoaded({ userId, items: [...byGroup.values()], pages: pagesWanted, totalPages: replies[0].meta.total_pages });
+        setLoaded({ userId, search, items: [...byGroup.values()], pages: pagesWanted, totalPages: replies[0].meta.total_pages });
         setError(null);
       })
       .catch((failure: unknown) => {
@@ -134,7 +148,7 @@ export function useInbox(userId: number | null, isOpen: boolean) {
     return () => {
       ignore = true;
     };
-  }, [userId, isOpen, pagesWanted, version]);
+  }, [userId, isOpen, pagesWanted, version, search]);
 
   const mine = loaded !== null && loaded.userId === userId ? loaded : null;
   const hasMore = mine !== null && mine.pages < mine.totalPages;
@@ -145,6 +159,10 @@ export function useInbox(userId: number | null, isOpen: boolean) {
     items: mine?.items ?? null,
     error,
     hasMore,
+    typed,
+    setTyped,
+    // the words that the shown list belongs to.
+    shownSearch: mine?.search ?? "",
     isLoadingMore: mine !== null && mine.pages < pagesWanted,
     loadMore() {
       // only one more page at a time.

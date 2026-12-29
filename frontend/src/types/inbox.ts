@@ -9,6 +9,8 @@ export type InboxItem = {
   my_role: "leader" | "member";
   // true while this chat is muted.
   is_muted: boolean;
+  // true while this chat is pinned to the top.
+  is_pinned: boolean;
   // null when nobody has written in the group yet.
   last_message: {
     // text, not a number, because the id can be too big for a javascript number.
@@ -26,3 +28,6 @@ export type InboxPage = {
   data: InboxItem[];
   meta: { page: number; limit: number; total: number; total_pages: number };
 };
+
+// the few facts that the "leave" and "report" popups need about one chat.
+export type ChatTarget = Pick<InboxItem, "group_id" | "title" | "my_role">;

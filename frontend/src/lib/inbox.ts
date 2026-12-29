@@ -10,8 +10,11 @@ export const INBOX_PER_PAGE = 20;
 export const INBOX_CHANGED_EVENT = "studycircle:inbox-changed";
 
 /** asks for one page of the chat list, the newest message first. */
-export async function listInbox(page: number): Promise<InboxPage> {
-  const response = await api.get<InboxPage>("/users/me/inbox", { params: { page, limit: INBOX_PER_PAGE } });
+export async function listInbox(page: number, search = ""): Promise<InboxPage> {
+  // an empty search is not sent at all.
+  const response = await api.get<InboxPage>("/users/me/inbox", {
+    params: { page, limit: INBOX_PER_PAGE, search: search || undefined },
+  });
   return response.data;
 }
 
@@ -45,6 +48,19 @@ export function formatShortAgo(iso: string): string {
 /** makes one group chat look unread again, then tells the header. */
 export async function markGroupUnread(groupId: number): Promise<void> {
   await api.post(`/groups/${groupId}/messages/unread`);
+  window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
+}
+
+/** asks whether one group chat is muted. */
+export async function getGroupMuted(groupId: number): Promise<boolean> {
+  const response = await api.get<{ data: { is_muted: boolean } }>(`/groups/${groupId}/mute`);
+  return response.data.data.is_muted;
+}
+
+/** pins or unpins one group chat, then tells the header. the server allows 3 pins. */
+export async function setGroupPinned(groupId: number, isPinned: boolean): Promise<void> {
+  if (isPinned) await api.post(`/groups/${groupId}/pin`);
+  else await api.delete(`/groups/${groupId}/pin`);
   window.dispatchEvent(new Event(INBOX_CHANGED_EVENT));
 }
 

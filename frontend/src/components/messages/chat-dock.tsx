@@ -3,6 +3,8 @@
 
 // useEffect runs code after a draw. useState remembers a value between draws.
 import { useEffect, useState } from "react";
+// borrows the shared chat values, to know when the chat list is open.
+import { useChatDock } from "@/components/messages/chat-dock-context";
 // borrows the chat window.
 import { ChatDrawer } from "@/components/groups/chat-drawer";
 // borrows the shared states.
@@ -24,6 +26,7 @@ type DockState =
  * the chat window of a group picked from the chat list. it loads the group, then shows the chat.
  */
 export function ChatDock({ groupId, onClose }: { groupId: number; onClose: () => void }) {
+  const { isListOpen } = useChatDock();
   const [state, setState] = useState<DockState>({ status: "loading" });
   // grows on "try again", so the effect runs once more.
   const [attempt, setAttempt] = useState(0);
@@ -57,7 +60,9 @@ export function ChatDock({ groupId, onClose }: { groupId: number; onClose: () =>
   return (
     <aside
       aria-label="Group chat"
-      className="fixed inset-x-2 bottom-2 z-50 rounded-2xl border border-primary/70 bg-surface p-4 shadow-glow sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"
+      className={`fixed inset-x-2 bottom-2 z-50 rounded-2xl border border-primary/70 bg-surface p-4 shadow-glow sm:inset-x-auto sm:bottom-5 sm:w-96 ${
+        isListOpen ? "sm:right-17" : "sm:right-5"
+      }`}
     >
       {state.status === "loading" && <LoadingState label="Opening the chat..." />}
       {state.status === "error" && (

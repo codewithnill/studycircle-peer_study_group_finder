@@ -1,5 +1,7 @@
 // the shared look of the admin tables: the panel, the pills, the letter tiles, and the fill bar.
 
+// borrows the small label of the project.
+import { Tooltip } from "@/components/ui/tooltip";
 // borrows the ReactNode type ("anything react can draw").
 import type { ReactNode } from "react";
 // borrows the shared color list of the avatars.
@@ -94,13 +96,15 @@ export function Tile({ name, seed, faded = false }: { name: string; seed: number
  */
 export function Pill({ tone, dot = false, icon, wide = false, children }: { tone: Tone; dot?: boolean; icon?: ReactNode; wide?: boolean; children: string }) {
   return (
-    <span title={children} className={`inline-flex h-7 items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-semibold ${wide ? "w-40" : "w-28"} ${TONES[tone]}`}>
-      {/* "bg-current" paints the dot in the color of the text. */}
-      {dot && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
-      {icon}
-      {/* "truncate" cuts a very long word with "..." and the title above shows it in full. */}
-      <span className="truncate">{children}</span>
-    </span>
+    <Tooltip label={children} className="inline-flex">
+      <span className={`inline-flex h-7 items-center justify-center gap-1.5 rounded-full border px-2 text-xs font-semibold ${wide ? "w-40" : "w-28"} ${TONES[tone]}`}>
+        {/* "bg-current" paints the dot in the color of the text. */}
+        {dot && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+        {icon}
+        {/* "truncate" cuts a very long word with "..." and the label around it shows it in full. */}
+        <span className="truncate">{children}</span>
+      </span>
+    </Tooltip>
   );
 }
 

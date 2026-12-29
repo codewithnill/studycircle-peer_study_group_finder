@@ -1,3 +1,5 @@
+// borrows the small label of the project.
+import { Tooltip } from "@/components/ui/tooltip";
 // borrows the ReactNode type from react, for the extra content (the strength meter and the rules card).
 import type { ReactNode } from "react";
 // borrows the shared label, messages, classes, and aria helper, so the password box matches the other fields.
@@ -132,23 +134,24 @@ export function PasswordField({
           // "[&::-ms-reveal]:hidden" means "hide the ::-ms-reveal part of this box". other browsers ignore it.
           className={`${inputClasses(hasError)} pr-12 [&::-ms-clear]:hidden [&::-ms-reveal]:hidden`}
         />
-        <button
-          // type="button" stops this button from sending the form.
-          type="button"
-          onClick={() => onVisibleChange(!isVisible)}
-          // the button shows only an icon, so aria-label gives it a name that screen readers read.
-          // the name stays the same, and aria-pressed says whether it is on ("pressed" = the password is shown).
-          // this is the standard pattern for an on and off button.
-          aria-label="Show password"
-          aria-pressed={isVisible}
-          aria-controls={id}
-          // a small tooltip for mouse users, which says what a click will do.
-          title={isVisible ? "Hide password" : "Show password"}
-          // a 36px square inside the right end of the box, centred from top to bottom.
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition hover:bg-surface-raised hover:text-foreground"
-        >
-          {isVisible ? <EyeOffIcon /> : <EyeIcon />}
-        </button>
+        {/* the label says what a click will do. the button sits inside the right end of the box, centred from top to bottom. */}
+        <Tooltip label={isVisible ? "Hide password" : "Show password"} className="absolute right-1 top-1/2 flex -translate-y-1/2">
+          <button
+            // type="button" stops this button from sending the form.
+            type="button"
+            onClick={() => onVisibleChange(!isVisible)}
+            // the button shows only an icon, so aria-label gives it a name that screen readers read.
+            // the name stays the same, and aria-pressed says whether it is on ("pressed" = the password is shown).
+            // this is the standard pattern for an on and off button.
+            aria-label="Show password"
+            aria-pressed={isVisible}
+            aria-controls={id}
+            // a 36px square.
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface-raised hover:text-foreground"
+          >
+            {isVisible ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        </Tooltip>
       </div>
 
       {children}
