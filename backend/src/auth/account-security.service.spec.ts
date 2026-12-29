@@ -71,7 +71,8 @@ describe('AccountSecurityService', () => {
   it('changes the password, ends old logins, and gives a new one', async () => {
     const result = await service.changePassword(3, Role.student, PASSWORD, 'Better-staple-7');
 
-    expect(result).toEqual({ accessToken: 'access.jwt', refreshToken: 'raw-new' });
+    // no refresh cookie was given, so this device is not remembered.
+    expect(result).toEqual({ accessToken: 'access.jwt', refreshToken: 'raw-new', rememberMe: false });
     expect(tx.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 3 } });
     expect(tx.refreshToken.create.mock.calls[0][0].data.tokenHash).toBe('h:raw-new');
     expect(rooms.disconnectUser).toHaveBeenCalledWith(3);

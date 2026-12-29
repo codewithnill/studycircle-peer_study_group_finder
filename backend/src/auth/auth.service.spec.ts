@@ -153,7 +153,7 @@ describe('AuthService', () => {
 
       const result = await service.login({ email: 'ana@studycircle.test', password: PASSWORD });
 
-      expect(result).toEqual({ user: own, accessToken: 'access.jwt', refreshToken: 'raw-new' });
+      expect(result).toEqual({ user: own, accessToken: 'access.jwt', refreshToken: 'raw-new', rememberMe: false });
       expect(tokens.signAccessToken).toHaveBeenCalledWith(1, Role.student);
       // the database row holds the hash.
       expect(refreshToken.create).toHaveBeenCalledWith({
@@ -161,6 +161,8 @@ describe('AuthService', () => {
           userId: 1,
           tokenHash: 'h:raw-new',
           expiresAt: new Date('2030-01-01T00:00:00Z'),
+          // no "remember me" was sent, so the login is not remembered.
+          rememberMe: false,
         },
       });
       // safety: the raw token must not appear anywhere in the saved data.

@@ -93,3 +93,9 @@ export const SAME_EMAIL_MESSAGE = 'The new email must be different from the curr
 // the same rules as register. only the field name at the start of each message differs.
 export const NEW_PASSWORD_STRENGTH_MESSAGE = `new_${PASSWORD_STRENGTH_MESSAGE}`;
 export const NEW_PASSWORD_ALLOWED_CHARACTERS_MESSAGE = `new_${PASSWORD_ALLOWED_CHARACTERS_MESSAGE}`;
+
+// ---------- remember me ----------
+
+// how long a login without "remember me" can stay unused on the server (1 day).
+// the cookies already end when the browser closes. this covers a browser that is left open or restores its tabs.
+export const SHORT_REFRESH_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;

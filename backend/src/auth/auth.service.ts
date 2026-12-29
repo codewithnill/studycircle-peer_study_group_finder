@@ -39,12 +39,16 @@ export interface LoginResult {
   user: OwnUser;
   accessToken: string;
   refreshToken: string;
+  // the "remember me" choice of this login. it decides how the cookies are set.
+  rememberMe: boolean;
 }
 
 // what refresh gives back to the controller. the controller puts both tokens in cookies.
 export interface RefreshResult {
   accessToken: string;
   refreshToken: string;
+  // the "remember me" choice of this login. it decides how the cookies are set.
+  rememberMe: boolean;
 }
 
 // checks whether a database error means "this value is already used" (prisma error code P2002).
@@ -120,7 +124,9 @@ export class AuthService {
     const accessToken = await this.tokens.signAccessToken(user.id, user.role);
     const refreshToken = this.tokens.generateRefreshToken();
     // save only the hash of the refresh token.
-    await this.saveRefreshToken(this.prisma, user.id, refreshToken);
+    // nothing but a real "true" counts as remembered.
+    const rememberMe = dto.rememberMe === true;
+    await this.saveRefreshToken(this.prisma, user.id, refreshToken, rememberMe);
 
     // read the person's own data (with the email) so the frontend can show the name at once.
     const own = await this.users.findOwnById(user.id);
@@ -129,7 +135,7 @@ export class AuthService {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    return { user: own, accessToken, refreshToken };
+    return { user: own, accessToken, refreshToken, rememberMe };
   }
 
   // swaps a refresh token for a new access token and a new refresh token (rotation).
@@ -185,7 +191,8 @@ export class AuthService {
 
       // make and save the new refresh token.
       const fresh = this.tokens.generateRefreshToken();
-      await this.saveRefreshToken(tx, user.id, fresh);
+      // the new token keeps the choice of the old one.
+      await this.saveRefreshToken(tx, user.id, fresh, row.rememberMe);
       return fresh;
     });
 
@@ -201,7 +208,7 @@ export class AuthService {
 
     // the role is read from the database now, so a role change takes effect at the next refresh.
     const accessToken = await this.tokens.signAccessToken(user.id, user.role);
-    return { accessToken, refreshToken: newRefreshToken };
+    return { accessToken, refreshToken: newRefreshToken, rememberMe: row.rememberMe };
   }
 
   // cancels the refresh token of the current browser. it never fails, so a person can always log out.
@@ -224,12 +231,14 @@ export class AuthService {
     client: Pick<Prisma.TransactionClient, 'refreshToken'>,
     userId: number,
     rawToken: string,
+    rememberMe: boolean,
   ): Promise<void> {
     await client.refreshToken.create({
       data: {
         userId,
         tokenHash: this.tokens.hashRefreshToken(rawToken),
-        expiresAt: this.tokens.refreshTokenExpiresAt(),
+        expiresAt: this.tokens.refreshTokenExpiresAt(rememberMe),
+        rememberMe,
       },
     });
   }

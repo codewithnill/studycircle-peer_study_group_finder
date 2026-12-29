@@ -78,11 +78,11 @@ export class AuthController {
   // @Res({ passthrough: true }) gives access to the response so cookies can be set, and nestjs still sends the returned value.
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     // the service checks the credentials and gives the user and both raw tokens.
-    const { user, accessToken, refreshToken } = await this.auth.login(dto);
+    const { user, accessToken, refreshToken, rememberMe } = await this.auth.login(dto);
 
     // the tokens go into cookies only.
     // safety: they are never put in the json reply, because page javascript can read a json reply but not an httponly cookie.
-    setAuthCookies(res, { accessToken, refreshToken }, this.secureCookies);
+    setAuthCookies(res, { accessToken, refreshToken, rememberMe }, this.secureCookies);
 
     // the reply is the person's own data, so the frontend can show the name at once.
     return user;

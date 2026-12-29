@@ -16,6 +16,8 @@ export const ACCESS_COOKIE_PATH = '/';
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
+  // true when the cookies must stay after the browser is closed.
+  rememberMe: boolean;
 }
 
 // only the two response functions that this file uses. a small type makes the tests easy, because a fake needs just these two.
@@ -39,17 +41,21 @@ function sharedOptions(secure: boolean, path: string) {
 
 // sets both login cookies.
 export function setAuthCookies(res: CookieWriter, tokens: AuthTokens, secure: boolean): void {
-  // the access cookie lives as long as the access token (15 minutes). "maxAge" counts in milliseconds.
+  // with "maxAge" a browser keeps the cookie on disk. without it the cookie ends when the browser closes.
+  // "maxAge" counts in milliseconds.
+  const lifetime = (maxAge: number) => (tokens.rememberMe ? { maxAge } : {});
+
+  // the access cookie lives as long as the access token (15 minutes).
   res.cookie(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
     ...sharedOptions(secure, ACCESS_COOKIE_PATH),
-    maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000,
+    ...lifetime(ACCESS_TOKEN_TTL_SECONDS * 1000),
   });
 
   // the refresh cookie lives for 7 days and is sent only to the auth routes.
   // safety: a smaller path means the long-lived token travels with fewer requests.
   res.cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, {
     ...sharedOptions(secure, REFRESH_COOKIE_PATH),
-    maxAge: REFRESH_TOKEN_TTL_MS,
+    ...lifetime(REFRESH_TOKEN_TTL_MS),
   });
 }
 

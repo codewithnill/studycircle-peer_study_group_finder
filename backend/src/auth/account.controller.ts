@@ -1,5 +1,5 @@
 // borrows the route decorators, the status code, and the reader of the response.
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 // borrows the reader of backend/.env.
 import { ConfigService } from '@nestjs/config';
 // borrows "Throttle", which sets a rate limit for one route.
@@ -13,7 +13,7 @@ import { PasswordResetService } from './password-reset.service';
 // borrows the cookie helpers.
 import { clearAuthCookies, setAuthCookies } from './auth-cookies';
 // borrows the two rate limits.
-import { ASK_FOR_MAIL_THROTTLE, USE_SECRET_THROTTLE } from './auth.constants';
+import { ASK_FOR_MAIL_THROTTLE, REFRESH_TOKEN_COOKIE, USE_SECRET_THROTTLE } from './auth.constants';
 // borrows the logged-in person, and the mark for a route without login.
 import { AuthUser, CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -67,9 +67,18 @@ export class AccountController {
   async changePassword(
     @CurrentUser() user: AuthUser,
     @Body() dto: ChangePasswordDto,
+    // @Req() gives the request, to read the refresh cookie of this device.
+    @Req() req: { cookies?: Record<string, unknown> },
     @Res({ passthrough: true }) res: Response,
   ): Promise<null> {
-    const tokens = await this.security.changePassword(user.userId, user.role, dto.currentPassword, dto.newPassword);
+    const cookie = req.cookies?.[REFRESH_TOKEN_COOKIE];
+    const tokens = await this.security.changePassword(
+      user.userId,
+      user.role,
+      dto.currentPassword,
+      dto.newPassword,
+      typeof cookie === 'string' ? cookie : undefined,
+    );
     // safety: tokens go into httponly cookies only, never into the reply body.
     setAuthCookies(res, tokens, this.secureCookies);
     return null;

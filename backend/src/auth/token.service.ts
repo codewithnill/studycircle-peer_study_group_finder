@@ -14,6 +14,7 @@ import {
   JWT_ALGORITHM,
   MIN_JWT_SECRET_LENGTH,
   REFRESH_TOKEN_TTL_MS,
+  SHORT_REFRESH_TOKEN_TTL_MS,
 } from './auth.constants';
 
 // what is written inside the access token.
@@ -146,7 +147,7 @@ export class TokenService {
   }
 
   // gives the date and time when a refresh token made now stops working.
-  refreshTokenExpiresAt(): Date {
-    return new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+  refreshTokenExpiresAt(rememberMe = true): Date {
+    return new Date(Date.now() + (rememberMe ? REFRESH_TOKEN_TTL_MS : SHORT_REFRESH_TOKEN_TTL_MS));
   }
 }

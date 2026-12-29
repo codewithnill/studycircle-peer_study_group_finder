@@ -50,7 +50,7 @@ export class AccountSecurityService {
   ) {}
 
   // changes the password and gives new login tokens for the device that asked.
-  async changePassword(userId: number, role: Role, currentPassword: string, newPassword: string): Promise<RefreshResult> {
+  async changePassword(userId: number, role: Role, currentPassword: string, newPassword: string, currentRefreshToken?: string): Promise<RefreshResult> {
     const user = await this.checkCurrentPassword(userId, currentPassword);
     if (newPassword === currentPassword) {
       throw new BadRequestException(SAME_PASSWORD_MESSAGE);
@@ -59,6 +59,15 @@ export class AccountSecurityService {
     // both slow or random steps happen before the transaction.
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
     const refreshToken = this.tokens.generateRefreshToken();
+    // this device keeps its "remember me" choice. it is read before the old tokens are deleted.
+    // without a matching token the answer is "no", which is the safer one.
+    const current = currentRefreshToken
+      ? await this.prisma.refreshToken.findFirst({
+          where: { userId, tokenHash: this.tokens.hashRefreshToken(currentRefreshToken) },
+          select: { rememberMe: true },
+        })
+      : null;
+    const rememberMe = current?.rememberMe ?? false;
 
     await this.prisma.$transaction(async (tx) => {
       const now = new Date();
@@ -79,13 +88,14 @@ export class AccountSecurityService {
         data: {
           userId,
           tokenHash: this.tokens.hashRefreshToken(refreshToken),
-          expiresAt: this.tokens.refreshTokenExpiresAt(),
+          expiresAt: this.tokens.refreshTokenExpiresAt(rememberMe),
+          rememberMe,
         },
       });
     });
 
     this.rooms.disconnectUser(userId);
-    return { accessToken: await this.tokens.signAccessToken(userId, role), refreshToken };
+    return { accessToken: await this.tokens.signAccessToken(userId, role), refreshToken, rememberMe };
   }
 
   // step 1 of an email change: a link goes to the new address, and a notice goes to the old one.

@@ -1,5 +1,5 @@
 // imports: the check decorators from class-validator. each one adds one rule to a field.
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 // imports: "Transform" cleans a value before the checks. the type describes what the cleaning function receives.
 import { Transform, type TransformFnParams } from 'class-transformer';
 // import: the password maximum, so the number lives in one place.
@@ -25,4 +25,10 @@ export class LoginDto {
   @IsNotEmpty()
   @MaxLength(PASSWORD_MAX_LENGTH)
   password: string;
+
+  // the "remember me" box. leaving it out means "no", which is safer on a shared computer.
+  // the client sends it as "remember_me".
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }
