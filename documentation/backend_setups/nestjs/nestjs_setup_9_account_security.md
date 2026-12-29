@@ -2,7 +2,7 @@
 
 **What this file is for:** password reset, password change, email change, and "remember me".
 
-**Last change (29 December 2026):** new file.
+**Last change (29 December 2026):** added the link check routes and the same password rule (Step 138). The frontend pages are now built. Before that (29 December 2026), new file.
 
 **Related files:** `studycircle_api_shape.md` (reply rules), `studycircle_database_schema_mvp.md` (tables), `nestjs_setup_8_contact_mail.md` (the mail setup).
 
@@ -16,6 +16,7 @@
 | 132 | The database and the mail |
 | 133 | The routes, the files, and the tests |
 | 135 | Remember me |
+| 138 | Link checks and the same password rule |
 
 Step 134 (the messages inbox) is in `nestjs_setup_4_chat_files.md`.
 
@@ -49,8 +50,8 @@ No new package and no new `.env` line. The mails use the Gmail setup of `nestjs_
 
 | Link | Frontend page |
 |---|---|
-| `FRONTEND_URL/reset-password?token=...` | Not built yet |
-| `FRONTEND_URL/confirm-email-change?token=...` | Not built yet |
+| `FRONTEND_URL/reset-password?token=...` | Built (`nextjs_setup_6_account_messages.md`) |
+| `FRONTEND_URL/confirm-email-change?token=...` | Built (`nextjs_setup_6_account_messages.md`) |
 
 ## Step 133 — Routes, Files, and Tests
 
@@ -110,9 +111,24 @@ npx prisma generate
 
 Changed (in `backend/src/auth/`): `dto/login.dto.ts`, `auth.constants.ts`, `token.service.ts`, `auth-cookies.ts`, `auth.service.ts`, `auth.controller.ts`, `account-security.service.ts`, `account.controller.ts`. New test: `test/remember-me.e2e-spec.ts` (5 tests).
 
-The frontend login page still needs the checkbox, unticked at first.
+The frontend login page has the checkbox, unticked at first.
 
 After this step 783 unit tests and 324 e2e tests passed, and lint and build passed. Postman tests 255 to 257 cover it by hand.
+
+## Step 138 — Link Checks and the Same Password Rule
+
+**What problem this solves:** a person with a dead link sees that at once, not after typing a new password.
+
+| Route (public) | Limit (10 minutes) | Result |
+|---|---|---|
+| `POST /api/v1/auth/reset-password/check` | 20 | `200` when the link works, else `400` |
+| `POST /api/v1/auth/confirm-email-change/check` | 20 | The same, for an email change link |
+
+Both take `token` and only read, so the link stays usable.
+
+A reset with the current password is refused with `400` `The new password must be different from the current one`, and the link stays usable.
+
+Changed (in `backend/src/auth/`): `account.controller.ts`, `password-reset.service.ts`, `account-security.service.ts`, `auth.constants.ts`.
 
 ## Troubleshooting
 
@@ -128,3 +144,4 @@ After this step 783 unit tests and 324 e2e tests passed, and lint and build pass
 | Date | Change |
 |---|---|
 | 29 December 2026 | New file. |
+| 29 December 2026 | Added Step 138, and marked the frontend pages as built. |
