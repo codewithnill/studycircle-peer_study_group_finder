@@ -9,7 +9,7 @@ const MIN_GAP_MS = 1000;
 
 /**
  * runs "onReturn" each time the person comes back to this tab or window.
- * until the notification bell exists, this is how a page notices an approval.
+ * this is how a page notices news, for example an approval.
  */
 export function useRefreshOnReturn(onReturn: () => void) {
   // the newest "onReturn" is used, without adding the listeners again on every draw.

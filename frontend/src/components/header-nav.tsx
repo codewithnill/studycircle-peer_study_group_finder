@@ -17,6 +17,9 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 import { PHOTO_CHANGED_EVENT } from "@/lib/profile";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the bell, and the hook that counts the unread notifications.
+import { BellLink } from "@/components/notifications/bell-link";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
@@ -79,6 +82,10 @@ export function HeaderNav() {
   // the own profile photo. a person without one gets a 404, and the letters stay.
   const photo = usePhoto(user ? `/api/v1/users/${user.id}/avatar` : null, photoVersion);
 
+  // only a student gets notifications, so nothing is asked for anyone else.
+  const isStudent = status === "logged-in" && user !== null && user.role !== "admin";
+  const unread = useUnreadNotifications(isStudent ? user.id : null, pathname);
+
   // state 1: still loading. an empty box with the size of the buttons,
   // so the header does not "flash" from "Log in" to the person's name.
   if (status === "loading") {
@@ -124,8 +131,9 @@ export function HeaderNav() {
   // a name like "<script>" shows as text and never runs as code.
   return (
     <>
-      {/* the wide-screen version. "hidden lg:flex" shows it from 1024px wide, because four links need the room. */}
-      <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+      {/* the wide-screen version. a student sees it from 1280px wide (xl), because the links and the bell need the room.
+          an admin sees it from 1024px wide (lg), as before. */}
+      <nav aria-label="Main" className={`hidden items-center gap-1 ${isStudent ? "xl:flex" : "lg:flex"}`}>
         <ul className="flex items-center gap-1">
           {links.map((link) => (
             <li key={link.href}>
@@ -144,6 +152,13 @@ export function HeaderNav() {
             </li>
           ))}
         </ul>
+
+        {/* the bell, before the name chip. admins have no notifications. */}
+        {isStudent && (
+          <span className="ml-2 flex">
+            <BellLink count={unread} isCurrent={isCurrent("/notifications")} />
+          </span>
+        )}
 
         {/* the name chip: the photo or two letters, and the name. it opens the own profile.
             max-w and truncate cut a very long name with "..." so the header never breaks. */}
@@ -164,8 +179,10 @@ export function HeaderNav() {
         <LogoutButton className="ml-1" />
       </nav>
 
-      {/* the menu version. "lg:hidden" shows it only on screens narrower than 1024px. */}
-      <div className="lg:hidden">
+      {/* the menu version, shown only while the wide version is hidden. */}
+      <div className={`flex items-center gap-3 ${isStudent ? "xl:hidden" : "lg:hidden"}`}>
+        {/* on small screens the bell stays outside the menu, so news is seen at once. */}
+        {isStudent && <BellLink count={unread} isCurrent={isCurrent("/notifications")} onClick={() => setIsMenuOpen(false)} />}
         {/* the ☰ button. it shows ✕ while the menu is open. */}
         <button
           type="button"

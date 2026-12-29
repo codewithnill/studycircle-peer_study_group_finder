@@ -2,6 +2,8 @@
 
 // borrows react's tools. useEffectEvent makes a function an effect can call without restarting.
 import { useEffect, useEffectEvent, useState } from "react";
+// useSearchParams reads the "?session=40" part of the address.
+import { useSearchParams } from "next/navigation";
 // borrows the pieces of this tab.
 import { SessionCard } from "@/components/sessions/session-card";
 import { SessionForm } from "@/components/sessions/session-form";
@@ -49,6 +51,49 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
   const [editing, setEditing] = useState<StudySession | "new" | null>(null);
   // the current moment, kept in memory so drawing the page stays predictable.
   const [now, setNow] = useState(() => new Date());
+
+  // the session that a notification points to. anything that is not a plain number is ignored.
+  const targetText = useSearchParams().get("session") ?? "";
+  const targetId = /^[1-9][0-9]{0,9}$/.test(targetText) ? Number(targetText) : null;
+  // where that session is listed, until the page is moved there.
+  const [jump, setJump] = useState<{ when: SessionWhen; page: number } | null>(null);
+  // the session with the bright frame.
+  const [highlightId, setHighlightId] = useState<number | null>(null);
+
+  // the page moves only after the right list (upcoming or past) is open.
+  if (jump && jump.when === when) {
+    setJump(null);
+    setPage(jump.page);
+  }
+
+  // runs after the search for the session. changing the list also removes "session=" from the address.
+  const showTarget = useEffectEvent((id: number, place: { when: SessionWhen; page: number } | null) => {
+    if (place) {
+      setHighlightId(id);
+      setJump(place);
+      onWhenChange(place.when);
+    } else {
+      setNotice({ good: false, text: "That session could not be found. It may have been removed." });
+      onWhenChange(when);
+    }
+  });
+
+  // searches for the session named in the address.
+  useEffect(() => {
+    if (targetId === null) return;
+    let ignore = false;
+    sessions
+      .findSessionPlace(groupId, targetId)
+      .then((place) => {
+        if (!ignore) showTarget(targetId, place);
+      })
+      .catch(() => {
+        if (!ignore) showTarget(targetId, null);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [groupId, targetId]);
 
   const key = `${when}-${page}`;
   const reportLost = useEffectEvent(() => onLost());
@@ -98,6 +143,15 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
   }
 
   useRefreshOnReturn(refresh);
+
+  // the list that is loaded now, or "" while loading.
+  const loadedKey = result?.key === key && result.status === "ready" ? key : "";
+
+  // scrolls to the marked session once its list is on screen.
+  useEffect(() => {
+    if (highlightId === null || !loadedKey) return;
+    document.getElementById(`session-${highlightId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [highlightId, loadedKey]);
 
   // runs after a good action.
   function handleChanged(message: string) {
@@ -159,6 +213,7 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
                 onClick={() => {
                   setPage(1);
                   setNotice(null);
+                  setHighlightId(null);
                   onWhenChange(value);
                 }}>
                 {value === "upcoming" ? "Upcoming" : "Past"}
@@ -226,7 +281,8 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
       {current?.status === "ready" && current.list.length > 0 && (
         <ul aria-label="Study sessions" className="flex flex-col gap-3">
           {current.list.map((session) => (
-            <li key={session.id}>
+            <li key={session.id} id={`session-${session.id}`}
+              className={highlightId === session.id ? "rounded-2xl ring-2 ring-accent ring-offset-4 ring-offset-background" : undefined}>
               <SessionCard session={session} now={now} timeFormat={timeFormat} isLeader={isLeader} isArchived={isArchived}
                 onEdit={() => {
                   setNotice(null);

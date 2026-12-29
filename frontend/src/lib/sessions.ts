@@ -49,6 +49,24 @@ export async function getSession(sessionId: number) {
   return response.data.data;
 }
 
+/**
+ * finds where one session is listed: in "upcoming" or "past", and on which page. null means it is not there.
+ */
+export async function findSessionPlace(groupId: number, sessionId: number) {
+  const session = await getSession(sessionId);
+  // a session of another group is not shown here.
+  if (session.group_id !== groupId) return null;
+  // the same rule as the server: upcoming means "not ended yet".
+  const when: SessionWhen = new Date(session.ends_at) > new Date() ? "upcoming" : "past";
+
+  // the pages are read one by one until the session shows up.
+  for (let page = 1; ; page += 1) {
+    const reply = await listSessions(groupId, when, page);
+    if (reply.data.some((item) => item.id === sessionId)) return { when, page };
+    if (page >= reply.meta.total_pages) return null;
+  }
+}
+
 /** loads the active members of a group, for the attendance list. */
 export async function listMembers(groupId: number) {
   const response = await api.get<{ data: GroupMember[] }>(`/groups/${groupId}/members`);

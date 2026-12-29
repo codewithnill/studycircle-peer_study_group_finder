@@ -226,3 +226,26 @@ export function LockIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/** a ringing bell (with lines around it), for the notifications link in the header. */
+export function BellIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the bell and its small clapper. */}
+      <path d="M7 10a5 5 0 0 1 10 0c0 5 2 6.5 2 6.5H5S7 15 7 10z" />
+      <path d="M10.5 20a1.7 1.7 0 0 0 3 0M12 5V3" />
+      {/* the two lines that show it is ringing. */}
+      <path d="M3.5 8.5C3.7 6.6 4.6 5 6 3.8M20.5 8.5c-.2-1.9-1.1-3.5-2.5-4.7" />
+    </Icon>
+  );
+}
+
+/** two ticks, for "Mark all as read". */
+export function DoubleTickIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m2 13 5 5L18 7" />
+      <path d="m12 16 2 2L23 8" />
+    </Icon>
+  );
+}
