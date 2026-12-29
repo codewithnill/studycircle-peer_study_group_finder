@@ -86,6 +86,8 @@ export function AuthScreen() {
   const searchParams = useSearchParams();
   const showRegisteredNotice =
     mode === "login" && searchParams.get("registered") === "1";
+  // "reset=1" shows the "Password changed" note on the login form.
+  const showResetNotice = mode === "login" && searchParams.get("reset") === "1";
   // the "come back to" page from "?next=...", already checked. null when it is missing or not safe.
   // safety: the raw value is never used. readSafeNext() lets only paths of this site through (no open redirect).
   const safeNext = readSafeNext(searchParams.get(NEXT_PARAM));
@@ -275,6 +277,7 @@ export function AuthScreen() {
                             email={email}
                             onEmailChange={setEmail}
                             showRegisteredNotice={showRegisteredNotice}
+                            showResetNotice={showResetNotice}
                             next={safeNext}
                           />
                         ) : (
