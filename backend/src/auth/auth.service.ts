@@ -191,7 +191,11 @@ export class AuthService {
 
     // the race was lost, so treat it like the reuse of a cancelled token.
     if (newRefreshToken === null) {
-      await this.revokeAllForUser(row.userId);
+      // a password or email change deletes the rows. a deleted row is not a reuse,
+      // and cancelling everything here would also end the new login made by that change.
+      if (await this.prisma.refreshToken.findUnique({ where: { tokenHash } })) {
+        await this.revokeAllForUser(row.userId);
+      }
       throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
     }
 

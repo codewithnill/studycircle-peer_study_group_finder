@@ -65,3 +65,31 @@ export const PASSWORD_ALLOWED_CHARACTERS_REGEX = /^[\x20-\x7E]+$/;
 // the message for a password with a character that is not allowed.
 export const PASSWORD_ALLOWED_CHARACTERS_MESSAGE =
   'password can only use English letters, numbers, spaces, and keyboard symbols';
+
+// ---------- password reset, password change, and email change ----------
+
+// how long a link from an email works (30 minutes). a short time limits the harm of a leaked email.
+export const EMAIL_LINK_TTL_MS = 30 * 60 * 1000;
+
+// the time window of the limits below, in milliseconds.
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+
+// asking for an email: 3 calls in 10 minutes, so nobody can flood an inbox.
+export const ASK_FOR_MAIL_THROTTLE = { default: { limit: 3, ttl: TEN_MINUTES_MS } };
+
+// using a link or a current password: 5 calls in 10 minutes. this slows down guessing.
+export const USE_SECRET_THROTTLE = { default: { limit: 5, ttl: TEN_MINUTES_MS } };
+
+// 400: the link is unknown, used, expired, or replaced. one sentence for every case.
+export const LINK_NOT_VALID_MESSAGE = 'This link is not valid or has expired. Please ask for a new one';
+
+// 400: not 401, because a 401 would tell the frontend that the login itself has ended.
+export const WRONG_CURRENT_PASSWORD_MESSAGE = 'The current password is not correct';
+
+export const SAME_PASSWORD_MESSAGE = 'The new password must be different from the current one';
+
+export const SAME_EMAIL_MESSAGE = 'The new email must be different from the current one';
+
+// the same rules as register. only the field name at the start of each message differs.
+export const NEW_PASSWORD_STRENGTH_MESSAGE = `new_${PASSWORD_STRENGTH_MESSAGE}`;
+export const NEW_PASSWORD_ALLOWED_CHARACTERS_MESSAGE = `new_${PASSWORD_ALLOWED_CHARACTERS_MESSAGE}`;

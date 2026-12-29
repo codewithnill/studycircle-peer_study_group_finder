@@ -48,4 +48,15 @@ describe('MailService', () => {
     sendMail.mockRejectedValue(Object.assign(new Error('secret details'), { code: 'EAUTH' }));
     await expect(new MailService(transport, config).sendToTeam(mail)).rejects.toThrow(ServiceUnavailableException);
   });
+
+  it('sends to one person from the platform address, with no reply-to', async () => {
+    await new MailService(transport, config).sendTo({ to: 'anika@example.com', subject: 'Reset', text: 'Hi', html: '<p>Hi</p>' });
+    expect(sendMail).toHaveBeenCalledWith({
+      from: { name: 'StudyCircle', address: 'team@example.com' },
+      to: 'anika@example.com',
+      subject: 'Reset',
+      text: 'Hi',
+      html: '<p>Hi</p>',
+    });
+  });
 });

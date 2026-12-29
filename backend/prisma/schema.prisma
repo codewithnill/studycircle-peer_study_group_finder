@@ -111,6 +111,8 @@ model User {
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   refreshTokens     RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  emailChangeTokens   EmailChangeToken[]
   userSubjects      UserSubject[]
   ledGroups         Group[]           @relation("GroupLeader")
   memberships       GroupMember[]
@@ -143,6 +145,40 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("refresh_tokens")
+}
+
+// one "forgot password" link. it works once and only for a short time.
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  /// safety: only the hash of the link's token is stored, never the token itself.
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  // filled when the link is used, or when a newer link replaces it.
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// one waiting email change. the address changes only after the link sent to it is used.
+model EmailChangeToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  newEmail  String    @map("new_email") @db.VarChar(255)
+  /// safety: only the hash of the link's token is stored, never the token itself.
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_change_tokens")
 }
 
 // The topics students study (e.g., Data Structures).

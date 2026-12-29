@@ -30,6 +30,8 @@ import { PostsModule } from './posts/posts.module';
 import { FilesModule } from './files/files.module';
 // imports the contact module, which emails a message from the landing page to the team.
 import { ContactModule } from './contact/contact.module';
+// imports the account module (in the auth folder): forgot password, password change, and email change.
+import { AccountModule } from './auth/account.module';
 
 // @Module() is the decorator that tells nestjs this is a module.
 @Module({
@@ -67,6 +69,8 @@ import { ContactModule } from './contact/contact.module';
     FilesModule,
     // contact: the message form of the landing page.
     ContactModule,
+    // account safety: reset a forgotten password, change the password, and change the email.
+    AccountModule,
   ],
   // controllers handle incoming http requests.
   controllers: [AppController],

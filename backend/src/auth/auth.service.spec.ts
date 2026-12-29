@@ -357,6 +357,24 @@ describe('AuthService', () => {
     });
   });
 
+  // a password or email change deletes the token rows. a refresh that was already running must not
+  // cancel everything, because that would also end the new login made by the change.
+  describe('refresh after the row was deleted', () => {
+    it('is refused without cancelling the other tokens', async () => {
+      // the first lookup finds the row. the second one, after the lost race, finds nothing.
+      refreshToken.findUnique
+        .mockResolvedValueOnce({ id: 1, userId: 1, revokedAt: null, expiresAt: new Date(Date.now() + 60_000) })
+        .mockResolvedValueOnce(null);
+      users.findAuthStateById.mockResolvedValue({ id: 1, role: Role.student, status: UserStatus.active });
+      refreshToken.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.refresh('raw-old')).rejects.toThrow(UnauthorizedException);
+
+      // only the update inside the transaction ran. there was no cancel-all query.
+      expect(refreshToken.updateMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // tests for logout.
   describe('logout', () => {
     // the token of this browser is cancelled, by its hash.
