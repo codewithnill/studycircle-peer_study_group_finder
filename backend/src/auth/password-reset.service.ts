@@ -16,8 +16,8 @@ import { UsersService } from '../users/users.service';
 import { ChatRoomsService } from '../chat/chat-rooms.service';
 // borrows the text of the reset email.
 import { passwordResetMail } from './account-mails';
-// borrows the sentence for a bad link.
-import { LINK_NOT_VALID_MESSAGE } from './auth.constants';
+// borrows the sentences for a bad link and for an unchanged password.
+import { LINK_NOT_VALID_MESSAGE, SAME_PASSWORD_MESSAGE } from './auth.constants';
 // borrows the bcrypt cost, so every password is hashed the same way.
 import { BCRYPT_ROUNDS } from './auth.service';
 // borrows the token helpers.
@@ -75,6 +75,22 @@ export class PasswordResetService {
     // the slow hashing runs first, outside the transaction, so no database lock is held during it.
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const tokenHash = hashOneTimeToken(token);
+
+    // looks up the old scrambled password, only for a link that still works.
+    // this happens before the link is marked as used, so a refused try does not waste the link.
+    const link = await this.prisma.passwordResetToken.findFirst({
+      where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() }, user: { status: UserStatus.active, deletedAt: null } },
+      select: { user: { select: { passwordHash: true } } },
+    });
+    // compare() checks a typed password against a scrambled one. a match means nothing would change.
+    // safety: an old password may have leaked, so keeping it is refused. only the holder of a good link gets this far.
+    if (link && (await bcrypt.compare(password, link.user.passwordHash))) {
+      // "errors" names the box, so the page can show the sentence under it.
+      throw new BadRequestException({
+        message: SAME_PASSWORD_MESSAGE,
+        errors: [{ field: 'password', message: SAME_PASSWORD_MESSAGE }],
+      });
+    }
 
     const userId = await this.prisma.$transaction(async (tx) => {
       const now = new Date();

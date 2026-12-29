@@ -1,5 +1,7 @@
 // borrows the 400 error that the service is expected to throw.
 import { BadRequestException } from '@nestjs/common';
+// borrows bcrypt, to make a scrambled old password for one test.
+import bcrypt from 'bcrypt';
 // borrows only types, because fakes stand in for these classes.
 import type { ConfigService } from '@nestjs/config';
 import type { ChatRoomsService } from '../chat/chat-rooms.service';
@@ -11,7 +13,7 @@ import { PasswordResetService } from './password-reset.service';
 
 // "describe" groups the tests of forgot and reset password. no database and no email are used.
 describe('PasswordResetService', () => {
-  const resetTable = { updateMany: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn() };
+  const resetTable = { findFirst: jest.fn(), updateMany: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn() };
   const tx = {
     passwordResetToken: resetTable,
     user: { update: jest.fn() },
@@ -72,6 +74,17 @@ describe('PasswordResetService', () => {
     await expect(service.resetPassword('bad', 'Correct-horse-9')).rejects.toThrow(BadRequestException);
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(rooms.disconnectUser).not.toHaveBeenCalled();
+  });
+
+  it('refuses the old password, and keeps the link usable', async () => {
+    // the fake link belongs to a person whose password is already this one. 4 is the fastest cost, enough for a test.
+    const passwordHash = await bcrypt.hash('Correct-horse-9', 4);
+    resetTable.findFirst.mockResolvedValueOnce({ user: { passwordHash } });
+
+    await expect(service.resetPassword('good', 'Correct-horse-9')).rejects.toThrow('must be different');
+    // nothing was marked as used and nothing was saved.
+    expect(resetTable.updateMany).not.toHaveBeenCalled();
+    expect(tx.user.update).not.toHaveBeenCalled();
   });
 
   it('saves a hashed password, ends every login, and closes the chat', async () => {
