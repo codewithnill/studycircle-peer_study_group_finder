@@ -103,7 +103,16 @@ export function readSafeNext(value: string | null | undefined): string | null {
  * safety: the role only picks the first page. the server still checks every admin request.
  */
 export function getAfterAuthPath(next: string | null | undefined, role?: "student" | "admin"): string {
-  return readSafeNext(next) ?? (role === "admin" ? ADMIN_AFTER_AUTH_PATH : AFTER_AUTH_PATH);
+  const home = role === "admin" ? ADMIN_AFTER_AUTH_PATH : AFTER_AUTH_PATH;
+  const safeNext = readSafeNext(next);
+  if (!safeNext) return home;
+
+  // a student cannot open an admin page, so coming back to one would only show "page not found".
+  // this happens when an admin logs out and a student logs in on the same browser.
+  // the part before "?" is the path. "/admin" and everything under "/admin/" is an admin page.
+  const path = safeNext.split("?")[0];
+  const isAdminPage = path === ADMIN_AFTER_AUTH_PATH || path.startsWith(`${ADMIN_AFTER_AUTH_PATH}/`);
+  return isAdminPage && role !== "admin" ? home : safeNext;
 }
 
 /**
