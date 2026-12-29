@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (29 December 2026):** added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
+**Last change (29 December 2026):** added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -18,6 +18,7 @@
 | 14 | Not done yet | 201 to 214 | Reviews and the impact numbers. Written on 28 December 2026 from the code, and not run in Postman yet. |
 | 15 | Not done yet | 215 to 228 | Join questions. Written on 29 December 2026 from the code, and not run in Postman yet. A join request body no longer takes `message`, so send `{}` where an older test sends it. |
 | 16 | Not done yet | 229 to 238 | Contact routes. Written on 29 December 2026 from the code, and not run in Postman yet. Each contact route allows 3 calls in 10 minutes. |
+| 17 | Not done yet | 239 to 263 | Account security, remember me, and the messages inbox. Written on 29 December 2026 from the code, and not run in Postman yet. Test 263 removes Rafi from the round 17 group. |
 
 ## 7. Test Details
 
@@ -729,5 +730,436 @@ POST http://localhost:3000/api/v1/contact
 **Expected:** status `503`, message `Something went wrong on our side`, `errors` empty. The backend terminal says that mail is not set up.
 
 **Cleanup:** remove the two `#` signs and restart the backend.
+
+---
+
+**Round 17 setup.** These steps have no number and need no image.
+
+1. The account for tests 241 to 254 needs a real email address that you can read, because the links arrive by mail. `POST http://localhost:3000/api/v1/auth/register` with `{ "name": "Recovery Test", "email": "YOUR_REAL_EMAIL", "password": "Correct-horse-9", "department": "CSE", "academic_year": 2 }`. Keep a second real address for test 252. Never put a real address, a token, or a cookie in an image.
+2. Before test 258: as Anika, create the group "Inbox Test Group" (as in the round 14 setup) and write its id down as **G**. Rafi asks to join with `{}`, and Anika approves. Rafi then sends one chat message in G over Socket.IO (as in round 9).
+
+### Test 239 — An unknown email gets the same answer
+
+**What it is for:** nobody can find out which emails have accounts.
+
+**Before:** restart the backend (this clears the limits).
+
+```text
+POST http://localhost:3000/api/v1/auth/forgot-password
+```
+
+```json
+{ "email": "nobody99@studycircle.test" }
+```
+
+**Expected:** status `200`, `{ "data": null }`. No mail is sent.
+
+---
+
+### Test 240 — A bad email is refused
+
+**What it is for:** the field is checked.
+
+**Before:** nothing.
+
+```text
+POST http://localhost:3000/api/v1/auth/forgot-password
+```
+
+```json
+{ "email": "not-an-email" }
+```
+
+**Expected:** status `400`, `Validation failed`, with `email` in `errors`.
+
+---
+
+### Test 241 — A reset link arrives
+
+**What it is for:** a real account gets the mail.
+
+**Before:** the Round 17 account exists (see the setup above).
+
+```text
+POST http://localhost:3000/api/v1/auth/forgot-password
+```
+
+```json
+{ "email": "YOUR_REAL_EMAIL" }
+```
+
+**Expected:** status `200`, `{ "data": null }`. The mail arrives with a link to `/reset-password?token=...`. Copy the token. Never put it in an image.
+
+---
+
+### Test 242 — The fourth request is stopped
+
+**What it is for:** the limit protects the inbox.
+
+**Before:** nothing. This is the fourth call since test 239.
+
+```text
+POST http://localhost:3000/api/v1/auth/forgot-password
+```
+
+```json
+{ "email": "nobody99@studycircle.test" }
+```
+
+**Expected:** status `429`, `Too many requests. Please try again later`.
+
+---
+
+### Test 243 — A weak new password is refused
+
+**What it is for:** the register rules apply, and the link stays usable.
+
+**Before:** the token of test 241 (less than 30 minutes old).
+
+```text
+POST http://localhost:3000/api/v1/auth/reset-password
+```
+
+```json
+{ "token": "TOKEN", "password": "weakpass" }
+```
+
+**Expected:** status `400`, with `password` in `errors`.
+
+---
+
+### Test 244 — The password is reset
+
+**What it is for:** the new password works and the old one does not.
+
+**Before:** the same token.
+
+```text
+POST http://localhost:3000/api/v1/auth/reset-password
+```
+
+```json
+{ "token": "TOKEN", "password": "Correct-horse-10" }
+```
+
+**Expected:** status `200`. Then log in with the old password: `401`. With the new one: `200`.
+
+---
+
+### Test 245 — A link works only once
+
+**What it is for:** a used link is dead.
+
+**Before:** test 244.
+
+```text
+POST http://localhost:3000/api/v1/auth/reset-password
+```
+
+```json
+{ "token": "TOKEN", "password": "Correct-horse-11" }
+```
+
+**Expected:** status `400`, message `This link is not valid or has expired. Please ask for a new one`.
+
+---
+
+### Test 246 — Changing the password needs a login
+
+**What it is for:** a stranger cannot call it.
+
+**Before:** log out.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-password
+```
+
+```json
+{ "current_password": "Correct-horse-10", "new_password": "Correct-horse-11" }
+```
+
+**Expected:** status `401`.
+
+---
+
+### Test 247 — A wrong current password is refused
+
+**What it is for:** an open laptop is not enough.
+
+**Before:** log in as the Round 17 account.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-password
+```
+
+```json
+{ "current_password": "WrongPass@999", "new_password": "Correct-horse-11" }
+```
+
+**Expected:** status `400`, message `The current password is not correct`.
+
+---
+
+### Test 248 — The same password is refused
+
+**What it is for:** a change must change something.
+
+**Before:** logged in.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-password
+```
+
+```json
+{ "current_password": "Correct-horse-10", "new_password": "Correct-horse-10" }
+```
+
+**Expected:** status `400`, message `The new password must be different from the current one`.
+
+---
+
+### Test 249 — The password is changed
+
+**What it is for:** this device stays logged in.
+
+**Before:** logged in.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-password
+```
+
+```json
+{ "current_password": "Correct-horse-10", "new_password": "Correct-horse-11" }
+```
+
+**Expected:** status `200`, new cookies. Then `GET http://localhost:3000/api/v1/auth/me` gives `200`.
+
+---
+
+### Test 250 — An email change needs the password
+
+**What it is for:** the password is checked first.
+
+**Before:** logged in.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-email
+```
+
+```json
+{ "new_email": "YOUR_SECOND_EMAIL", "current_password": "WrongPass@999" }
+```
+
+**Expected:** status `400`, message `The current password is not correct`.
+
+---
+
+### Test 251 — A taken email is refused
+
+**What it is for:** two accounts cannot share an address.
+
+**Before:** logged in.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-email
+```
+
+```json
+{ "new_email": "student02@studycircle.test", "current_password": "Correct-horse-11" }
+```
+
+**Expected:** status `409`, message `This email is already registered`.
+
+---
+
+### Test 252 — An email change is asked for
+
+**What it is for:** nothing changes before the confirm.
+
+**Before:** logged in.
+
+```text
+POST http://localhost:3000/api/v1/auth/change-email
+```
+
+```json
+{ "new_email": "YOUR_SECOND_EMAIL", "current_password": "Correct-horse-11" }
+```
+
+**Expected:** status `200`. The new address gets a link, the old one a notice. `GET http://localhost:3000/api/v1/auth/me` still shows the old email. Copy the token.
+
+---
+
+### Test 253 — The email change is confirmed
+
+**What it is for:** the address changes and every login ends.
+
+**Before:** the token of test 252.
+
+```text
+POST http://localhost:3000/api/v1/auth/confirm-email-change
+```
+
+```json
+{ "token": "TOKEN" }
+```
+
+**Expected:** status `200`, cookies cleared. `GET http://localhost:3000/api/v1/auth/me` gives `401`. Login works with the new email only.
+
+---
+
+### Test 254 — The confirm link works only once
+
+**What it is for:** a used link is dead.
+
+**Before:** test 253.
+
+```text
+POST http://localhost:3000/api/v1/auth/confirm-email-change
+```
+
+```json
+{ "token": "TOKEN" }
+```
+
+**Expected:** status `400`, message `This link is not valid or has expired. Please ask for a new one`.
+
+---
+
+### Test 255 — Login without remember me
+
+**What it is for:** the cookies end with the browser.
+
+**Before:** restart the backend (login limit).
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345", "remember_me": false }
+```
+
+**Expected:** status `200`. In Postman's Cookies window both cookies show a session expiry, with no date. Do not show the values.
+
+---
+
+### Test 256 — Login with remember me
+
+**What it is for:** the cookies are kept for 7 days.
+
+**Before:** nothing.
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345", "remember_me": true }
+```
+
+**Expected:** status `200`. The `refresh_token` cookie has a date 7 days ahead.
+
+---
+
+### Test 257 — A wrong remember me value
+
+**What it is for:** only true or false is accepted.
+
+**Before:** nothing.
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "student01@studycircle.test", "password": "Student@12345", "remember_me": "yes" }
+```
+
+**Expected:** status `400`, with `remember_me` in `errors`.
+
+---
+
+### Test 258 — The inbox lists my groups
+
+**What it is for:** the newest chat comes first.
+
+**Before:** the inbox setup above. Log in as Anika.
+
+```text
+GET http://localhost:3000/api/v1/users/me/inbox
+```
+
+**Expected:** status `200`. Group **G** is first, with Rafi's message as `last_message` and `unread_count` 1. `meta` is there. Groups with no message are at the bottom. No email anywhere.
+
+---
+
+### Test 259 — The total unread number
+
+**What it is for:** the header needs one number.
+
+**Before:** test 258.
+
+```text
+GET http://localhost:3000/api/v1/users/me/inbox/unread-count
+```
+
+**Expected:** status `200`, `unread_count` is the sum of the counts in the inbox pages.
+
+---
+
+### Test 260 — Mark the chat as read
+
+**What it is for:** the count of one group goes to 0.
+
+**Before:** test 258.
+
+```text
+POST http://localhost:3000/api/v1/groups/G/messages/read
+```
+
+**Expected:** status `200`, `{ "group_id": G, "unread_count": 0 }`. The inbox shows 0 for G.
+
+---
+
+### Test 261 — A stranger cannot mark as read
+
+**What it is for:** only members can.
+
+**Before:** log in as `postman01`, who is not in G.
+
+```text
+POST http://localhost:3000/api/v1/groups/G/messages/read
+```
+
+**Expected:** status `404`, message `This group does not exist`.
+
+---
+
+### Test 262 — A new message reaches a member with no chat open
+
+**What it is for:** the header hears every group.
+
+**Before:** connect to `http://localhost:3000/chat` with Anika's cookie (as in round 9), switch on the event `inbox_message`, and do **not** send `join_group`. Rafi sends a message in G.
+
+```text
+Socket.IO event: inbox_message
+```
+
+**Expected:** the event arrives with `group_id`, `group_title`, and `message`.
+
+---
+
+### Test 263 — A removed member loses the inbox row
+
+**What it is for:** removal works at once.
+
+**Before:** as Anika, remove Rafi: `DELETE http://localhost:3000/api/v1/groups/G/members/3`. Then log in as Rafi.
+
+```text
+GET http://localhost:3000/api/v1/users/me/inbox
+```
+
+**Expected:** status `200`. Group G is not in the list, and the unread total does not count it.
 
 ---

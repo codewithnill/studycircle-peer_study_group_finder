@@ -1,8 +1,8 @@
 # StudyCircle — Backend Setup: NestJS 8, Contact Mail
 
-**What this file is for:** the two contact routes and how the backend sends email.
+**What this file is for:** the two contact routes and how the backend sends email. The account mails (`nestjs_setup_9_account_security.md`) use the same setup.
 
-**Last change (29 December 2026):** new file.
+**Last change (29 December 2026):** added that mail can also go to a user's address (`sendTo()`). Before that (29 December 2026), new file.
 
 **Related files:** `studycircle_api_shape.md` (reply rules), `frontend_setups/nextjs/nextjs_setup_5_contact.md` (the contact card).
 
@@ -53,7 +53,7 @@ If the two lines are missing, the server still starts. A send then gives `503`, 
 |---|---|
 | `src/mail/mail.constants.ts` | Name of the mail sender object and the two time limits (10 and 15 seconds) |
 | `src/mail/mail.module.ts` | Builds the Gmail connection (`smtp.gmail.com`, port 465, encrypted) |
-| `src/mail/mail.service.ts` | `sendToTeam()`. On a failure it logs only the error code |
+| `src/mail/mail.service.ts` | `sendToTeam()` for the contact mails and `sendTo()` for a user's address. On a failure it logs only the error code |
 | `src/contact/contact.controller.ts` | `POST /contact` and `POST /contact/me` |
 | `src/contact/contact.service.ts` | Honeypot check, reads the student's name and email, builds the email |
 | `src/contact/contact-text.ts` | Forces text into one line and escapes HTML |
@@ -121,3 +121,4 @@ Postman tests 229 to 238 cover the routes by hand.
 | Date | Change |
 |---|---|
 | 29 December 2026 | New file. |
+| 29 December 2026 | Added `sendTo()` for mail to a user's address. |

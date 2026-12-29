@@ -2,7 +2,7 @@
 
 **What this file is for:** installing Prisma, making the environment files, writing the schema, running migrations, and checking the database.
 
-**Last change (29 December 2026):** added the `join_questions` migration and its two tables (Step 13), and the new table and migration counts (Step 15). Before that (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (29 December 2026):** added the three migrations of password reset, the inbox, and "remember me" (Step 13), and the new table and migration counts (Step 15). Before that (29 December 2026), added the `join_questions` migration and its two tables (Step 13), and the new table and migration counts (Step 15). Before that (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -13,10 +13,11 @@
 | `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
-| `nestjs_setup_4_chat_files.md` | 86 to 101 |
+| `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 | `nestjs_setup_7_join_questions.md` | 127 to 130 |
+| `nestjs_setup_9_account_security.md` | 131 to 133, 135 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -193,7 +194,7 @@ npx prisma format
 
 A migration is a saved SQL file that builds or changes the tables. The files in `backend/prisma/migrations/` are committed, so everyone builds the same database.
 
-There are four migrations:
+There are seven migrations:
 
 | Migration | What it does |
 |---|---|
@@ -201,6 +202,9 @@ There are four migrations:
 | `20261107061259_change_delete_rules` | Changes three foreign keys from `Cascade` to `Restrict` (`session_attendance.session_id`, `reviews.session_id`, `notifications.user_id`). |
 | `..._add_profile_photo_columns` | Adds two optional columns to `users`: `avatar_path` and `cover_path`. |
 | `20261228194806_join_questions` | Creates `group_join_questions` and `join_request_answers`, with their unique rules and `Restrict` foreign keys. See Step 128 in `nestjs_setup_7_join_questions.md`. |
+| `20261229090000_account_recovery_tokens` | Creates `password_reset_tokens` and `email_change_tokens`. See Step 132 in `nestjs_setup_9_account_security.md`. |
+| `20261229100000_inbox_last_read` | Adds `group_members.last_read_message_id`, and counts the old messages as read. See Step 134 in `nestjs_setup_4_chat_files.md`. |
+| `20261229110000_remember_me` | Adds `refresh_tokens.remember_me`, and keeps the old logins remembered. See Step 135 in `nestjs_setup_9_account_security.md`. |
 
 The two hand-written indexes were added at the end of the `init` migration file. Prisma cannot write this kind of index by itself (a "partial" index only covers rows that match a condition):
 
@@ -248,7 +252,7 @@ Run these checks:
 SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 ```
 
-The count should be `20` (19 tables plus Prisma's `_prisma_migrations` table).
+The count should be `22` (21 tables plus Prisma's `_prisma_migrations` table).
 
 ```sql
 SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE '%one_%';
@@ -260,7 +264,7 @@ This should list the two partial indexes.
 SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at;
 ```
 
-This should list four migrations, all with a `finished_at` date.
+This should list seven migrations, all with a `finished_at` date.
 
 - `git status` does not show `.env`, `node_modules/`, `dist/`, or anything in `src/generated/`.
 
