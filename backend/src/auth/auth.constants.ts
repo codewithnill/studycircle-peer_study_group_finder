@@ -80,6 +80,9 @@ export const ASK_FOR_MAIL_THROTTLE = { default: { limit: 3, ttl: TEN_MINUTES_MS 
 // using a link or a current password: 5 calls in 10 minutes. this slows down guessing.
 export const USE_SECRET_THROTTLE = { default: { limit: 5, ttl: TEN_MINUTES_MS } };
 
+// only asking whether a link still works: 20 calls in 10 minutes. a page asks once each time it opens.
+export const CHECK_LINK_THROTTLE = { default: { limit: 20, ttl: TEN_MINUTES_MS } };
+
 // 400: the link is unknown, used, expired, or replaced. one sentence for every case.
 export const LINK_NOT_VALID_MESSAGE = 'This link is not valid or has expired. Please ask for a new one';
 

@@ -70,6 +70,18 @@ export class PasswordResetService {
     await this.mail.sendTo(passwordResetMail(user.email, user.name, `${base}/reset-password?token=${token}`));
   }
 
+  // says whether a reset link still works. it only reads, so the link stays usable.
+  async checkResetLink(token: string): Promise<null> {
+    const link = await this.prisma.passwordResetToken.findFirst({
+      where: { tokenHash: hashOneTimeToken(token), usedAt: null, expiresAt: { gt: new Date() }, user: { status: UserStatus.active, deletedAt: null } },
+      select: { userId: true },
+    });
+    if (!link) {
+      throw new BadRequestException(LINK_NOT_VALID_MESSAGE);
+    }
+    return null;
+  }
+
   // sets a new password with a token from the email.
   async resetPassword(token: string, password: string): Promise<null> {
     // the slow hashing runs first, outside the transaction, so no database lock is held during it.

@@ -12,8 +12,8 @@ import { AccountSecurityService } from './account-security.service';
 import { PasswordResetService } from './password-reset.service';
 // borrows the cookie helpers.
 import { clearAuthCookies, setAuthCookies } from './auth-cookies';
-// borrows the two rate limits.
-import { ASK_FOR_MAIL_THROTTLE, REFRESH_TOKEN_COOKIE, USE_SECRET_THROTTLE } from './auth.constants';
+// borrows the rate limits.
+import { ASK_FOR_MAIL_THROTTLE, CHECK_LINK_THROTTLE, REFRESH_TOKEN_COOKIE, USE_SECRET_THROTTLE } from './auth.constants';
 // borrows the logged-in person, and the mark for a route without login.
 import { AuthUser, CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -59,6 +59,15 @@ export class AccountController {
     return this.passwordReset.resetPassword(dto.token, dto.password);
   }
 
+  // POST /auth/reset-password/check. says whether a reset link still works. the link is not used up.
+  @Public()
+  @Throttle(CHECK_LINK_THROTTLE)
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password/check')
+  checkResetLink(@Body() dto: LinkTokenDto) {
+    return this.passwordReset.checkResetLink(dto.token);
+  }
+
   // POST /auth/change-password. needs a login.
   @Throttle(USE_SECRET_THROTTLE)
   @HttpCode(HttpStatus.OK)
@@ -90,6 +99,15 @@ export class AccountController {
   @Post('change-email')
   changeEmail(@CurrentUser() user: AuthUser, @Body() dto: ChangeEmailDto) {
     return this.security.requestEmailChange(user.userId, dto.newEmail, dto.currentPassword);
+  }
+
+  // POST /auth/confirm-email-change/check. says whether an email link still works. the link is not used up.
+  @Public()
+  @Throttle(CHECK_LINK_THROTTLE)
+  @HttpCode(HttpStatus.OK)
+  @Post('confirm-email-change/check')
+  checkEmailChangeLink(@Body() dto: LinkTokenDto) {
+    return this.security.checkEmailChangeLink(dto.token);
   }
 
   // POST /auth/confirm-email-change. public, because the link may open on another device.

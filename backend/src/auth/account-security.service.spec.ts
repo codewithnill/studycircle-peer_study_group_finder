@@ -22,7 +22,7 @@ describe('AccountSecurityService', () => {
     user: { updateMany: jest.fn(), update: jest.fn() },
     refreshToken: { deleteMany: jest.fn(), create: jest.fn() },
     passwordResetToken: { updateMany: jest.fn() },
-    emailChangeToken: { updateMany: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn() },
+    emailChangeToken: { findFirst: jest.fn(), updateMany: jest.fn(), create: jest.fn(), findUniqueOrThrow: jest.fn() },
   };
   const prisma = {
     ...tx,
@@ -90,6 +90,14 @@ describe('AccountSecurityService', () => {
 
     expect(tx.emailChangeToken.create.mock.calls[0][0].data.newEmail).toBe('new@example.com');
     expect(mail.sendTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts a working email link without using it up, and refuses a dead one', async () => {
+    tx.emailChangeToken.findFirst.mockResolvedValueOnce({ userId: 3 });
+    await expect(service.checkEmailChangeLink('good')).resolves.toBeNull();
+    tx.emailChangeToken.findFirst.mockResolvedValueOnce(null);
+    await expect(service.checkEmailChangeLink('used')).rejects.toThrow(BadRequestException);
+    expect(tx.emailChangeToken.updateMany).not.toHaveBeenCalled();
   });
 
   it('turns a unique clash at confirm time into 409', async () => {

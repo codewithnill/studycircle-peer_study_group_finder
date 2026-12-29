@@ -69,6 +69,14 @@ describe('PasswordResetService', () => {
     await new Promise((done) => setImmediate(done));
   });
 
+  it('accepts a working link without using it up, and refuses a dead one', async () => {
+    resetTable.findFirst.mockResolvedValueOnce({ userId: 3 });
+    await expect(service.checkResetLink('good')).resolves.toBeNull();
+    resetTable.findFirst.mockResolvedValueOnce(null);
+    await expect(service.checkResetLink('used')).rejects.toThrow(BadRequestException);
+    expect(resetTable.updateMany).not.toHaveBeenCalled();
+  });
+
   it('refuses a link that changes no row, and saves nothing', async () => {
     resetTable.updateMany.mockResolvedValue({ count: 0 });
     await expect(service.resetPassword('bad', 'Correct-horse-9')).rejects.toThrow(BadRequestException);

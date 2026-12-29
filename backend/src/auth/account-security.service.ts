@@ -128,6 +128,18 @@ export class AccountSecurityService {
     return null;
   }
 
+  // says whether an email change link still works. it only reads, so the link stays usable.
+  async checkEmailChangeLink(token: string): Promise<null> {
+    const link = await this.prisma.emailChangeToken.findFirst({
+      where: { tokenHash: hashOneTimeToken(token), usedAt: null, expiresAt: { gt: new Date() }, user: { status: UserStatus.active, deletedAt: null } },
+      select: { userId: true },
+    });
+    if (!link) {
+      throw new BadRequestException(LINK_NOT_VALID_MESSAGE);
+    }
+    return null;
+  }
+
   // step 2: the link from the new address was used, so the address changes now.
   async confirmEmailChange(token: string): Promise<null> {
     const tokenHash = hashOneTimeToken(token);
