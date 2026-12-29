@@ -1,5 +1,5 @@
 // borrows the 404 error that the service is expected to throw.
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 // borrows only types, because fakes stand in for these classes.
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ChatRoomsService } from './chat-rooms.service';
@@ -31,6 +31,34 @@ describe('InboxService', () => {
     prisma.groupMember.findMany.mockResolvedValue([]);
     await expect(service.countUnread(3)).resolves.toEqual({ unreadCount: 0 });
     expect(prisma.message.groupBy).not.toHaveBeenCalled();
+  });
+
+  it('leaves muted chats out of the header number', async () => {
+    prisma.groupMember.findMany.mockResolvedValue([{ groupId: 2, mutedAt: new Date() }]);
+    await expect(service.countUnread(3)).resolves.toEqual({ unreadCount: 0 });
+    expect(prisma.message.groupBy).not.toHaveBeenCalled();
+  });
+
+  it('moves the marker to just before the newest message of another person', async () => {
+    messages.findReadableGroup.mockResolvedValue({ id: 2 });
+    prisma.message.findFirst.mockResolvedValue({ id: 9n, createdAt: new Date() });
+    prisma.groupMember.updateMany.mockResolvedValue({ count: 1 });
+    await expect(service.markUnread(2, 3)).resolves.toEqual({ groupId: 2, unreadCount: 1 });
+    expect(prisma.groupMember.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { lastReadMessageId: 8n } }),
+    );
+  });
+
+  it('refuses "unread" when nobody else has written', async () => {
+    messages.findReadableGroup.mockResolvedValue({ id: 2 });
+    prisma.message.findFirst.mockResolvedValue(null);
+    await expect(service.markUnread(2, 3)).rejects.toThrow(ConflictException);
+  });
+
+  it('refuses to mute a chat that the person cannot read', async () => {
+    messages.findReadableGroup.mockResolvedValue(null);
+    await expect(service.setMuted(2, 3, true)).rejects.toThrow(NotFoundException);
+    expect(prisma.groupMember.updateMany).not.toHaveBeenCalled();
   });
 
   it('refuses to mark a chat that the person cannot read', async () => {

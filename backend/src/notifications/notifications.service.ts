@@ -277,4 +277,14 @@ export class NotificationsService {
     });
     return { updatedCount: result.count };
   }
+
+  // removes one notification of this person.
+  async remove(notificationId: number, userId: number): Promise<{ id: number }> {
+    // safety: the owner is part of the filter, so nobody can delete the news of another person.
+    const { count } = await this.prisma.notification.deleteMany({ where: { id: notificationId, userId } });
+    if (count === 0) {
+      throw new NotFoundException(NOTIFICATION_NOT_FOUND_MESSAGE);
+    }
+    return { id: notificationId };
+  }
 }

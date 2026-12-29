@@ -1,8 +1,8 @@
-// borrows "Injectable" (nestjs may create this class), "Logger", the 404 error,
+// borrows "Injectable" (nestjs may create this class), "Logger", the 404 and 409 errors,
 // and "OnModuleInit", a method that nestjs calls once at start.
-import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 // borrows the fixed state words and the query types of prisma.
-import { GroupMemberStatus, GroupStatus, Prisma } from '../generated/prisma/client';
+import { GroupMemberRole, GroupMemberStatus, GroupStatus, Prisma } from '../generated/prisma/client';
 // borrows the page-number helpers.
 import { getPaginationParams, paginated, PaginatedResult } from '../common/pagination/pagination';
 // borrows only the type of the "page" and "limit" input.
@@ -18,11 +18,18 @@ import { CHAT_EVENTS } from './chat.constants';
 // borrows the membership check, the rule for visible authors, and the shape of a live message.
 import { MessagePayload, MessagesService, VISIBLE_AUTHOR } from './messages.service';
 
+// the sentence for a chat where only the person has written, or nobody.
+export const NOTHING_TO_MARK_UNREAD_MESSAGE = 'There is no message from another member to mark as unread';
+
 // one row of the inbox.
 export interface InboxItem {
   groupId: number;
   title: string;
   status: GroupStatus;
+  // the person's role. the frontend hides "report" from the leader.
+  myRole: GroupMemberRole;
+  // true while the person has muted this chat.
+  isMuted: boolean;
   // empty when nobody has written in the group yet.
   lastMessage: { id: bigint; body: string; createdAt: Date; author: { id: number; name: string } } | null;
   unreadCount: number;
@@ -59,7 +66,11 @@ export class InboxService implements OnModuleInit {
   // the total of unread messages, for the badge in the header.
   async countUnread(userId: number): Promise<{ unreadCount: number }> {
     const memberships = await this.findMemberships(userId);
-    const counts = await this.countByGroup(userId, memberships);
+    // a muted chat adds nothing to the number in the header.
+    const counts = await this.countByGroup(
+      userId,
+      memberships.filter((row) => !row.mutedAt),
+    );
     return { unreadCount: [...counts.values()].reduce((sum, count) => sum + count, 0) };
   }
 
@@ -95,6 +106,50 @@ export class InboxService implements OnModuleInit {
     }
 
     return { groupId, unreadCount: 0 };
+  }
+
+  // makes one chat look unread again, by moving the marker to just before the newest message of someone else.
+  async markUnread(groupId: number, userId: number): Promise<{ groupId: number; unreadCount: number }> {
+    await this.assertReadable(groupId, userId);
+
+    // the newest visible message of another person. the own messages never count as unread.
+    const newest = await this.prisma.message.findFirst({
+      where: { groupId, userId: { not: userId }, deletedAt: null, user: VISIBLE_AUTHOR },
+      orderBy: { id: Prisma.SortOrder.desc },
+      select: { id: true, createdAt: true },
+    });
+    // a message from before the person joined never counts either.
+    const { count } = newest
+      ? await this.prisma.groupMember.updateMany({
+          where: { groupId, userId, status: GroupMemberStatus.active, joinedAt: { lte: newest.createdAt } },
+          // ids grow with time, so "one less" leaves exactly this message unread.
+          data: { lastReadMessageId: newest.id - 1n },
+        })
+      : { count: 0 };
+    if (count === 0) {
+      throw new ConflictException(NOTHING_TO_MARK_UNREAD_MESSAGE);
+    }
+
+    this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
+    return { groupId, unreadCount: 1 };
+  }
+
+  // mutes or unmutes one chat for this person only.
+  async setMuted(groupId: number, userId: number, isMuted: boolean): Promise<{ groupId: number; isMuted: boolean }> {
+    await this.assertReadable(groupId, userId);
+    await this.prisma.groupMember.updateMany({
+      where: { groupId, userId, status: GroupMemberStatus.active },
+      data: { mutedAt: isMuted ? new Date() : null },
+    });
+    this.rooms.emitToUsers([userId], CHAT_EVENTS.inboxChanged, { group_id: groupId });
+    return { groupId, isMuted };
+  }
+
+  // safety: stops everyone who is not an active member of a live group.
+  private async assertReadable(groupId: number, userId: number): Promise<void> {
+    if (!(await this.messages.findReadableGroup(groupId, userId))) {
+      throw new NotFoundException(GROUP_NOT_FOUND_MESSAGE);
+    }
   }
 
   // sends a new message to the header of every active member. it never throws,
@@ -152,6 +207,8 @@ export class InboxService implements OnModuleInit {
         groupId: true,
         joinedAt: true,
         lastReadMessageId: true,
+        role: true,
+        mutedAt: true,
         group: { select: { title: true, status: true } },
       },
     });
@@ -222,6 +279,8 @@ export class InboxService implements OnModuleInit {
         groupId: row.groupId,
         title: row.group.title,
         status: row.group.status,
+        myRole: row.role,
+        isMuted: Boolean(row.mutedAt),
         lastMessage: last
           ? { id: last.id, body: last.body, createdAt: last.createdAt, author: { id: last.user.id, name: last.user.name } }
           : null,

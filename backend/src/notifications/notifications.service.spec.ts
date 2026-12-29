@@ -84,6 +84,7 @@ describe('NotificationsService', () => {
   let prismaFindFirst: jest.Mock;
   let prismaFindFirstOrThrow: jest.Mock;
   let prismaUpdateMany: jest.Mock;
+  let prismaDeleteMany: jest.Mock;
   // the service under test.
   let service: NotificationsService;
 
@@ -96,6 +97,7 @@ describe('NotificationsService', () => {
     prismaFindFirst = jest.fn().mockResolvedValue(storedRow());
     prismaFindFirstOrThrow = jest.fn().mockResolvedValue(storedRow({ readAt: READ_AT }));
     prismaUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+    prismaDeleteMany = jest.fn();
     const prisma = {
       notification: {
         create: prismaCreate,
@@ -105,6 +107,7 @@ describe('NotificationsService', () => {
         findFirst: prismaFindFirst,
         findFirstOrThrow: prismaFindFirstOrThrow,
         updateMany: prismaUpdateMany,
+        deleteMany: prismaDeleteMany,
       },
     } as unknown as PrismaService;
     service = new NotificationsService(prisma);
@@ -297,6 +300,16 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('remove', () => {
+    // the owner is part of the filter, so only an own row can go.
+    it('gives 404 when no own row was deleted', async () => {
+      prismaDeleteMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.remove(31, USER_ID)).rejects.toThrow(NotFoundException);
+      expect(prismaDeleteMany).toHaveBeenCalledWith({ where: { id: 31, userId: USER_ID } });
+    });
+  });
+
   describe('markAllRead', () => {
     // every unread row of the person gets a read time in one command, and the count comes back.
     it('marks every unread notification of the person and gives the count', async () => {
@@ -325,7 +338,7 @@ describe('NotificationsService', () => {
 
       const result = await new NotificationsService(prisma).listMine(7, {});
 
-      expect(result.data[0].actorId).toBe(9);
+      expect(result.items[0].actorId).toBe(9);
       expect(requestFindMany).toHaveBeenCalledTimes(1);
     });
   });

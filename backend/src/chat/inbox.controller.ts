@@ -1,5 +1,5 @@
 // borrows the route decorators and the status codes.
-import { Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 // borrows the logged-in person.
 import { AuthUser, CurrentUser } from '../auth/decorators/current-user.decorator';
 // borrows the "page" and "limit" input.
@@ -40,5 +40,28 @@ export class InboxController {
     @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number,
   ) {
     return this.inbox.markRead(groupId, user.userId);
+  }
+
+  // makes one group chat look unread again.
+  @Post('groups/:id/messages/unread')
+  @HttpCode(HttpStatus.OK)
+  markUnread(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number,
+  ) {
+    return this.inbox.markUnread(groupId, user.userId);
+  }
+
+  // mutes one group chat for the logged-in person.
+  @Post('groups/:id/mute')
+  @HttpCode(HttpStatus.OK)
+  mute(@CurrentUser() user: AuthUser, @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number) {
+    return this.inbox.setMuted(groupId, user.userId, true);
+  }
+
+  // ends the mute. @Delete() answers to DELETE /api/v1/groups/12/mute.
+  @Delete('groups/:id/mute')
+  unmute(@CurrentUser() user: AuthUser, @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number) {
+    return this.inbox.setMuted(groupId, user.userId, false);
   }
 }
