@@ -4,10 +4,12 @@ import Link from "next/link";
 import Image from "next/image";
 // borrows the "Account" links, which change with the login state.
 import { FooterAccountLinks } from "@/components/footer-account-links";
+// borrows the "Contact" link, which is hidden for the admin.
+import { FooterContactLink } from "@/components/footer-contact-link";
 
 // the footer link columns. each link points somewhere real:
 // a landing page section (it works now, from every page), or a page that comes in chat 2.
-// a "Contact" column comes later, when the team has a real contact email.
+// the "Contact" link is added separately below, because the admin must not see it.
 const FOOTER_COLUMNS = [
   {
     title: "Explore",
@@ -75,6 +77,7 @@ export function SiteFooter() {
                     </Link>
                   </li>
                 ))}
+                {column.title === "Explore" && <FooterContactLink />}
               </ul>
             </nav>
           ))}

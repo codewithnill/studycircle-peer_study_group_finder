@@ -7,6 +7,8 @@ import Image from "next/image";
 import { FinalBandText, LandingActions } from "@/components/landing-actions";
 // borrows the shared button classes, for the pictures of buttons on the sample cards.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the "Contact us" section with its form.
+import { ContactSection } from "@/components/contact/contact-section";
 // borrows the scroll reveal wrapper, which fades and slides each section into place when it scrolls into view.
 import { Reveal } from "@/components/ui/reveal";
 // borrows the ReactNode type from react: "anything react can draw". it describes the small icon drawings below.
@@ -227,7 +229,7 @@ const STAGGER_MS = 120;
  */
 export default function HomePage() {
   return (
-    // the page column: centered, limited in width, with large space between the seven sections.
+    // the page column: centered, limited in width, with large space between the sections.
     // overflow-x-clip cuts anything that sticks out sideways (the glows, or a section sliding in from the side),
     // so the page never gets a sideways scrollbar. "clip" is used instead of "hidden" because it keeps the sticky header working.
     <div className="mx-auto flex max-w-6xl flex-col gap-24 overflow-x-clip px-4 py-16 sm:px-6 sm:py-24">
@@ -875,6 +877,9 @@ export default function HomePage() {
           </div>
         </Reveal>
       </section>
+
+      {/* contact us: a message form for visitors and students. the admin does not see it. */}
+      <ContactSection />
 
       {/* the final band: a last push for visitors who scrolled down to read before deciding.
           a large rounded card with a violet-to-blue tint and the violet glow, so it stands out from the page. */}
