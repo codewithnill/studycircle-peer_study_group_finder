@@ -1,4 +1,4 @@
-// the left side of the password reset pages: three steps that light up as the student moves on.
+// the left side of the password and email pages: three steps that light up as the student moves on.
 // it has no state of its own, so it needs no "use client" line.
 
 // the three steps, in order: a title and one line of help.
@@ -8,25 +8,39 @@ const STEPS = [
   { title: "Set a new password", help: "Then log in again." },
 ];
 
+// the settings of the list. "current" is the step being done now: 1, 2 or 3, and 4 means all are done.
+// a page that gives only "current" gets the words of the password reset.
+type ResetStepsProps = {
+  current: 1 | 2 | 3 | 4;
+  heading?: string;
+  steps?: { title: string; help: string }[];
+  note?: string;
+};
+
 /**
- * the list of steps. "current" is the step the student is on now: 1, 2 or 3.
+ * the list of steps, with a title above and a short note below.
  */
-export function ResetSteps({ current }: { current: 1 | 2 | 3 }) {
+export function ResetSteps({
+  current,
+  heading = "Get back to your groups",
+  steps = STEPS,
+  note = "The link works once, for 30 minutes.",
+}: ResetStepsProps) {
   return (
     // a soft violet to blue background sets this side apart from the form.
     <div className="flex flex-col border-b border-line bg-linear-to-br from-primary-strong/20 via-surface to-electric/15 p-6 sm:p-8 md:border-r md:border-b-0">
       <p className="text-xs font-semibold uppercase tracking-wider text-accent">3 easy steps</p>
-      <h2 className="mt-1 mb-5 font-display text-2xl font-bold tracking-tight">Get back to your groups</h2>
+      <h2 className="mt-1 mb-5 font-display text-2xl font-bold tracking-tight">{heading}</h2>
 
       {/* "ol" is a numbered list, so screen readers know the steps have an order. */}
       <ol>
-        {STEPS.map((step, index) => {
+        {steps.map((step, index) => {
           // the position of this step, counting from 1.
           const number = index + 1;
           const isDone = number < current;
           const isNow = number === current;
           // the last step has no line under it.
-          const isLast = number === STEPS.length;
+          const isLast = number === steps.length;
 
           return (
             // "aria-current" tells screen readers which step is the present one.
@@ -56,12 +70,12 @@ export function ResetSteps({ current }: { current: 1 | 2 | 3 }) {
         })}
       </ol>
 
-      {/* one safety note about the link. the lock drawing is only decoration. */}
+      {/* one safety note. the lock drawing is only decoration. */}
       <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-accent">
           <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />
         </svg>
-        The link works once, for 30 minutes.
+        {note}
       </p>
     </div>
   );

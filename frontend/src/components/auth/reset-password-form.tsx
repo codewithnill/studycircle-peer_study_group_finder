@@ -28,6 +28,10 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { PasswordField } from "@/components/auth/password-field";
 // borrows the strength meter and the rules card, the same ones as on sign up.
 import { PasswordChecklist } from "@/components/auth/password-checklist";
+// borrows the "checking" and "could not check" views.
+import { LinkCheckStatus } from "@/components/auth/link-check-status";
+// borrows the question "does this link still work?".
+import { useLinkCheck } from "@/hooks/use-link-check";
 // borrows the three steps shown beside the form.
 import { ResetSteps } from "@/components/auth/reset-steps";
 
@@ -49,7 +53,7 @@ function IconSquare({ path }: { path: string }) {
 
 /**
  * the "set a new password" card. "token" is the secret part of the link in the email.
- * the server checks the token only when the form is sent.
+ * the server is asked about the link when the page opens, and checks it again when the form is sent.
  */
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
@@ -68,8 +72,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-  // a link with no token can never work, so the page starts on the "does not work" view.
-  const [isBadLink, setIsBadLink] = useState(token === "");
+  // the first question to the server, and a second chance to fail when the form is sent.
+  const link = useLinkCheck("/auth/reset-password/check", token);
+  const [isRefused, setIsRefused] = useState(false);
+  const isBadLink = isRefused || link.state === "bad";
   // holds on to the title of that view, to move the focus there.
   const badTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -130,7 +136,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         // a problem with the password shows under its box. any other 400 is about the link.
         const fromServer = getFieldErrors(error).password;
         if (fromServer) setServerErrors(fromServer);
-        else setIsBadLink(true);
+        else setIsRefused(true);
         return;
       }
       // too many tries, no server, or anything else: one message in the red box.
@@ -166,7 +172,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <ResetSteps current={3} />
 
       <div className="flex min-w-0 flex-col justify-center gap-4 p-6 sm:p-8">
-        {isBadLink ? (
+        {link.state === "checking" || link.state === "failed" ? (
+          <LinkCheckStatus message={link.message} onRetry={link.retry} />
+        ) : isBadLink ? (
           <>
             {/* a broken chain. */}
             <IconSquare path="M4 4l16 16M10 14a4 4 0 0 1-5-5l3-3M14 10a4 4 0 0 1 5 5l-3 3" />
