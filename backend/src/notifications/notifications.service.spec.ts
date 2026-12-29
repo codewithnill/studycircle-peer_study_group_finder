@@ -309,4 +309,24 @@ describe('NotificationsService', () => {
       });
     });
   });
+
+  describe('listMine, the student of a join request', () => {
+    // the frontend needs the student's id to make the name a link to the profile.
+    it('adds actorId to a "join request received" row', async () => {
+      const row = storedRow({ type: NOTIFICATION_TYPES.JOIN_REQUEST_RECEIVED });
+      const requestFindMany = jest.fn().mockResolvedValue([{ id: 40, userId: 9, groupId: 12 }]);
+      const prisma = {
+        notification: {
+          count: jest.fn().mockResolvedValue(1),
+          findMany: jest.fn().mockResolvedValue([row]),
+        },
+        joinRequest: { findMany: requestFindMany },
+      } as unknown as PrismaService;
+
+      const result = await new NotificationsService(prisma).listMine(7, {});
+
+      expect(result.data[0].actorId).toBe(9);
+      expect(requestFindMany).toHaveBeenCalledTimes(1);
+    });
+  });
 });
