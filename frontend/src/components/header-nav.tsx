@@ -49,6 +49,8 @@ const GUEST_LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#about", label: "About" },
   { href: "/#faq", label: "FAQ" },
+  // the section with the message form. a visitor can write to the team without an account.
+  { href: "/#contact", label: "Contact us" },
 ];
 
 /**
@@ -89,7 +91,7 @@ export function HeaderNav() {
     return (
       <div className="flex items-center gap-2">
         {/* the main links for visitors, only from 768px wide (hidden md:flex).
-            on phones they are left out, because three more links would crowd the header. */}
+            on phones they are left out, because four more links would crowd the header. */}
         <nav aria-label="Main" className="mr-2 hidden items-center gap-1 md:flex">
           {GUEST_LINKS.map((link) => (
             <Link

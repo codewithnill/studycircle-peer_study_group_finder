@@ -9,8 +9,8 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared text box and long text box.
 import { FormField, TextAreaField } from "@/components/ui/form-field";
-// borrows the small drawings of the result cards and the error box.
-import { CheckIcon, ClockIcon, WarningIcon } from "@/components/ui/icons";
+// borrows the small drawings of the result cards, the error box, and the account badge.
+import { CheckIcon, ClockIcon, LockIcon, WarningIcon } from "@/components/ui/icons";
 // borrows the circle with the photo or two letters. one person has one color on every page.
 import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the helpers that read an error reply.
@@ -154,7 +154,11 @@ export function ContactForm({ member }: ContactFormProps) {
             <p className="truncate font-display font-semibold text-foreground">{member.name}</p>
             <p className="truncate text-sm text-muted">{member.email}</p>
           </div>
-          <span className="shrink-0 text-xs text-muted">🔒 locked</span>
+          {/* the badge says where the two values come from. on narrow phones only the lock is shown, to leave room. */}
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+            <LockIcon className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only">From your account</span>
+          </span>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
