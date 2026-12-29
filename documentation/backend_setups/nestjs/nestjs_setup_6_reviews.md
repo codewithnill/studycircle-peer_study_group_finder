@@ -2,7 +2,7 @@
 
 **What this file is for:** the reviews of completed study sessions: who may write, edit, and read them.
 
-**Last change (28 December 2026):** the file was made, with Part 28.
+**Last change (29 December 2026):** the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the file was made, with Part 28.
 
 ## The Backend Setup Files
 
@@ -14,7 +14,7 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101 |
-| `nestjs_setup_5_admin.md` | 102 to 122 |
+| `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` (this file) | 123 to 125 |
 
 A Step or Part named in the text may be in another file. Use the table above.

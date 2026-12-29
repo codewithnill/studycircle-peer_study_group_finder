@@ -153,7 +153,7 @@ describe('AuthService', () => {
 
       const result = await service.login({ email: 'ana@studycircle.test', password: PASSWORD });
 
-      expect(result).toEqual({ user: own, accessToken: 'access.jwt', refreshToken: 'raw-new' });
+      expect(result).toEqual({ user: own, accessToken: 'access.jwt', refreshToken: 'raw-new', rememberMe: false });
       expect(tokens.signAccessToken).toHaveBeenCalledWith(1, Role.student);
       // the database row holds the hash.
       expect(refreshToken.create).toHaveBeenCalledWith({
@@ -161,6 +161,8 @@ describe('AuthService', () => {
           userId: 1,
           tokenHash: 'h:raw-new',
           expiresAt: new Date('2030-01-01T00:00:00Z'),
+          // no "remember me" was sent, so the login is not remembered.
+          rememberMe: false,
         },
       });
       // safety: the raw token must not appear anywhere in the saved data.
@@ -354,6 +356,24 @@ describe('AuthService', () => {
       expect(prisma.$transaction.mock.invocationCallOrder[0]).toBeLessThan(
         refreshToken.updateMany.mock.invocationCallOrder[1],
       );
+    });
+  });
+
+  // a password or email change deletes the token rows. a refresh that was already running must not
+  // cancel everything, because that would also end the new login made by the change.
+  describe('refresh after the row was deleted', () => {
+    it('is refused without cancelling the other tokens', async () => {
+      // the first lookup finds the row. the second one, after the lost race, finds nothing.
+      refreshToken.findUnique
+        .mockResolvedValueOnce({ id: 1, userId: 1, revokedAt: null, expiresAt: new Date(Date.now() + 60_000) })
+        .mockResolvedValueOnce(null);
+      users.findAuthStateById.mockResolvedValue({ id: 1, role: Role.student, status: UserStatus.active });
+      refreshToken.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.refresh('raw-old')).rejects.toThrow(UnauthorizedException);
+
+      // only the update inside the transaction ran. there was no cancel-all query.
+      expect(refreshToken.updateMany).toHaveBeenCalledTimes(1);
     });
   });
 

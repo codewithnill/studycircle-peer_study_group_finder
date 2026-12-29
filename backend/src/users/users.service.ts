@@ -243,6 +243,33 @@ export class UsersService {
     });
   }
 
+  // finds a live account by id with its email and password hash. used to check the current password.
+  // safety: the result holds the password hash. use it only inside the auth code.
+  async findSecretsById(id: number): Promise<{ id: number; name: string; email: string; passwordHash: string } | null> {
+    return this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true, name: true, email: true, passwordHash: true },
+    });
+  }
+
+  // finds a live, active account by email, for the "forgot password" mail. returns null when there is none.
+  async findActiveByEmail(email: string): Promise<{ id: number; name: string; email: string } | null> {
+    return this.prisma.user.findFirst({
+      where: { email: this.normalizeEmail(email), deletedAt: null, status: UserStatus.active },
+      select: { id: true, name: true, email: true },
+    });
+  }
+
+  // says whether an address already belongs to any account.
+  // deleted accounts count too, because the unique rule of the database counts them.
+  async isEmailTaken(email: string): Promise<boolean> {
+    const row = await this.prisma.user.findUnique({
+      where: { email: this.normalizeEmail(email) },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
   // gives the logged-in person's own profile, with their subjects. returns null when the account is gone.
   // the controller turns null into the same 401 reply as the login guard.
   // safety: call this only with the id from the login cookie, never with an id from the request address.

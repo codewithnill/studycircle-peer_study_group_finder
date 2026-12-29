@@ -23,6 +23,10 @@ const BOX = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bord
 const CALM_BOX = `${BOX} border-primary/30 bg-primary/10 text-accent`;
 const RED_BOX = `${BOX} border-danger/40 bg-danger/10 text-danger`;
 
+// the look of a row that can be pressed.
+const ROW =
+  "flex w-full cursor-pointer items-center gap-3.5 px-5 py-4 text-left transition hover:bg-surface-raised focus-visible:-outline-offset-2";
+
 // draws one small line icon. "path" is the shape of the drawing.
 function Icon({ path }: { path: string }) {
   return (
@@ -102,18 +106,50 @@ export function AccountCard({ profile }: { profile: OwnProfile }) {
           </span>
         </li>
 
-        {/* an admin joins no groups, so a public page has no use. the start date is shown instead. */}
-        {profile.role === "admin" ? (
-          <li className="flex items-center gap-3.5 px-5 py-4">
+        {/* change email: the whole row is one link to its own page. */}
+        <li>
+          <Link href="/profile/email" className={ROW}>
             <span className={CALM_BOX}>
-              <Icon path="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M8 3v4M16 3v4" />
+              {/* an envelope. */}
+              <Icon path="M3 6h18v12H3zM3 7l9 6 9-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{formatDay(profile.created_at)}</span>
-              <span className="block text-sm text-muted">Account created on this day</span>
+              <span className="block text-sm font-semibold">Change email</span>
+              <span className="block text-sm text-muted">Use a different email to log in</span>
             </span>
-          </li>
-        ) : (
+            {/* the arrow is only decoration. */}
+            <span aria-hidden="true" className="text-2xl text-muted">›</span>
+          </Link>
+        </li>
+
+        {/* change password: the whole row is one link to its own page. */}
+        <li>
+          <Link href="/profile/password" className={ROW}>
+            <span className={CALM_BOX}>
+              {/* a key: a ring, a long stem, and two teeth. */}
+              <Icon path="M3 15.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M10.7 12.3L20 3M16 7l3 3M13.5 9.5l2.5 2.5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Change password</span>
+              <span className="block text-sm text-muted">Set a new one</span>
+            </span>
+            <span aria-hidden="true" className="text-2xl text-muted">›</span>
+          </Link>
+        </li>
+
+        {/* the day the account was made. students and admins both see it. */}
+        <li className="flex items-center gap-3.5 px-5 py-4">
+          <span className={CALM_BOX}>
+            <Icon path="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M8 3v4M16 3v4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{formatDay(profile.created_at)}</span>
+            <span className="block text-sm text-muted">Account created on this day</span>
+          </span>
+        </li>
+
+        {/* an admin joins no groups, so a public page has no use. only students get this row. */}
+        {profile.role !== "admin" && (
           <li>
             {/* the whole row is one link. */}
             <Link href={`/users/${profile.id}`} className="flex items-center gap-3.5 px-5 py-4 transition hover:bg-surface-raised focus-visible:-outline-offset-2">

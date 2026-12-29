@@ -91,3 +91,40 @@
     color: #ffffff;
   }
 }
+
+/* the bell in the header swings when the mouse is over it, like a real bell. */
+@keyframes bell-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(16deg);
+  }
+  40% {
+    transform: rotate(-13deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* the message bubble in the header jumps and tilts when the mouse is over it. */
+@keyframes message-pop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-4px) rotate(-10deg) scale(1.15);
+  }
+  50% {
+    transform: translateY(0) rotate(8deg) scale(1.05);
+  }
+  75% {
+    transform: translateY(-2px) rotate(-4deg) scale(1.05);
+  }
+}

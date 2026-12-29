@@ -28,6 +28,10 @@ import { JoinRequestsModule } from './join-requests/join-requests.module';
 import { PostsModule } from './posts/posts.module';
 // imports the files module, which holds the files section of a group.
 import { FilesModule } from './files/files.module';
+// imports the contact module, which emails a message from the landing page to the team.
+import { ContactModule } from './contact/contact.module';
+// imports the account module (in the auth folder): forgot password, password change, and email change.
+import { AccountModule } from './auth/account.module';
 
 // @Module() is the decorator that tells nestjs this is a module.
 @Module({
@@ -63,6 +67,10 @@ import { FilesModule } from './files/files.module';
     PostsModule,
     // group files: upload, list, download, and delete.
     FilesModule,
+    // contact: the message form of the landing page.
+    ContactModule,
+    // account safety: reset a forgotten password, change the password, and change the email.
+    AccountModule,
   ],
   // controllers handle incoming http requests.
   controllers: [AppController],

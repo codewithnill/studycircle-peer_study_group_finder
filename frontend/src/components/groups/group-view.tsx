@@ -3,13 +3,17 @@
 "use client";
 
 // useEffect runs code after a draw. useState remembers a value between draws.
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
 // Link moves between pages without loading the whole app again.
 import Link from "next/link";
 // useRouter changes the address from code. useSearchParams reads the "?chat=open" and "?tab=" parts of it.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the chat side panel, and the type that says why the chat closed.
 import { ChatDrawer } from "@/components/groups/chat-drawer";
+// borrows the values of the chat window that the header's chat list opens.
+import { useChatDock } from "@/components/messages/chat-dock-context";
+// borrows the name of the "left a group from the chat list" event.
+import { GROUP_LEFT_EVENT } from "@/lib/inbox";
 import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the "Files" tab, where members share study files.
 import { GroupFiles } from "@/components/files/group-files";
@@ -82,6 +86,8 @@ export function GroupView({ groupId }: GroupViewProps) {
   // why the chat was closed for this person, or null while everything is fine.
   const [lostReason, setLostReason] = useState<ChatLostReason | null>(null);
   const router = useRouter();
+  // the chat opened from the chat list in the header, if there is one.
+  const { dockGroupId, closeChat: closeDockChat } = useChatDock();
   // the part of the address after "?".
   const searchParams = useSearchParams();
   // "chat is open" is kept in the address, so a reload keeps the chat open.
@@ -96,6 +102,36 @@ export function GroupView({ groupId }: GroupViewProps) {
   const [lostSessions, setLostSessions] = useState(false);
   // which list of the sessions tab is open. it is kept in the address, so a reload keeps it.
   const sessionWhen = searchParams.get("when") === "past" ? "past" : "upcoming";
+
+  // the person left this group from the chat list, so the page is loaded again quietly.
+  useEffect(() => {
+    function handleLeft(event: Event) {
+      if ((event as CustomEvent<number>).detail === Number(groupId)) setAttempt((value) => value + 1);
+    }
+    window.addEventListener(GROUP_LEFT_EVENT, handleLeft);
+    return () => window.removeEventListener(GROUP_LEFT_EVENT, handleLeft);
+  }, [groupId]);
+
+  // only one chat window is shown at a time. this runs when a chat is picked from the list.
+  const followDock = useEffectEvent((pickedId: number) => {
+    if (state.status !== "ready") return;
+    const params = new URLSearchParams(searchParams.toString());
+    // the chat of this page's group: the page shows it itself.
+    if (pickedId === state.group.id && state.group.my_role !== null) {
+      closeDockChat();
+      params.set("chat", "open");
+    } else if (params.has("chat")) {
+      // another group: the chat of this page closes, and the picked one takes its place.
+      params.delete("chat");
+    } else {
+      return;
+    }
+    const query = params.toString();
+    router.replace(query ? `/groups/${state.group.id}?${query}` : `/groups/${state.group.id}`, { scroll: false });
+  });
+  useEffect(() => {
+    if (dockGroupId !== null) followDock(dockGroupId);
+  }, [dockGroupId]);
 
   // asks the api for the group.
   useEffect(() => {
@@ -346,7 +382,12 @@ export function GroupView({ groupId }: GroupViewProps) {
                     Edit group
                   </Link>
                 )}
-                <button type="button" onClick={() => setChatOpen(!isChatOpen)} aria-expanded={isChatOpen} className={buttonStyles()}>
+                <button type="button" onClick={() => {
+                    // a chat opened from the list gives its place to this one.
+                    closeDockChat();
+                    setChatOpen(!isChatOpen);
+                  }}
+                  aria-expanded={isChatOpen} className={buttonStyles()}>
                   <ChatIcon />
                   Open chat
                 </button>
@@ -559,7 +600,7 @@ export function GroupView({ groupId }: GroupViewProps) {
       </div>
 
       {/* the panel is drawn only while open, so the live connection opens and closes with it. */}
-      {isChatOpen && <ChatDrawer group={group} onClose={() => setChatOpen(false)} onLost={handleChatLost} />}
+      {isChatOpen && dockGroupId === null && <ChatDrawer group={group} onClose={() => setChatOpen(false)} onLost={handleChatLost} />}
     </div>
   );
 }

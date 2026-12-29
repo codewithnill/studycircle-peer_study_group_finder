@@ -6,7 +6,11 @@ import { Prisma } from '../generated/prisma/client';
 // import: prismaservice is the one shared database connection. nestjs hands it in.
 import { PrismaService } from '../prisma/prisma.service';
 // import: the fixed notification words and the payload shape. they are never typed by hand here.
-import { NotificationPayload, NotificationType } from '../common/constants/notification-types';
+import {
+  NOTIFICATION_TYPES,
+  NotificationPayload,
+  NotificationType,
+} from '../common/constants/notification-types';
 // import: the paging helper. it cleans "page" and "limit", and wraps a list with its meta block.
 import { getPaginationParams, paginated, PaginatedResult } from '../common/pagination/pagination';
 // import: the query shape of the bell list.
@@ -49,6 +53,8 @@ export interface NotificationView {
   message: string;
   // the id of the request, session, or post, so the frontend can open the right page.
   relatedId: number | null;
+  // the student who asked to join, so the frontend can open that profile. set only for "join_request_received".
+  actorId?: number;
   // true when the person has opened it. it is worked out from read_at, so the two can never disagree.
   isRead: boolean;
   readAt: Date | null;
@@ -192,7 +198,35 @@ export class NotificationsService {
       }),
     ]);
 
-    return paginated(rows.map(toNotificationView), params, total);
+    return paginated(await this.addActors(rows.map(toNotificationView)), params, total);
+  }
+
+  // adds the id of the student to each "asked to join" row. the saved payload does not hold it,
+  // so it is read from the join requests, in one query for the whole page. old notifications get it too.
+  private async addActors(views: NotificationView[]): Promise<NotificationView[]> {
+    // the rows of this type that point to a request.
+    const asked = views.filter(
+      (view) => view.type === NOTIFICATION_TYPES.JOIN_REQUEST_RECEIVED && view.relatedId !== null,
+    );
+    // no such row means no extra query.
+    if (asked.length === 0) {
+      return views;
+    }
+
+    // only the three fields that are needed are read.
+    const requests = await this.prisma.joinRequest.findMany({
+      where: { id: { in: asked.map((view) => view.relatedId as number) } },
+      select: { id: true, userId: true, groupId: true },
+    });
+
+    for (const view of asked) {
+      // safety: the request must belong to the same group as the notification.
+      const request = requests.find((row) => row.id === view.relatedId && row.groupId === view.groupId);
+      if (request) {
+        view.actorId = request.userId;
+      }
+    }
+    return views;
   }
 
   // gives the number of unread notifications, for the red badge on the bell icon.
@@ -234,6 +268,23 @@ export class NotificationsService {
     return toNotificationView(updated);
   }
 
+  // makes one notification unread again, by forgetting the time it was read.
+  async markUnread(notificationId: number, userId: number): Promise<NotificationView> {
+    // safety: the user id is part of the filter, so only an own notification changes.
+    const { count } = await this.prisma.notification.updateMany({
+      where: { id: notificationId, userId },
+      data: { readAt: null },
+    });
+    if (count === 0) {
+      throw new NotFoundException(NOTIFICATION_NOT_FOUND_MESSAGE);
+    }
+    const row = await this.prisma.notification.findFirstOrThrow({
+      where: { id: notificationId, userId },
+      select: NOTIFICATION_SELECT,
+    });
+    return toNotificationView(row);
+  }
+
   // marks every unread notification of the person as read, in one command, and says how many changed.
   // rows that are already read keep their first read time, because the filter skips them.
   async markAllRead(userId: number): Promise<MarkAllReadResult> {
@@ -242,5 +293,15 @@ export class NotificationsService {
       data: { readAt: new Date() },
     });
     return { updatedCount: result.count };
+  }
+
+  // removes one notification of this person.
+  async remove(notificationId: number, userId: number): Promise<{ id: number }> {
+    // safety: the owner is part of the filter, so nobody can delete the news of another person.
+    const { count } = await this.prisma.notification.deleteMany({ where: { id: notificationId, userId } });
+    if (count === 0) {
+      throw new NotFoundException(NOTIFICATION_NOT_FOUND_MESSAGE);
+    }
+    return { id: notificationId };
   }
 }

@@ -52,6 +52,8 @@ type CardPerson = {
   department?: string | null;
   academic_year?: number | null;
   created_at?: string;
+  // true when the source does not tell the join day, so the box is left out.
+  hideJoined?: boolean;
 };
 
 // what the card draws: the person, the two photos, and the number of subjects ("..." while loading).
@@ -145,11 +147,11 @@ function CardBody({ user, data }: { user: CardPerson; data: CardData }) {
         )}
         {/* two small facts. a suspended account shows none. */}
         {!isSuspended && (
-          <dl className="mt-3 grid w-full grid-cols-2 gap-2">
+          <dl className={`mt-3 grid w-full gap-2 ${user.hideJoined ? "grid-cols-1" : "grid-cols-2"}`}>
             {[
               // three dots show while the profile is still on the way.
               ["Subjects", subjects],
-              ["Joined", user.created_at ? formatDay(user.created_at) : "..."],
+              ...(user.hideJoined ? [] : [["Joined", user.created_at ? formatDay(user.created_at) : "..."]]),
             ].map(([label, value]) => (
               // "col-reverse" puts the value on top, while a screen reader still hears the label first.
               <div key={label} className="flex flex-col-reverse rounded-lg border border-line bg-surface/70 px-2 py-2.5">
@@ -352,6 +354,56 @@ function LoadedCard({ card, person }: { card: ReturnType<typeof useHoverCard>; p
       // until the reply arrives, only the id and the name are known.
       user={student ?? person}
       data={{ avatar, cover, subjects: student ? String(student.subjects.length) : "..." }}
+    />
+  );
+}
+
+/**
+ * a name inside a sentence, with the same card on hover, for the pages of students.
+ * safety: it asks only for the public profile, which every logged-in person may see.
+ */
+export function StudentNameWithCard({ id, name, className, onClick }: { id: number; name: string; className: string; onClick: () => void }) {
+  const card = useHoverCard();
+  const { anchor, hover, openSoon, closeSoon } = card;
+
+  return (
+    <>
+      {/* "pointer-events-auto" lets the name be hovered and clicked inside a row that passes clicks through. */}
+      <span ref={anchor} className="pointer-events-auto" {...hover}>
+        <Link href={`/users/${id}`} onClick={onClick} onFocus={openSoon} onBlur={closeSoon} className={className}>
+          {name}
+        </Link>
+      </span>
+      {card.wanted && <StudentCard card={card} id={id} name={name} />}
+    </>
+  );
+}
+
+// loads the public profile and the two photos, then draws the card.
+function StudentCard({ card, id, name }: { card: ReturnType<typeof useHoverCard>; id: number; name: string }) {
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+    getPublicProfile(String(id))
+      .then((result) => {
+        if (!ignore) setProfile(result);
+      })
+      // a failure is not shown. the card still shows the name.
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  const avatar = usePhoto(profile?.avatar_url ?? null);
+  const cover = usePhoto(profile?.cover_url ?? null);
+
+  return (
+    <FloatingCard
+      card={card}
+      user={{ ...(profile ?? { id, name }), hideJoined: true }}
+      data={{ avatar, cover, subjects: profile ? String(profile.subjects.length) : "..." }}
     />
   );
 }

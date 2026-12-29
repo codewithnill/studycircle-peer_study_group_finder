@@ -1,22 +1,23 @@
-// imports: "Transform" runs a small cleaning function on a value before the checks run.
-import { Transform } from 'class-transformer';
-// imports: the check decorators from class-validator. each one adds one rule to a field.
-import { IsOptional, IsString, MaxLength } from 'class-validator';
-// import: the shared text cleaner. it trims spaces and turns empty text into null.
-import { trimToNull } from '../../common/utils/text-transforms';
-// import: the shared length limit for the message.
-import { JOIN_REQUEST_MESSAGE_MAX_LENGTH } from '../join-requests.constants';
+// imports: "Type" tells the validator which class each list item is.
+import { Type } from 'class-transformer';
+// imports the checks for a list of objects.
+import { ArrayMaxSize, ArrayUnique, IsArray, IsObject, ValidateIf, ValidateNested } from 'class-validator';
+// imports the most questions a group can ask, and the shape of one answer.
+import { JOIN_QUESTIONS_MAX } from '../join-requests.constants';
+import { NewAnswerDto } from './join-answer.dto';
 
-// the rules for the POST /groups/:id/join-requests body.
-// safety: group_id, user_id, and status are left out on purpose.
-// the group comes from the address, the student is always the logged-in person, and a new request is always "pending".
-// the validation pipe refuses any unknown field with 400, so nobody can send "status": "approved".
+// the body of "ask to join". a group with no questions takes an empty body.
 export class SendJoinRequestDto {
-  // a short note to the leader, for example "I am in the same section and need help with trees".
-  // optional, so a shy student can still ask to join. "" and spaces only become null.
-  @IsOptional()
-  @Transform(trimToNull)
-  @IsString()
-  @MaxLength(JOIN_REQUEST_MESSAGE_MAX_LENGTH)
-  message?: string | null;
+  // the check runs only when the field was sent, so "null" is refused.
+  @ValidateIf((body: SendJoinRequestDto) => body.answers !== undefined)
+  @IsArray()
+  // safety: a short list only, so a huge body cannot keep the server busy.
+  @ArrayMaxSize(JOIN_QUESTIONS_MAX)
+  // one answer per question.
+  @ArrayUnique((item: NewAnswerDto) => item?.questionId, { message: 'answers cannot repeat a question' })
+  // every item must be an object, and every field inside it is checked.
+  @IsObject({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => NewAnswerDto)
+  answers?: NewAnswerDto[];
 }

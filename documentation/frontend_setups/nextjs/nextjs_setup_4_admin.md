@@ -1,17 +1,17 @@
 # StudyCircle — Frontend Setup: Next.js 4, Admin
 
-**What this file is for:** the admin-only pages: the guard, the dashboard with its graphs, the users and groups tables, the student view, and subjects and levels.
+**What this file is for:** the admin-only pages: the guard, the dashboard with its graphs, the users and groups tables, the student view, subjects and levels, the reports queue, moderation actions, impact numbers, and the activity log.
 
-**Last change (28 December 2026):** first version, with Part 11.
+**Last change (29 December 2026):** added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
 | `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31 | 23 to 30 |
-| `nextjs_setup_3_study_tools.md` | 32 to 43 | 31 to 35 |
-| `nextjs_setup_4_admin.md` (this file) | 44 to 53 | 36 to 42 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
+| `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
+| `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above.
 
@@ -141,3 +141,71 @@ Then check in the browser: the admin, a student on an admin address, a logged-ou
 - Put every new admin page inside the `(admin)` folder, so the guard covers it.
 - Hide, never delete.
 - Give every list with pages the shared pagination.
+
+---
+
+# Part 12 — Moderation, Impact, and Activity
+
+**What problem this solves:** the admin can act on a report, see whether the platform helps students, and check later who did what and why.
+
+## Decisions of Part 12
+
+| # | Question | Decision |
+|---|---|---|
+| 58 | How reports are handled | A table, oldest first, with "Report #" and the time. Open reports show first, and "All statuses" shows every one. A row opens a popup with a fixed top and bottom. Long text is cut, with "Show more". A note is needed to close a report |
+| 59 | Actions on users and groups | A "⋯" menu on each row. Every action asks first in a popup, and most need a reason. Removed groups have "Restore". Admin accounts have no actions. The Groups page has a "Flag" filter |
+| 60 | Impact numbers | Four cards on the Dashboard, above the growth graph. A number with nothing to count says "Not enough data yet" |
+| 61 | Activity log | A timeline grouped by day, newest first, with filters for the action and the target. Each card has its action colour, the target name, the reason, the admin, and the time |
+
+Names of people on these pages open the profile, and show the hover card with a mouse.
+
+## Step 46 — The Reports Queue
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/(admin)/admin/reports/page.tsx` | The `/admin/reports` page |
+| `components/admin/reports-table.tsx`, `report-review-dialog.tsx` | The table and the popup |
+| `components/ui/show-more.tsx` | Cuts long text |
+
+## Step 47 — Actions on Users and Groups
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/admin/action-menu.tsx`, `moderation-dialog.tsx` | The "⋯" menu and the question popup |
+| `lib/moderation.ts` | The seven actions, their words, and their calls |
+| `components/admin/users-table.tsx`, `groups-table.tsx` | The menus, notices, and the "Flag" filter |
+
+## Step 48 — The Impact Numbers
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/admin/dashboard-impact.tsx` | The four cards |
+| `components/admin/stat-card.tsx`, `dashboard-view.tsx` | A card that can show "no number", and the place of the section |
+
+## Step 49 — The Activity Log
+
+| File (in `src/`) | Job |
+|---|---|
+| `app/(site)/(protected)/(admin)/admin/activity/page.tsx` | The `/admin/activity` page |
+| `components/admin/activity-log.tsx` | The filters and the timeline |
+| `components/header-nav.tsx` | The "Reports" and "Activity" links |
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Decision 63 — the join questions popup (29 December 2026)
+
+| Question | Decision |
+|---|---|
+| Where to open it | "View group questions" in each row's arrow menu. A removed group has the menu too, with "Restore" in it |
+| What it shows | A title band with the number of questions, the group with its subject tile and leader, and one numbered box for each question |
+| Can it change anything | No. It is view only |
+
+## Step 51 — View Group Questions
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/admin/join-questions-dialog.tsx` | The popup, with loading, empty, and error states |
+| `components/admin/groups-table.tsx` | The menu row. Removed groups now use the arrow menu |
+| `components/admin/action-menu.tsx` | A slightly wider menu |
+
+**Checks that passed:** `npm run lint` and `npm run build`.

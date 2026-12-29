@@ -19,7 +19,7 @@ export type MenuItem = {
 };
 
 // the size of the menu in pixels, used to decide where it fits.
-const MENU_WIDTH = 190;
+const MENU_WIDTH = 210;
 const ROW_HEIGHT = 40;
 // the free space between the arrow and the menu.
 const GAP = 6;

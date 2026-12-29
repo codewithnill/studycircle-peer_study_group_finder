@@ -90,7 +90,8 @@ function Target({ report }: { report: AdminReport }) {
   return (
     <span className="inline-flex items-center gap-2">
       <Pill tone={TYPES[report.target_type].tone}>{TYPES[report.target_type].label}</Pill>
-      <span className="font-semibold">#{report.target_id}</span>
+      {/* the number of the report, the same one the popup shows in its title. */}
+      <span className="font-semibold whitespace-nowrap">Report #{report.id}</span>
     </span>
   );
 }

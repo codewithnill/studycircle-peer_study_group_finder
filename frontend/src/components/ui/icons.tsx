@@ -212,3 +212,86 @@ export function NoConnectionIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a closed lock, for details that cannot be changed here.
+ */
+export function LockIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the body of the lock. */}
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      {/* the curved bar on top. */}
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </Icon>
+  );
+}
+
+/** a ringing bell (with lines around it), for the notifications link in the header. */
+export function BellIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the bell and its small clapper. */}
+      <path d="M7 10a5 5 0 0 1 10 0c0 5 2 6.5 2 6.5H5S7 15 7 10z" />
+      <path d="M10.5 20a1.7 1.7 0 0 0 3 0M12 5V3" />
+      {/* the two lines that show it is ringing. */}
+      <path d="M3.5 8.5C3.7 6.6 4.6 5 6 3.8M20.5 8.5c-.2-1.9-1.1-3.5-2.5-4.7" />
+    </Icon>
+  );
+}
+
+/** two ticks, for "Mark all as read". */
+export function DoubleTickIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m2 13 5 5L18 7" />
+      <path d="m12 16 2 2L23 8" />
+    </Icon>
+  );
+}
+
+/**
+ * a speech bubble with three dots, for the message button of the header.
+ */
+export function MessagesIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 3.5c-5 0-8.5 3.4-8.5 8 0 2.5 1.1 4.6 2.9 6V21l3-1.6c.8.2 1.7.4 2.6.4 5 0 8.5-3.6 8.5-8.3S17 3.5 12 3.5z" />
+      <path d="M8 11.7h.01M12 11.7h.01M16 11.7h.01" strokeWidth={2.6} />
+    </Icon>
+  );
+}
+
+/**
+ * an envelope with a dot, for "mark as unread".
+ */
+export function UnreadIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M20 12.5V18H4V6h9M4 7l8 6 4-3" />
+      <circle cx="18.5" cy="6" r="2.5" fill="currentColor" />
+    </Icon>
+  );
+}
+
+/**
+ * a crossed bell, for "mute".
+ */
+export function BellOffIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M8.5 6.5A5 5 0 0 1 17 10c0 2 .4 3.4.9 4.4M15 17H5s2-1.5 2-6.500M10.500 20a1.700 1.700 0 0 0 3 0M4 4l16 16" />
+    </Icon>
+  );
+}
+
+/**
+ * a push pin, for "pin chat".
+ */
+export function PinIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />
+    </Icon>
+  );
+}

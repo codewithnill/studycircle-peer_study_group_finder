@@ -18,6 +18,10 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared text field and password field.
 import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/auth/password-field";
+// borrows the helper that carries the typed email to the "forgot password" page.
+import { saveTypedEmail } from "@/lib/forgot-email";
+// borrows the shared tick box, used here for "Remember me".
+import { TickBox } from "@/components/ui/tick-box";
 // borrows the length limits, so the boxes stop at the server's maximum.
 import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "@/lib/auth-rules";
 // borrows the helper that keeps the "come back to" page on the link to the sign up form.
@@ -42,6 +46,8 @@ type LoginFormProps = {
   onEmailChange: (value: string) => void;
   // true after an account was created but the automatic login did not work.
   showRegisteredNotice: boolean;
+  // true after a password reset.
+  showResetNotice: boolean;
   // the safe "come back to" page (already checked by the shared screen), or null.
   next: string | null;
 };
@@ -58,15 +64,17 @@ function focusFirstError(errors: FieldErrors) {
 }
 
 /**
- * the login form: email, password, and the "Log in" button.
+ * the login form: email, password, "Remember me", the "Forgot password?" link, and the "Log in" button.
  * after a good login it asks "who is logged in" again, and the shared screen then moves the person on.
  */
-export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice, next }: LoginFormProps) {
+export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice, showResetNotice, next }: LoginFormProps) {
   // reload() asks GET /auth/me again, so the header and every page learn about the login.
   const { reload } = useAuth();
   // useState remembers each value of the form between draws.
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  // the "Remember me" box. it starts unticked, so a shared computer does not keep the login by accident.
+  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -81,6 +89,8 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
     if (!isActive) {
       setPassword("");
       setIsPasswordVisible(false);
+      // the box goes back to unticked too.
+      setRememberMe(false);
       setFieldErrors({});
       setFormError(null);
     }
@@ -127,7 +137,8 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
     try {
       // the server checks the email and password and sets the two httponly cookies.
       // safety: the reply never holds a token, and the password is never stored or logged here.
-      await api.post("/auth/login", { email, password });
+      // "remember_me" true keeps the login after the browser closes. false ends it with the browser.
+      await api.post("/auth/login", { email, password, remember_me: rememberMe });
       // the password is not needed any more, so it is forgotten at once.
       setPassword("");
       // asks "who is logged in" again. the shared screen sees "logged-in" and moves the person on.
@@ -186,6 +197,16 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
         </div>
       )}
 
+      {/* the cyan note after a password reset. */}
+      {showResetNotice && (
+        <div
+          role="status"
+          className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground"
+        >
+          Password changed. Log in with the new one.
+        </div>
+      )}
+
       {/* the red box for errors that belong to no single field. role="alert" makes screen readers say it at once. */}
       {formError && (
         <div role="alert" className="rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
@@ -223,6 +244,20 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
         isVisible={isPasswordVisible}
         onVisibleChange={setIsPasswordVisible}
       />
+
+      {/* one row: the tick box on the left, the link on the right. "flex-wrap" moves the link down on a very narrow screen. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* the box sits inside its label, so a click on the words ticks the box too. */}
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+          {/* "checked" shows the saved choice. "onChange" saves the new choice after a click or the space key. */}
+          <TickBox small checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+          Remember me
+        </label>
+        {/* opens the page that mails a password reset link. */}
+        <Link href="/forgot-password" onClick={() => saveTypedEmail(email.trim())} className="text-sm font-semibold text-accent hover:underline">
+          Forgot password?
+        </Link>
+      </div>
 
       {/* the one main button of this form. " w-full" makes it as wide as the form. */}
       <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>

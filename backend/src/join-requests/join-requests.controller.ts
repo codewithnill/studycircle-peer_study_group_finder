@@ -1,6 +1,6 @@
 // imports: the decorators for the controller, the routes, the status code, and the request parts.
 // "HttpCode" sets the status code of a route. "Query" reads the part of the address after "?".
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 // import: "Throttle" sets a rate limit for one route, in place of the default 100 per minute.
 import { Throttle } from '@nestjs/throttler';
 // import: the decorator that gives the logged-in person, and its type.
@@ -14,6 +14,9 @@ import { GROUP_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 // import: the two input shapes. they are classes, so the validation pipe can check the input against their rules.
 import { RejectJoinRequestDto } from './dto/reject-join-request.dto';
 import { SendJoinRequestDto } from './dto/send-join-request.dto';
+import { UpdateAnswersDto } from './dto/update-answers.dto';
+// import: the service that reads a group's join questions.
+import { JoinQuestionsService } from './join-questions.service';
 // import: the 404 message for a bad request id.
 import { JOIN_REQUEST_NOT_FOUND_MESSAGE } from './join-requests.constants';
 // import: the service does the real work.
@@ -27,10 +30,35 @@ import { JoinRequestsService } from './join-requests.service';
 // safety: no route here has @Public(), so the global login guard protects every one of them.
 export class JoinRequestsController {
   // the constructor receives the join requests service from nestjs.
-  constructor(private readonly joinRequests: JoinRequestsService) {}
+  constructor(
+    private readonly joinRequests: JoinRequestsService,
+    private readonly questions: JoinQuestionsService,
+  ) {}
 
   // a student asks to join a group. a POST gives 201 by default, because a new request is created.
   // @Post('groups/:id/join-requests') answers to POST /api/v1/groups/12/join-requests.
+  // GET /api/v1/groups/26/join-questions. for the leader, and for a person who can ask to join.
+  // "@Get()" marks a read route.
+  @Get('groups/:id/join-questions')
+  listQuestions(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(GROUP_NOT_FOUND_MESSAGE)) groupId: number,
+  ) {
+    return this.questions.listForViewer(groupId, user.userId);
+  }
+
+  // PATCH /api/v1/join-requests/40/answers. the student changes their own answers.
+  // "@Patch()" marks a route that changes part of something, and "@Throttle()" allows 10 calls per minute.
+  @Patch('join-requests/:id/answers')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  updateAnswers(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseIdPipe(JOIN_REQUEST_NOT_FOUND_MESSAGE)) requestId: number,
+    @Body() dto: UpdateAnswersDto,
+  ) {
+    return this.joinRequests.updateAnswers(requestId, user.userId, dto);
+  }
+
   @Post('groups/:id/join-requests')
   // @Throttle() lowers the limit for this route to 10 calls per minute from one address (decision 12).
   // safety: this stops a script from sending requests to every group on the platform.

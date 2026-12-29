@@ -4,7 +4,7 @@
 
 **What this file is for:** the plan of every database table, column, and rule. Use it when writing Prisma models and migrations.
 
-**Last change (26 December 2026):** this file was renamed from `studycircle_database_schema_mvp_v5.md`. No table or column changed. It no longer has version numbers. The text below that names v1 to v6 is history.
+**Last change (29 December 2026):** added the columns `group_members.muted_at`, `marked_unread`, and `pinned_at` (migrations `20261229120000_inbox_mute`, `20261229200000_inbox_marked_unread`, and `20261229210000_inbox_pin`, still 21 tables). Before that (29 December 2026), added the tables `password_reset_tokens` and `email_change_tokens` (migration `20261229090000_account_recovery_tokens`, 21 tables now), the column `group_members.last_read_message_id` (migration `20261229100000_inbox_last_read`), and the column `refresh_tokens.remember_me` (migration `20261229110000_remember_me`). Before that (29 December 2026), added the tables `group_join_questions` and `join_request_answers` (migration `20261228194806_join_questions`, 19 tables now). `join_requests.message` now holds only old messages. Before that (28 December 2026), added the admin action `restored_group` (18 values), and matched the review, suspension, and notification rules to the built code. No table or column changed, and no migration is needed. Earlier on the same day: added the course code rules of `subjects` (capital letters, used by one subject only, checked in the code). No table or column changed, and no migration is needed. Before that (26 December 2026), this file was renamed from `studycircle_database_schema_mvp_v5.md` and stopped using version numbers. The text below that names v1 to v6 is history.
 
 This document shows every table planned for the **MVP (first 3 months)** of the StudyCircle project (Next.js + NestJS + PostgreSQL + Prisma). It is written in plain, easy-to-follow language, in the same style as the Online Clothing Brand schema.
 
@@ -56,7 +56,7 @@ These are the team choices this schema is built on. If a choice changes, the sch
 | A leadership handover is **instant** (decided 13 November)                                                                                         | The chosen member becomes the leader at once. There is no accept step and no "pending handover" state. The new leader gets a `became_leader` notification.                                                              |
 | Profile and cover photos are saved on the **server disk** (decided 23 December)                                                                       | Only the random file name is stored in `users`. The same file service as group files does the saving. |
 
-**Total tables: 17.**
+**Total tables: 21.**
 
 ---
 
@@ -98,6 +98,36 @@ Lets a person stay logged in. The login token (JWT) lives for a short time. A re
 | `expires_at` | `timestamptz`                 | When this token stops working.                                                                               |
 | `revoked_at` | `timestamptz, nullable`       | Filled in when the token is cancelled, for example at logout. Empty while it is still valid.                 |
 | `created_at` | `timestamptz`                 | When this token was created.                                                                                 |
+| `remember_me` | `boolean, default false` | True when the person ticked "remember me" at login. The choice moves on to every newer token of that login. |
+
+A token of a remembered login works for 7 days. Without "remember me" it works for 1 day. A password reset, a password change, or an email change deletes the person's token rows.
+
+### password_reset_tokens
+
+One "forgot password" link. It works once, for 30 minutes.
+
+| Column | Type | What it means |
+| --- | --- | --- |
+| `id` | `integer, PK, auto-increment` | A unique number for this link. |
+| `user_id` | `integer, FK -> users.id` | Whose password it can change. |
+| `token_hash` | `varchar(255), unique` | SAFETY: only the hash of the link's token is stored. |
+| `expires_at` | `timestamptz` | When the link stops working. |
+| `used_at` | `timestamptz, nullable` | Filled in when the link is used, or when a newer link or a password change cancels it. |
+| `created_at` | `timestamptz` | When the link was made. |
+
+### email_change_tokens
+
+One waiting email change. The address changes only after the link sent to the new address is used.
+
+| Column | Type | What it means |
+| --- | --- | --- |
+| `id` | `integer, PK, auto-increment` | A unique number for this request. |
+| `user_id` | `integer, FK -> users.id` | Whose email it can change. |
+| `new_email` | `varchar(255)` | The address the person asked for. |
+| `token_hash` | `varchar(255), unique` | SAFETY: only the hash of the link's token is stored. |
+| `expires_at` | `timestamptz` | When the link stops working (30 minutes). |
+| `used_at` | `timestamptz, nullable` | Filled in when the link is used or cancelled. |
+| `created_at` | `timestamptz` | When the request was made. |
 
 ---
 
@@ -114,7 +144,7 @@ The topics students study, like "Data Structures" or "Calculus". Used in group f
 | `id`                      | `integer, PK, auto-increment` | A unique number for this subject.                                      |
 | `name`                    | `varchar(150), unique`        | The name shown to students, for example "Data Structures".             |
 | `category`                | `varchar(100), nullable`      | A bigger group the subject belongs to, for example "Computer Science". |
-| `course_code`             | `varchar(20), nullable`       | A university course code, for example "CSC3215". Optional.             |
+| `course_code`             | `varchar(20), nullable`       | A university course code, for example "CSC3215". Optional. It has no small letters, and two subjects cannot share one (hidden ones count). Checked in the code, not by the database. |
 | `is_active`               | `boolean, default true`       | Lets the admin hide a subject without deleting it.                     |
 | `created_at / updated_at` | `timestamptz`                 | When this subject was created and last changed.                        |
 
@@ -187,6 +217,10 @@ Who belongs to a group. The leader also has a row here (with the role `leader`),
 | `joined_at`  | `timestamptz`                       | When the person became a member. It is set again to the new time when someone rejoins, so old seniority is not kept. It decides who is promoted next. |
 | `left_at`    | `timestamptz, nullable`             | When the person left or was removed. Empty while active.                                                                                              |
 | `removed_by` | `integer, FK -> users.id, nullable` | The leader who removed this person. Empty unless the status is `removed`.                                                                           |
+| `last_read_message_id` | `bigint, nullable` | The newest chat message this member has seen. Newer messages of others, written after `joined_at`, count as unread. It has no foreign key on purpose. |
+| `muted_at` | `timestamptz, nullable` | Filled in while this member has muted the chat. A muted chat does not count in the header number. |
+| `marked_unread` | `boolean, default false` | True after "mark as unread". Reading the chat sets it back to false. |
+| `pinned_at` | `timestamptz, nullable` | Filled in while this member has pinned the chat (at most 3, checked in the code). A time older than `joined_at` is ignored, so a person who joins again starts with no pin. |
 
 > **Rule:** one row per person per group. A person who leaves, or who was removed, and later joins again reuses their old row. The status goes back to `active`, `role` is `member`, `joined_at` is set to the new time, and `left_at` and `removed_by` are set back to empty. The pair (`group_id`, `user_id`) is unique.
 
@@ -199,7 +233,7 @@ These rules are not a table. They explain how `groups.leader_id` and `group_memb
 | A group is created                           | The creator is saved in `groups.leader_id` and gets a `group_members` row with the role `leader`.                                                                                                                                                                                                                     |
 | The leader hands over leadership (any time)  | The leader picks any active member. **The handover is instant: the chosen member does not have to accept** (decided 13 November). The old leader becomes `member` and stays in the group. The chosen person becomes `leader`. `groups.leader_id` changes. The new leader gets a `became_leader` notification. |
 | The leader leaves the group                  | The longest-standing active member becomes the leader (see the order below). The old leader's row gets the status `left` and the role `member`.                                                                                                                                                                         |
-| The leader's account is suspended or deleted | Same promotion as when the leader leaves.                                                                                                                                                                                                                                                                                   |
+| The leader's account is suspended or deleted | Same promotion as when the leader leaves, in `active` and `closed` groups. A suspended person stays in the group as a `member`. A deleted person's row becomes `left`.                                                                                                                                                                                                                                                                                   |
 | No other active member exists                | The group is archived.                                                                                                                                                                                                                                                                                                      |
 
 **Who is promoted next:** sort the active members (not counting the leader who is going away) by `joined_at`, oldest first. If still tied, sort by `group_members.id`, lowest first. The first one wins.
@@ -219,7 +253,7 @@ A student asking to join a group. The leader approves or rejects it.
 | `id`                      | `integer, PK, auto-increment`                       | A unique number for this request.                                                                                              |
 | `group_id`                | `integer, FK -> groups.id`                          | The group the student wants to join.                                                                                           |
 | `user_id`                 | `integer, FK -> users.id`                           | The student asking.                                                                                                            |
-| `message`                 | `varchar(500), nullable`                            | A short note from the student to the leader, for example "I am in the same section and need help with trees."                  |
+| `message`                 | `varchar(500), nullable`                            | Holds only old messages. New requests use join questions and leave it empty. |
 | `status`                  | `enum('pending','approved','rejected','cancelled')` | `pending` = waiting. `approved` = accepted. `rejected` = refused by the leader. `cancelled` = the student withdrew it. |
 | `reviewed_by`             | `integer, FK -> users.id, nullable`                 | The leader who answered. Empty while pending.                                                                                  |
 | `review_note`             | `varchar(500), nullable`                            | The reason when a request is rejected. Keeps the student from feeling ignored.                                                 |
@@ -229,6 +263,31 @@ A student asking to join a group. The leader approves or rejects it.
 > **Rule:** a student can have only **one pending request per group** at a time. This stops request spam. The database enforces it with a partial unique index (see Section 9).
 
 > **Rejoining (decided 13 November):** a person who left, or who was removed, can send a new join request to the same group. It goes through the same steps as any request, and the leader decides. Old requests stay in the table as history, and each new request is a new row. The "one pending request" rule still applies.
+
+### group_join_questions
+
+The questions a leader asks before a student joins. A group has 0 to 5.
+
+| Column | Type | What it means |
+| --- | --- | --- |
+| `id` | `integer, PK, auto-increment` | A unique number for this question. |
+| `group_id` | `integer, FK -> groups.id` | The group that asks it. |
+| `position` | `smallint` | The place in the list, 1 to 5. Unique together with `group_id`. |
+| `question` | `varchar(200)` | The question text. |
+| `created_at` | `timestamptz` | When it was saved. |
+
+### join_request_answers
+
+The answers of one join request. Each row keeps a copy of the question, so a later change of the group questions does not change old answers.
+
+| Column | Type | What it means |
+| --- | --- | --- |
+| `id` | `integer, PK, auto-increment` | A unique number for this answer. |
+| `request_id` | `integer, FK -> join_requests.id` | The request it belongs to. |
+| `position` | `smallint` | The place in the list. Unique together with `request_id`. |
+| `question` | `varchar(200)` | A copy of the question text. |
+| `answer` | `varchar(500)` | The answer. The student can change it only while the request is pending. |
+| `created_at / updated_at` | `timestamptz` | When it was written and last changed. |
 
 ---
 
@@ -288,7 +347,7 @@ A rating a member leaves after a completed session. It helps leaders improve and
 
 > **Rules:** one review per person per session (the pair `session_id` and `user_id` is unique). Only members of that group can review. Only a session with the status `completed` can be reviewed. These last two rules are checked in the code.
 
-> **Who can see reviews (decided in week 1):** the leader of the group sees the average stars and the comments, but **not who wrote them**. The admin sees the average. Other members and non-members see nothing. The database still keeps `user_id`, so the "one review per person per session" rule works. The hiding happens in the API response, which must leave out `user_id` and the writer's name.
+> **Who can see reviews (decided in week 1):** the leader of the group sees the average stars and the comments, but **not who wrote them**. The admin sees the average. A member sees only their own review. Other people see nothing. The database still keeps `user_id`, so the "one review per person per session" rule works. The hiding happens in the API response, which must leave out `user_id` and the writer's name.
 
 ---
 
@@ -309,7 +368,7 @@ One chat message in a group. Messages are saved in PostgreSQL first, then sent l
 | `created_at` | `timestamptz`                | When the message was sent.                                                                                                                      |
 | `deleted_at` | `timestamptz, nullable`      | Filled in when a message is deleted (by the sender, the leader, or an admin). The row is hidden, not destroyed, so reports about it still work. |
 
-> **No edit in the MVP,** so there is no `updated_at`. Message editing, replies, mentions, and unread counts are planned for later.
+> **No edit in the MVP,** so there is no `updated_at`. Message editing, replies, and mentions are planned for later. Unread counts use `group_members.last_read_message_id`.
 
 ### group_posts
 
@@ -381,7 +440,7 @@ A short message shown to a person in the bell icon, for example "Your request wa
 | `session_cancelled`     | Group members    | The leader cancels a session                                                                      |
 | `leader_post_created`   | Group members    | The leader posts in the group (posts by other members do not send a notification, to avoid noise) |
 | `became_leader`         | The new leader   | Leadership is handed over to them, or they are promoted when the leader leaves                    |
-| `group_status_changed` | Group members | The leader closes, archives, or reopens the group |
+| `group_status_changed` | Group members | The leader closes, archives, or reopens the group, or an admin removes or restores it |
 
 > **Suggested payload keys for every type:** `group_id`, `group_title`, `message` (a short sentence), and `related_id` (the request, session, or post id, or the group id for `became_leader` and `group_status_changed`). Keep the same keys across types, so the frontend stays simple.
 
@@ -417,7 +476,7 @@ A record of what an admin changed and when. It keeps the platform accountable an
 | --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`          | `integer, PK, auto-increment` | A unique number for this log entry.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `admin_id`    | `integer, FK -> users.id`     | The admin who did it.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `action`      | `varchar(100)`                | What they did, from a fixed list of 17 values: `suspended_user`, `unsuspended_user`, `deleted_user`, `removed_group`, `flagged_group`, `unflagged_group`, `resolved_report`, `dismissed_report`, `removed_post`, `removed_message`, `removed_file`, `created_subject`, `updated_subject`, `deactivated_subject`, `created_level`, `updated_level`, `deactivated_level`. Every admin change writes one row here. |
+| `action`      | `varchar(100)`                | What they did, from a fixed list of 18 values: `suspended_user`, `unsuspended_user`, `deleted_user`, `removed_group`, `restored_group`, `flagged_group`, `unflagged_group`, `resolved_report`, `dismissed_report`, `removed_post`, `removed_message`, `removed_file`, `created_subject`, `updated_subject`, `deactivated_subject`, `created_level`, `updated_level`, `deactivated_level`. Every admin change writes one row here. |
 | `target_type` | `varchar(50)`                 | The kind of thing they changed, from a fixed list: `user`, `group`, `message`, `post`, `file`, `report`, `subject`, `level`. It has its own list because admins also act on reports, subjects, and levels, which the report targets do not include.                                                                                                                                                                               |
 | `target_id`   | `bigint`                      | The id of the exact thing they changed.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `details`     | `jsonb, nullable`             | Extra details, such as the reason or the old and new values.                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -431,6 +490,8 @@ A quick map of how the tables connect. "1" means one row, "many" means many rows
 
 ```
 users (1) --- (many) refresh_tokens
+users (1) --- (many) password_reset_tokens
+users (1) --- (many) email_change_tokens
 users (many) --- (many) subjects [through user_subjects]
 users (1) --- (many) groups [as leader_id]
 users (1) --- (many) group_members
@@ -449,6 +510,8 @@ subjects (1) --- (many) groups
 levels (1) --- (many) groups
 groups (1) --- (many) group_members
 groups (1) --- (many) join_requests
+groups (1) --- (many) group_join_questions
+join_requests (1) --- (many) join_request_answers
 groups (1) --- (many) study_sessions
 groups (1) --- (many) messages
 groups (1) --- (many) group_posts
@@ -469,8 +532,8 @@ General rules and reminders to follow when turning this schema into real Prisma 
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Naming**                                   | Table names are plural and lowercase with underscores (snake_case), like `group_members`. Prisma model names are singular and in PascalCase, like `GroupMember`. Use `@@map` and `@map` to connect the two.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Primary keys**                             | Auto-increasing whole numbers for most tables. `messages` uses a bigger number type. IDs in the address (like `/groups/12`) can be guessed, so **never rely on hiding an id**. Always check permissions on the server. Decided in week 1: the project uses integer IDs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Foreign keys**                             | Always add a real foreign key rule with clear delete behavior. **Built this way:** only `refresh_tokens.user_id` and `user_subjects.user_id` use `Cascade` (they are deleted automatically when the user is removed). **Every other foreign key uses `Restrict`**, including `session_attendance.session_id`, `reviews.session_id`, and `notifications.user_id`. The project uses soft deletes instead, so history is never lost.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Indexes to add**                           | `users.email` (unique), `groups(status, exam_date)`, `groups.subject_id`, `groups.level_id`, `groups.mode`, `group_members(group_id, user_id)` (unique), `group_members.user_id`, `group_members(group_id)` (partial unique, only where `role` is `leader` and `status` is `active`), `join_requests(group_id, status)`, `join_requests.user_id`, `study_sessions(group_id, scheduled_at)`, `session_attendance(session_id, user_id)` (unique), `reviews(session_id, user_id)` (unique), `messages(group_id, id)` for fast history loading, `group_posts(group_id, is_pinned, created_at)`, `notifications(user_id, read_at)`, `reports(status, created_at)`, `reports(target_type, target_id)`, `admin_actions(admin_id, created_at)`, `refresh_tokens.token_hash` (unique), `group_files.stored_name` (unique). All of these are built, with the two partial indexes written by hand in SQL. |
+| **Foreign keys**                             | Always add a real foreign key rule with clear delete behavior. **Built this way:** only `refresh_tokens.user_id`, `password_reset_tokens.user_id`, `email_change_tokens.user_id`, and `user_subjects.user_id` use `Cascade` (they are deleted automatically when the user is removed). **Every other foreign key uses `Restrict`**, including `session_attendance.session_id`, `reviews.session_id`, and `notifications.user_id`. The project uses soft deletes instead, so history is never lost.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Indexes to add**                           | `users.email` (unique), `groups(status, exam_date)`, `groups.subject_id`, `groups.level_id`, `groups.mode`, `group_members(group_id, user_id)` (unique), `group_members.user_id`, `group_members(group_id)` (partial unique, only where `role` is `leader` and `status` is `active`), `join_requests(group_id, status)`, `join_requests.user_id`, `study_sessions(group_id, scheduled_at)`, `session_attendance(session_id, user_id)` (unique), `reviews(session_id, user_id)` (unique), `messages(group_id, id)` for fast history loading, `group_posts(group_id, is_pinned, created_at)`, `notifications(user_id, read_at)`, `reports(status, created_at)`, `reports(target_type, target_id)`, `admin_actions(admin_id, created_at)`, `refresh_tokens.token_hash` (unique), `password_reset_tokens.token_hash` and `email_change_tokens.token_hash` (unique, each table also indexes `user_id`), `group_files.stored_name` (unique). All of these are built, with the two partial indexes written by hand in SQL. |
 | **One pending request**                      | **Decided 7 November:** the rule "one pending request per student per group" is enforced by a **partial unique index** (unique only where status is `pending`), written by hand in the first migration. Index name: `join_requests_one_pending_per_user_group`. The service code should still check first, so the student sees a friendly message and not a raw database error (`23505`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **One leader per group**                     | A **partial unique index** on `group_members(group_id)` where `role = 'leader'` and `status = 'active'`. Index name: `group_members_one_active_leader_per_group`. It is written by hand in the first migration, because Prisma cannot write it by itself. It is the safety net: even if the code has a bug, the database refuses a second leader. It was tested with real inserts. Leadership changes also lock the group row, and promotion follows the order in "Leadership rules" (Section 3).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Partial indexes and Prisma**               | The two partial indexes are **not** written in `schema.prisma`. They live only in the migration SQL and in the database. After any new migration, check that both still exist (query `pg_indexes` for names containing `one_`). Never edit a migration that was already applied.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -488,7 +551,7 @@ General rules and reminders to follow when turning this schema into real Prisma 
 | **Chat**                                     | On every WebSocket connection **and** every sent message, check that the person is an active member of the group. When a member is removed, they must stop receiving and sending messages immediately. Apply a rate limit on messages.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Posting rule**                             | The leader can always post. A member can post only when they are an active member **and** `groups.members_can_post` is true. Only the leader can switch `members_can_post`. Check this on the server, not only in the page. The author or the leader can delete a post. Only the leader can pin. An admin can remove a post through the reports queue.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Privacy**                                  | Emails and password hashes must never appear in any API response for other users. Use response shapes (DTOs or serializers) that list only safe fields. There is **no global feed**: every post belongs to one group, and only active members can read it. Review lists sent to the leader must leave out `user_id` and the writer's name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Checks done in code, not in the database** | `rating` between 1 and 5, `max_size` range, `location` required when mode is `in_person`, message length, allowed file types and size, only members can review or chat, only allowed members can post, only the leader can change `members_can_post`, review only after a session is `completed`, only the leader and the admin can read the review list, only the leader can hand over leadership and only to an active member of the same group. These can also be added as database checks later.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Checks done in code, not in the database** | `rating` between 1 and 5, `max_size` range, `location` required when mode is `in_person`, a course code in capital letters and used by one subject only, message length, allowed file types and size, only members can review or chat, only allowed members can post, only the leader can change `members_can_post`, review only after a session is `completed`, only the leader reads the review list (a member reads their own review, the admin reads averages only), only the leader can hand over leadership and only to an active member of the same group. These can also be added as database checks later.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Seed data**                                | Write seeders early, so the demo looks alive: 1 admin, about 30 students, 10 to 15 subjects, 3 levels, about 25 groups with members, sessions, messages, and files. Admin passwords come from `.env`, never from source code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ---
@@ -499,7 +562,7 @@ These tables are planned for after the 3-month deadline. The MVP tables above ar
 
 | Later table or change                            | What it will be for                                                                                                                           |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `password_reset_tokens`                        | Password reset by email (add in the MVP if time allows). It will need the migration `add_password_reset_tokens`                                                                                       |
+| `password_reset_tokens`                        | Built on 29 December 2026, see Section 1                                                                                       |
 | `email_verifications`                          | Email verification for new accounts                                                                                                           |
 | `user_availability`                            | Free time slots, for matching groups to a student's week                                                                                      |
 | `user_blocks`                                  | A student blocks another student                                                                                                              |
@@ -508,7 +571,7 @@ These tables are planned for after the 3-month deadline. The MVP tables above ar
 | `group_topics` and `group_topic_progress`    | Topic checklist with progress                                                                                                                 |
 | `saved_searches`                               | Saved searches with alerts                                                                                                                    |
 | `file_folders`                                 | Organizing files by topic                                                                                                                     |
-| `message_reads`                                | Unread message counts in chat                                                                                                                 |
+| `message_reads`                                | Not needed: `group_members.last_read_message_id` does this job                                                                                                                 |
 | `post_replies`                                 | Replies or comments under a group post (chat covers this in the MVP)                                                                          |
 | `direct_messages`                              | One-to-one chat between members                                                                                                               |
 | Recurring session columns                        | Weekly repeating sessions                                                                                                                     |

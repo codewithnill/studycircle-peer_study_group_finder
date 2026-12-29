@@ -2,7 +2,7 @@
 
 **What this file is for:** study groups, search, join requests, members, sessions, posts, and notifications.
 
-**Last change (28 December 2026):** the retry helper of Step 63 now also retries a collision from a raw query, and the table of setup files lists the admin and reviews files. Before that (26 December 2026), this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (29 December 2026):** added Step 136 (mark a notification as unread, delete it, and the student of a join request). Before that (29 December 2026), the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the retry helper of Step 63 now also retries a collision from a raw query, and the table of setup files lists the admin and reviews files. Before that (26 December 2026), this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -12,10 +12,11 @@
 | `prisma_setup.md` | 9 to 13, 15 |
 | `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` (this file) | 59 to 85 |
-| `nestjs_setup_4_chat_files.md` | 86 to 101 |
-| `nestjs_setup_5_admin.md` | 102 to 122 |
+| `nestjs_setup_3_groups.md` (this file) | 59 to 85, 136 |
+| `nestjs_setup_4_chat_files.md` | 86 to 101, 134, 137 |
+| `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
+| `nestjs_setup_9_account_security.md` | 131 to 133, 135, 138 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -971,6 +972,23 @@ The DTO spec imports `reflect-metadata` at the top, because `@Type()` needs it a
 | Notifications are never deleted | A clean-up job (for example after 90 days) can come later. |
 | A notification about a group the person left still shows | Opening the group gives the normal `404`. The frontend shows a plain message. |
 | A notification cannot be marked as unread again | Not needed in the MVP. |
+
+---
+
+## Step 136 — Unread, Delete, and the Student of a Join Request
+
+**What problem this solves:** a student can keep a notice for later, remove an old one, and see who is asking to join before opening the group.
+
+| Route | Limit per minute | Result |
+|---|---|---|
+| `POST /api/v1/notifications/:id/unread` | 60 | The notification, unread again |
+| `DELETE /api/v1/notifications/:id` | 60 | `{ "id": 5 }`. The row is removed for good |
+
+A `join_request_received` row in the list now has `actor_id`, the student who asked. It is read from the join request, so the saved payload did not change.
+
+Safety: every route looks for the id together with the logged-in user, so another person's notification gives the same `404` as an unknown id.
+
+No migration. Changed (in `backend/src/notifications/`): `notifications.controller.ts`, `notifications.service.ts`.
 
 ---
 

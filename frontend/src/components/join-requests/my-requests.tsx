@@ -10,6 +10,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the cancel button with its question.
 import { CancelRequestButton } from "@/components/join-requests/cancel-request-button";
+// borrows the part that shows and edits the answers of one request.
+import { MyAnswers } from "@/components/join-requests/my-answers";
 // borrows the shared states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -234,17 +236,31 @@ export function MyRequests() {
                 </p>
               )}
 
-              {request.status === "pending" && (
-                <CancelRequestButton
-                  requestId={request.id}
-                  groupTitle={request.group_title}
-                  onCancelled={replaceRequest}
-                  onOutOfDate={(text) => {
-                    setNotice({ page, text });
-                    setAttempt((value) => value + 1);
-                  }}
-                />
-              )}
+              {/* one row for the buttons. the open answers take a full line under them. */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                {/* a request without answers gets no button. */}
+                {request.answers.length > 0 && (
+                  <MyAnswers
+                    request={request}
+                    onSaved={replaceRequest}
+                    onOutOfDate={(text) => {
+                      setNotice({ page, text });
+                      setAttempt((value) => value + 1);
+                    }}
+                  />
+                )}
+                {request.status === "pending" && (
+                  <CancelRequestButton
+                    requestId={request.id}
+                    groupTitle={request.group_title}
+                    onCancelled={replaceRequest}
+                    onOutOfDate={(text) => {
+                      setNotice({ page, text });
+                      setAttempt((value) => value + 1);
+                    }}
+                  />
+                )}
+              </div>
             </li>
           ))}
         </ul>

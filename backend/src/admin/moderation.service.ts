@@ -124,7 +124,14 @@ export class ModerationService {
     await runSerializable(this.prisma, async (tx) => {
       await this.findStudent(tx, userId);
       const now = new Date();
-      await tx.user.update({ where: { id: userId }, data: { deletedAt: now } });
+      // every email in the table must be different, so a deleted row would keep the real address taken.
+      // the address is replaced by a placeholder made from the id, which no other account can have.
+      // "invalid" is a reserved ending, so no mail can ever be sent to it.
+      // safety: a deleted person can sign up again. suspending is the way to keep a person out.
+      await tx.user.update({
+        where: { id: userId },
+        data: { deletedAt: now, email: `deleted-${userId}@deleted.invalid` },
+      });
       await this.revokeTokens(tx, userId);
       // leadership passes on first, while the member rows are still active.
       await this.stepDownEverywhere(tx, userId);

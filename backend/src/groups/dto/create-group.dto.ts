@@ -1,7 +1,16 @@
 // imports: "Transform" runs a small cleaning function on a value before the checks run.
 import { Transform } from 'class-transformer';
+// import: the cleaner for the question list, and the limits for questions.
+import { trimEach } from '../../common/utils/text-transforms';
+import {
+  JOIN_QUESTIONS_MAX,
+  JOIN_QUESTION_MAX_LENGTH,
+  JOIN_QUESTION_MIN_LENGTH,
+} from '../../join-requests/join-requests.constants';
 // imports: the check decorators from class-validator. each one adds one rule to a field.
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -13,6 +22,8 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
+  ValidateIf,
 } from 'class-validator';
 // import: the fixed mode words (online, in_person) from the generated client, so they are never typed by hand.
 import { Mode } from '../../generated/prisma/client';
@@ -104,4 +115,19 @@ export class CreateGroupDto {
   @IsOptional()
   @IsBoolean()
   membersCanPost?: boolean;
+
+  // the join questions, in the order they are shown. optional.
+  // "@ValidateIf" runs the checks only when the field was sent, so "null" is refused.
+  @ValidateIf((body: CreateGroupDto) => body.questions !== undefined)
+  // spaces at the ends of every question are removed first.
+  @Transform(trimEach)
+  // it must be a list.
+  @IsArray()
+  // safety: no more than 5 questions.
+  @ArrayMaxSize(JOIN_QUESTIONS_MAX)
+  // "each: true" runs the check on every item of the list.
+  @IsString({ each: true })
+  @MinLength(JOIN_QUESTION_MIN_LENGTH, { each: true })
+  @MaxLength(JOIN_QUESTION_MAX_LENGTH, { each: true })
+  questions?: string[];
 }

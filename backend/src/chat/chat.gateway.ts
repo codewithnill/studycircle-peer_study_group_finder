@@ -28,6 +28,8 @@ import { parseChatPayload } from './chat-payload';
 import { ChatRateLimiter } from './chat-rate-limiter';
 // import: the rooms service, which other modules use to cut off a removed member.
 import { ChatRoomsService } from './chat-rooms.service';
+// imports the inbox service, which tells the header of every member about a new message.
+import { InboxService } from './inbox.service';
 // imports: the namespace, the event names, the room helpers, and the server error sentence.
 import {
   CHAT_EVENTS,
@@ -102,6 +104,8 @@ export class ChatGateway
     private readonly messages: MessagesService,
     private readonly rooms: ChatRoomsService,
     private readonly rateLimiter: ChatRateLimiter,
+    // tells every member of the group, also those who do not have the chat open.
+    private readonly inbox: InboxService,
   ) {}
 
   // runs once, right after the socket.io server starts.
@@ -272,6 +276,9 @@ export class ChatGateway
     // the frontend skips a message whose id it already shows, so the sender never sees it twice.
     // safety: the payload has only the id, group id, body, author id and name, and the time. no email, no token.
     this.namespace.to(groupRoom(dto.groupId)).emit(CHAT_EVENTS.newMessage, message);
+
+    // "void" means: do not wait. the sender's reply is not slowed down by the inbox.
+    void this.inbox.announceNewMessage(message);
 
     return message;
   }

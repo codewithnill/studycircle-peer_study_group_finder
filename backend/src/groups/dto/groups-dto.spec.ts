@@ -202,3 +202,27 @@ describe('SearchGroupsDto', () => {
     expect(await failedFields(SearchGroupsDto, { page: 'abc', limit: '-5' })).toEqual([]);
   });
 });
+describe('the join questions in create and edit', () => {
+  // the failed field names of just the "questions" list.
+  const check = async (dtoClass: typeof CreateGroupDto | typeof UpdateGroupDto, questions: unknown) => {
+    const errors = await validate(plainToInstance(dtoClass as typeof UpdateGroupDto, { questions }));
+    return errors.map((error) => error.property).filter((name) => name === 'questions');
+  };
+
+  // the same rules hold for both forms. "describe.each" runs the block once for each class.
+  describe.each([CreateGroupDto, UpdateGroupDto])('%p', (dtoClass) => {
+    it('accepts no list, an empty list, and 5 questions of 5 to 200 characters', async () => {
+      const five = ['abcde', 'a'.repeat(200), 'Why join us?', 'Which topic?', 'How often?'];
+      for (const questions of [undefined, [], five]) {
+        expect(await check(dtoClass, questions)).toEqual([]);
+      }
+    });
+
+    it('refuses 6 questions, a short or long one, and anything that is not a list of texts', async () => {
+      const six = Array.from({ length: 6 }, (_, index) => `Question ${index}`);
+      for (const questions of [six, ['abcd'], ['     '], ['a'.repeat(201)], [42], 'Why join?', null]) {
+        expect(await check(dtoClass, questions)).toEqual(['questions']);
+      }
+    });
+  });
+});

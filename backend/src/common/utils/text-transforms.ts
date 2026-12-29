@@ -25,3 +25,9 @@ export const trimToNull = ({ value }: TransformFnParams): unknown => {
   // empty text becomes null. any other text is kept, without its outer spaces.
   return trimmed === '' ? null : trimmed;
 };
+// removes spaces at the ends of every text in a list. anything else is left as it is, so the checks can refuse it.
+export const trimEach = ({ value }: TransformFnParams): unknown =>
+  Array.isArray(value)
+    ? // "map" builds a new list by changing each item.
+      value.map((item: unknown) => (typeof item === 'string' ? item.trim() : item))
+    : value;

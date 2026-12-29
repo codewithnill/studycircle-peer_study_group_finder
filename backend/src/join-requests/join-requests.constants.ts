@@ -2,7 +2,20 @@
 // each message is a plain sentence with a capital letter, written once and imported where it is needed.
 
 // the text limits. both columns (join_requests.message and join_requests.review_note) are varchar(500) in the schema.
-export const JOIN_REQUEST_MESSAGE_MAX_LENGTH = 500;
+// the most questions a group can ask.
+export const JOIN_QUESTIONS_MAX = 5;
+// the shortest and longest question. the longest matches the database column.
+export const JOIN_QUESTION_MIN_LENGTH = 5;
+export const JOIN_QUESTION_MAX_LENGTH = 200;
+// the longest answer. it matches the database column. an answer cannot be empty.
+export const JOIN_ANSWER_MAX_LENGTH = 500;
+
+// sent when an answer is for a question the group no longer asks (409).
+export const QUESTIONS_CHANGED_MESSAGE = 'The questions have changed. Please reload';
+// sent when at least one question has no answer (400).
+export const ANSWER_ALL_QUESTIONS_MESSAGE = 'Please answer every question. Reload the page if the questions changed';
+// sent when an edit names an answer that is not part of the request (400).
+export const ANSWER_NOT_IN_REQUEST_MESSAGE = 'This answer is not part of this request';
 // the reject reason must be real words. 3 characters blocks an empty answer like "." or "no".
 export const REJECT_REASON_MIN_LENGTH = 3;
 export const REJECT_REASON_MAX_LENGTH = 500;

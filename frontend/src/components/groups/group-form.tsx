@@ -12,6 +12,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FieldMessages, FormField, TextAreaField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/select";
+// borrows the box where the leader writes the join questions.
+import { QuestionsEditor } from "@/components/groups/questions-editor";
 // borrows the shared tick box.
 import { TickBox } from "@/components/ui/tick-box";
 // borrows the helpers that read the server's error replies.
@@ -31,6 +33,7 @@ import {
   GROUP_TOPIC_MAX_LENGTH,
   LOCATION_REQUIRED_MESSAGE,
   SIZE_BELOW_MEMBERS_MESSAGE,
+  toGroupUpdateBody,
   type GroupFormValues,
 } from "@/lib/group-form";
 // borrows the shape of one subject or level row.
@@ -62,7 +65,8 @@ function AddGroupIcon() {
 
 // moves the cursor to the first box on the screen that has an error.
 function focusFirstError(errors: FieldErrors) {
-  const first = GROUP_FIELD_ORDER.find((field) => errors[field]);
+  // the question boxes are checked after the other boxes, so the upper boxes get the cursor first.
+  const first = GROUP_FIELD_ORDER.find((field) => errors[field]) ?? Object.keys(errors).find((key) => key.startsWith("questions_"));
   if (first) document.getElementById(`${ID_PREFIX}${first}`)?.focus();
 }
 
@@ -76,6 +80,8 @@ type GroupFormProps = {
   busyLabel: string;
   // the picture before the button words. "null" shows none.
   submitIcon?: ReactNode;
+  // true keeps the button off until something differs from the starting values. the edit page uses it.
+  requireChange?: boolean;
   // when given, a "cancel" link to this address shows beside the button.
   cancelHref?: string;
   // the saved exam date of an existing group. it may stay even after that day has passed.
@@ -99,6 +105,7 @@ export function GroupForm({
   busyLabel,
   submitIcon = <AddGroupIcon />,
   cancelHref,
+  requireChange = false,
   savedExamDate,
   onChange,
   onSubmit,
@@ -114,6 +121,11 @@ export function GroupForm({
 
   // true when the group meets in person, so the location is required.
   const isInPerson = values.mode === "in_person";
+
+  // true when a save would send nothing new. both sides are turned into the request body first,
+  // so extra spaces alone do not count, and a change that is undone counts as no change.
+  const isUnchanged =
+    requireChange && JSON.stringify(toGroupUpdateBody(values)) === JSON.stringify(toGroupUpdateBody(initialValues));
 
   // saves one value and removes the old error of that box.
   function change<Key extends keyof GroupFormValues>(key: Key, value: GroupFormValues[Key]) {
@@ -147,7 +159,7 @@ export function GroupForm({
     }
 
     // at least one message must belong to a box that is on the screen.
-    if (GROUP_FIELD_ORDER.some((field) => fields[field])) {
+    if (GROUP_FIELD_ORDER.some((field) => fields[field]) || fields.questions) {
       setErrors(fields);
       focusFirstError(fields);
       return;
@@ -164,7 +176,8 @@ export function GroupForm({
     // stops the browser from reloading the page.
     event.preventDefault();
     // a second press during a request does nothing, so one group is not made twice.
-    if (isBusy) return;
+    // the enter key does nothing too while there is nothing to save.
+    if (isBusy || isUnchanged) return;
 
     setFormError(null);
     const found = checkGroupForm(values, subjects, levels, savedExamDate);
@@ -305,6 +318,18 @@ export function GroupForm({
         />
       </div>
 
+      <QuestionsEditor
+        questions={values.questions}
+        errors={errors}
+        onChange={(questions) => {
+          change("questions", questions);
+          // a changed list moves the boxes, so every old question message is removed.
+          setErrors((previous) =>
+            Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith("questions"))),
+          );
+        }}
+      />
+
       <div className="flex flex-col gap-1.5">
         {/* the whole row is a label, so a click anywhere on it ticks the box.
             "has-checked:" colors the row while the box inside it is ticked. */}
@@ -337,7 +362,7 @@ export function GroupForm({
             Cancel
           </Link>
         )}
-        <button type="submit" disabled={isBusy} className={buttonStyles()}>
+        <button type="submit" disabled={isBusy || isUnchanged} className={buttonStyles()}>
           {submitIcon}
           {isBusy ? busyLabel : submitLabel}
         </button>

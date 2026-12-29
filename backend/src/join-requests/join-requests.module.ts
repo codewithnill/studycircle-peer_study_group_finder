@@ -6,6 +6,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { JoinRequestsController } from './join-requests.controller';
 // import: the service with the join request rules.
 import { JoinRequestsService } from './join-requests.service';
+// import: the service that reads the join questions.
+import { JoinQuestionsService } from './join-questions.service';
 
 // the join requests module. it holds sending, cancelling, listing, approving, and rejecting join requests (week 5).
 // it is its own module, because join requests have their own rules, routes, and tests (single responsibility).
@@ -18,6 +20,8 @@ import { JoinRequestsService } from './join-requests.service';
   // controllers hold routes. nestjs reads their decorators and connects the addresses.
   controllers: [JoinRequestsController],
   // providers are the classes that nestjs creates inside this module.
-  providers: [JoinRequestsService],
+  providers: [JoinRequestsService, JoinQuestionsService],
+  // "exports" lets the admin module read the questions too.
+  exports: [JoinQuestionsService],
 })
 export class JoinRequestsModule {}

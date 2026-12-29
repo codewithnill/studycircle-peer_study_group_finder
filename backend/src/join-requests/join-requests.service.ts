@@ -1,6 +1,7 @@
 // imports: "Injectable" marks a class so nestjs can create it and hand it to other classes.
 // the three exceptions are the errors this service throws: 409, 403, and 404.
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -32,15 +33,25 @@ import { GROUP_NOT_FOUND_MESSAGE, LEADER_ONLY_MESSAGE } from '../groups/groups.c
 // import: the two input shapes. the validation pipe has already checked each field when they arrive here.
 import { RejectJoinRequestDto } from './dto/reject-join-request.dto';
 import { SendJoinRequestDto } from './dto/send-join-request.dto';
+import { UpdateAnswersDto } from './dto/update-answers.dto';
 // import: the join request messages.
 import {
   ALREADY_MEMBER_MESSAGE,
+  ANSWER_ALL_QUESTIONS_MESSAGE,
+  ANSWER_NOT_IN_REQUEST_MESSAGE,
+  QUESTIONS_CHANGED_MESSAGE,
   DUPLICATE_PENDING_MESSAGE,
   GROUP_FULL_MESSAGE,
   GROUP_NOT_OPEN_MESSAGE,
   JOIN_REQUEST_NOT_FOUND_MESSAGE,
   REQUEST_ALREADY_ANSWERED_MESSAGE,
 } from './join-requests.constants';
+
+// the answers inside a request, in the order of the questions.
+const ANSWERS_SELECT = {
+  orderBy: { position: Prisma.SortOrder.asc },
+  select: { id: true, question: true, answer: true },
+} satisfies Prisma.JoinRequest$answersArgs;
 
 // the fields a student sees about their own request (decision 6).
 // safety: reviewed_by (the leader's id) is left out. the student already knows the leader from the group page.
@@ -52,6 +63,7 @@ const STUDENT_VIEW_SELECT = {
   createdAt: true,
   reviewedAt: true,
   group: { select: { id: true, title: true } },
+  answers: ANSWERS_SELECT,
 } satisfies Prisma.JoinRequestSelect;
 
 // the fields the leader sees about a request in the group's list.
@@ -64,11 +76,19 @@ const LEADER_VIEW_SELECT = {
   createdAt: true,
   reviewedAt: true,
   user: { select: { id: true, name: true, department: true, academicYear: true } },
+  answers: ANSWERS_SELECT,
 } satisfies Prisma.JoinRequestSelect;
 
 // the types of one row from each query above. they are built from the selects, so the two can never disagree.
 type StudentViewRow = Prisma.JoinRequestGetPayload<{ select: typeof STUDENT_VIEW_SELECT }>;
 type LeaderViewRow = Prisma.JoinRequestGetPayload<{ select: typeof LEADER_VIEW_SELECT }>;
+
+// one saved answer in a reply, with the question as it was asked.
+export interface JoinAnswerView {
+  id: number;
+  question: string;
+  answer: string;
+}
 
 // the reply shape for the student. the response interceptor changes the keys to snake_case (groupTitle becomes group_title).
 export interface StudentJoinRequestView {
@@ -81,6 +101,7 @@ export interface StudentJoinRequestView {
   reviewNote: string | null;
   createdAt: Date;
   reviewedAt: Date | null;
+  answers: JoinAnswerView[];
 }
 
 // the reply shape for the leader.
@@ -91,6 +112,7 @@ export interface LeaderJoinRequestView {
   reviewNote: string | null;
   createdAt: Date;
   reviewedAt: Date | null;
+  answers: JoinAnswerView[];
   student: {
     id: number;
     name: string;
@@ -145,6 +167,7 @@ function toStudentView(row: StudentViewRow): StudentJoinRequestView {
     reviewNote: row.status === JoinRequestStatus.rejected ? row.reviewNote : null,
     createdAt: row.createdAt,
     reviewedAt: row.reviewedAt,
+    answers: row.answers,
   };
 }
 
@@ -157,6 +180,7 @@ function toLeaderView(row: LeaderViewRow): LeaderJoinRequestView {
     reviewNote: row.reviewNote,
     createdAt: row.createdAt,
     reviewedAt: row.reviewedAt,
+    answers: row.answers,
     student: {
       id: row.user.id,
       name: row.user.name,
@@ -212,15 +236,30 @@ export class JoinRequestsService {
 
         // the new request. there is no "already pending?" check first, on purpose (decision 10).
         // the partial unique index in the database refuses a second pending request, even when two clicks arrive at once.
+        // the questions the group asks at this moment.
+        const questions = await tx.groupJoinQuestion.findMany({
+          where: { groupId },
+          orderBy: { position: Prisma.SortOrder.asc },
+          select: { id: true, position: true, question: true },
+        });
+        // checked before anything is saved: every question has an answer, and no answer is for an old question.
+        const answers = this.matchAnswers(questions, dto.answers ?? []);
+
         const request = await tx.joinRequest.create({
           data: {
             groupId,
             userId,
-            message: dto.message ?? null,
             status: JoinRequestStatus.pending,
           },
           select: { id: true },
         });
+
+        // the answers, each with a copy of its question. saved with the request, or not at all.
+        if (answers.length > 0) {
+          await tx.joinRequestAnswer.createMany({
+            data: answers.map((item) => ({ ...item, requestId: request.id })),
+          });
+        }
 
         // the student's name, for the leader's bell message.
         const student = await tx.user.findUniqueOrThrow({
@@ -255,6 +294,49 @@ export class JoinRequestsService {
     }
 
     // read the finished request back in the student's shape, after the transaction.
+    return this.readStudentView(requestId);
+  }
+
+  // the student changes the answers of their own request. allowed only while it is pending.
+  async updateAnswers(
+    requestId: number,
+    userId: number,
+    dto: UpdateAnswersDto,
+  ): Promise<StudentJoinRequestView> {
+    // safety: the request is searched by its id and the student id together, so another person's request gives 404.
+    const request = await this.prisma.joinRequest.findFirst({
+      where: { id: requestId, userId },
+      select: { id: true },
+    });
+    if (!request) {
+      throw new NotFoundException(JOIN_REQUEST_NOT_FOUND_MESSAGE);
+    }
+
+    // one transaction: every answer changes, or none of them.
+    await this.prisma.$transaction(async (tx) => {
+      // this write changes a row only while the request is pending. it also locks the row until the end,
+      // so the leader cannot approve or reject in the middle of the edit.
+      const locked = await tx.joinRequest.updateMany({
+        where: { id: requestId, userId, status: JoinRequestStatus.pending },
+        data: { updatedAt: new Date() },
+      });
+      if (locked.count === 0) {
+        throw new ConflictException(REQUEST_ALREADY_ANSWERED_MESSAGE);
+      }
+
+      // one change at a time, because a transaction uses one database connection.
+      for (const item of dto.answers) {
+        // safety: the request id is part of the filter, so an answer of another request is never touched.
+        const changed = await tx.joinRequestAnswer.updateMany({
+          where: { id: item.id, requestId },
+          data: { answer: item.answer },
+        });
+        if (changed.count === 0) {
+          throw new BadRequestException(ANSWER_NOT_IN_REQUEST_MESSAGE);
+        }
+      }
+    });
+
     return this.readStudentView(requestId);
   }
 
@@ -468,6 +550,29 @@ export class JoinRequestsService {
     });
 
     return this.readLeaderView(requestId);
+  }
+
+  // pairs the sent answers with the group's questions, and gives back the rows to save.
+  private matchAnswers(
+    questions: { id: number; position: number; question: string }[],
+    sent: { questionId: number; answer: string }[],
+  ): { position: number; question: string; answer: string }[] {
+    // a lookup from question id to answer text.
+    const byId = new Map(sent.map((item) => [item.questionId, item.answer]));
+    // an answer for a question the group does not ask means the leader changed the list.
+    const known = new Set(questions.map((question) => question.id));
+    if (sent.some((item) => !known.has(item.questionId))) {
+      throw new ConflictException(QUESTIONS_CHANGED_MESSAGE);
+    }
+
+    return questions.map(({ id, position, question }) => {
+      const answer = byId.get(id);
+      // every question is required.
+      if (answer === undefined) {
+        throw new BadRequestException(ANSWER_ALL_QUESTIONS_MESSAGE);
+      }
+      return { position, question, answer };
+    });
   }
 
   // finds a request and its group for a leader action (approve or reject), and checks every access rule.

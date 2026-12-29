@@ -6,7 +6,7 @@ import {
   type PasswordStrength,
 } from "@/lib/auth-rules";
 
-// note: no "use client" line. this file has no hooks, and only the sign up form imports it.
+// note: no "use client" line. this file has no hooks, and only client forms (sign up, reset password) import it.
 
 // how each strength word looks: the label, how many of the 4 bars are filled, and the colors.
 // each grade has its own theme color, going from red through violet and blue to cyan,
@@ -38,7 +38,7 @@ type PasswordChecklistProps = {
 };
 
 /**
- * the strength meter and the rules card under the sign up password box.
+ * the strength meter and the rules card under a new password box.
  * each rule gets a cyan tick as soon as it is met, while the student types.
  */
 export function PasswordChecklist({

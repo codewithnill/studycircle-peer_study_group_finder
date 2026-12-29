@@ -39,6 +39,10 @@ export function pointDatabaseUrlToTestDatabase(): void {
   // sends every upload of a test run to the test folder.
   // safety: this line comes after the .env load, so it wins over any value in .env.
   process.env['UPLOAD_DIR'] = TEST_UPLOAD_DIR;
+  // safety: empty mail settings mean that no test run can ever send a real email.
+  // a value that is already set here wins over the one in .env.
+  process.env['MAIL_USER'] = '';
+  process.env['MAIL_APP_PASSWORD'] = '';
 }
 
 // runs the function as soon as this file is loaded.

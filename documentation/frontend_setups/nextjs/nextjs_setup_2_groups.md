@@ -2,15 +2,16 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (26 December 2026):** the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (29 December 2026):** added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
 | `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` (this file) | 22 to 31 | 23 to 30 |
-| `nextjs_setup_3_study_tools.md` | 32 to 43 | 31 to 35 |
+| `nextjs_setup_2_groups.md` (this file) | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
+| `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`. The rules in Part 10 apply to this file too.
 
@@ -27,6 +28,10 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 - Decision 29 — join requests, the leader side (24 December 2026)
 - Decision 30 — leave, remove, and hand over (24 December 2026)
 - Decision 31 — the edit group page (24 December 2026)
+- Decision 54 — the report form (29 December 2026)
+- Decision 55 — message cards (29 December 2026)
+- Decision 56 — the chat design (29 December 2026)
+- Decision 62 — join questions (29 December 2026)
 - Part 3. Setup Steps
 - Step 23 — Add the chat package (23 December 2026)
 - Step 24 — The group page and the chat (23 December 2026)
@@ -36,6 +41,9 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 - Step 28 — Join requests, the leader side (24 December 2026)
 - Step 29 — Leave, remove, and hand over (24 December 2026)
 - Step 30 — The edit group page (24 December 2026)
+- Step 43 — The report form (29 December 2026)
+- Step 44 — The chat design (29 December 2026)
+- Step 50 — Join questions (29 December 2026)
 
 ---
 
@@ -182,6 +190,56 @@ A leader keeps the group's details right, so students who search see true facts.
 | After a save | `router.replace()` to the group page | Back does not return to the used form |
 | Leadership lost while editing | A `403` or `404` loads the page again, so the form goes away | The screen matches the real role |
 
+### Decision 54 — the report form (29 December 2026)
+
+It lets a student tell the admin about spam or bad behaviour, without asking anyone in the group.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| What can be reported | A user (profile page), a group (top card), a post, a file, and a chat message | The same five kinds as the server |
+| Who sees the button | Students only, never on their own content | The server refuses both cases |
+| Form | A popup with one reason and "More details" (needed only for "Other", up to 1000 characters) | Short to fill in |
+| Privacy line | "Only admins see who sent a report." | A student is not afraid to report |
+
+### Decision 55 — message cards (29 December 2026)
+
+The answer after a report looks the same every time: a coloured top line, a round icon, a title, one line of text, and one button.
+
+| Case | Colour | Title |
+|---|---|---|
+| Sent | Cyan | "Report sent" |
+| Already reported (`409`) | Violet | "Already reported". The text asks to wait, and does not say whether an admin has looked |
+| Nothing found (`404`) | Red | "Not found" |
+| Too many tries, no connection, other | Red box inside the form | The typed words stay |
+
+### Decision 56 — the chat design (29 December 2026)
+
+This replaces the delete button and the plain look of Decision 23.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Actions | A small arrow on the bubble (on hover, tap, or keyboard) opens "Report" and "Delete" | A long chat stays clean |
+| Delete | A red card under the message: "Keep it" or "Yes, delete" | No delete by mistake |
+| Writers | The photo (or two letters) beside the last bubble of a run. The photo and the name open the profile | It is clear who wrote what |
+| Days | A small day label between days | The time alone does not say the day |
+| Sending | A rounded box and a round send button | Easy to reach on a phone |
+
+### Decision 62 — join questions (29 December 2026)
+
+This replaces the message box of Decision 28.
+
+**What problem this solves:** the leader learns what matters about a student before approving.
+
+| Choice | What was chosen | Why |
+|---|---|---|
+| Writing | "Add question" and "Remove", up to 5, above "Members can write posts" | Simple, and it looks like the other fields |
+| Examples | Each of the five boxes has its own short example | They give ideas, and fit a phone |
+| Answering | In the card under the top card. With no questions, the card still opens | Nothing is sent by accident |
+| Questions changed while answering | A message and "Load new questions". Answers to unchanged questions stay | No typing is lost |
+| My answers | "View my answers" opens inside the request card. "Edit answers" only while pending | One place for everything |
+| Leader | The answers always show on the request card | No extra click |
+| Save buttons | "Save changes" (edit group) and "Save answers" stay faded until something changes | A save with no change makes no sense |
+
 ---
 
 ## Part 3. Setup Steps
@@ -304,3 +362,38 @@ No package was added. **Checks that passed:** `npm run lint`, `npm run build`, a
 | `components/groups/group-view.tsx` | The "Edit group" button |
 
 No package was added. The create form also shows the new `429` and server error texts. **Checks that passed:** `npm run lint`, `npm run build` (`/groups/[id]/edit` is `ƒ (Dynamic)`), and the browser tests (a good save with emptied fields, cancel, wrong values, a size below the member count, an old exam date, a member and a stranger and an unknown group, `429`, a 360px width, the API stopped, leadership lost while editing, and an archived group).
+
+### Step 43 — The report form (29 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/reports/report-button.tsx`, `report-dialog.tsx` | The button and the popup with its message cards |
+| `lib/reports.ts`, `types/report.ts` | The call, the reasons, and the shapes |
+| `components/profile/public-profile-view.tsx`, `components/groups/group-header-card.tsx`, `components/posts/post-card.tsx`, `components/files/file-row.tsx`, `components/groups/chat-message-item.tsx` | Where "Report" shows |
+
+### Step 44 — The chat design (29 December 2026)
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/groups/chat-message-item.tsx` | The bubble, its menu, and the delete card |
+| `components/groups/chat-panel.tsx`, `chat-composer.tsx` | Day labels, photos, and the message box |
+| `components/ui/icons.tsx`, `button-styles.ts` | New icons and the red `danger` button |
+
+No package was added.
+
+### Step 50 — Join questions (29 December 2026)
+
+The backend is in `backend_setups/nestjs/nestjs_setup_7_join_questions.md`.
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/groups/questions-editor.tsx` | The question boxes of the group form |
+| `components/groups/group-form.tsx`, `group-edit.tsx`, `lib/group-form.ts` | The questions in the form and the saved draft, and the faded "Save changes" |
+| `hooks/use-join-request.ts`, `components/join-requests/join-card.tsx` | Loads the questions and sends the answers |
+| `components/join-requests/my-answers.tsx`, `my-requests.tsx` | View and edit the answers |
+| `components/join-requests/request-card.tsx` | The answers for the leader |
+| `lib/join-requests.ts`, `types/join-request.ts` | The calls, limits, and shapes |
+
+The edit page loads the questions before the form opens. Without them, a save would remove the saved ones.
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.

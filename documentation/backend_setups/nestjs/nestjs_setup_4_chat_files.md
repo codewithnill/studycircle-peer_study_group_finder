@@ -2,7 +2,7 @@
 
 **What this file is for:** the UTC database connection, password rules, real-time chat, group files and photos, and closing groups.
 
-**Last change (28 December 2026):** the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (29 December 2026):** added the chat list tools (Step 137). Before that (29 December 2026), added the messages inbox (Step 134). Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -12,10 +12,11 @@
 | `prisma_setup.md` | 9 to 13, 15 |
 | `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85 |
-| `nestjs_setup_4_chat_files.md` (this file) | 86 to 101 |
-| `nestjs_setup_5_admin.md` | 102 to 122 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 136 |
+| `nestjs_setup_4_chat_files.md` (this file) | 86 to 101, 134, 137 |
+| `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
+| `nestjs_setup_9_account_security.md` | 131 to 133, 135, 138 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -44,6 +45,7 @@ A Step or Part named in the text may be in another file. Use the table above. Th
 - Step 99 — Three Rule Fixes
 - Step 100 — Close, Archive, and Reopen
 - Step 101 — Tests and Verify Part 23
+- Step 134 — The Messages Inbox
 - Known Limits of Closing a Group
 - Final Folder Structure (After the UTC Connection) (ADDED)
 - Final Folder Structure (After the Real-Time Chat) (ADDED)
@@ -578,6 +580,115 @@ No package and no migration. `groups.status` already had `closed` and `archived`
 | No button in the frontend yet | The routes work. The page comes in a separate piece of work. |
 | Reopen does not bring things back | The leader plans new sessions, and students send new requests. |
 | A running session cannot get a new time in a closed group | Its other details can still be edited until it ends. |
+
+---
+
+# The Messages Inbox (ADDED)
+
+**What problem this solves:** a student in several study groups can see at once which group has new messages, so no plan or question is missed.
+
+## Step 134 — The Messages Inbox
+
+### Decisions
+
+| Decision | Why |
+|---|---|
+| One column, `group_members.last_read_message_id` | One number for each member is enough. No table with a row for every read message. |
+| No foreign key on that column | The number is only a marker. A removed message must not break it. |
+| Active and closed groups are listed, archived groups are not | A closed group is still in use. |
+| A group with no message is shown at the bottom | A new group should not look missing. |
+| Only messages after the join count as unread | A new member does not start with a large number. |
+| `inbox_message` carries the sender and the text | The header can show it without asking again. |
+
+### Database
+
+Backend terminal:
+
+```powershell
+npx prisma migrate dev
+```
+
+```powershell
+npx prisma generate
+```
+
+The migration `20261229100000_inbox_last_read` adds the column. Old messages count as read.
+
+### Routes and events
+
+| Item | Result |
+|---|---|
+| `GET /api/v1/users/me/inbox` | The groups with the last message and the unread count, in pages |
+| `GET /api/v1/users/me/inbox/unread-count` | The total unread number |
+| `POST /api/v1/groups/:id/messages/read` | Marks the chat of one group as read |
+| `inbox_message` (event) | A new message, to every active member, also with no chat open |
+| `inbox_changed` (event) | The inbox must be loaded again: after a read, or a deleted message |
+
+The full shapes are in `studycircle_api_shape.md` (Sections 8 and 10).
+
+### Files
+
+| File (in `backend/`) | Job |
+|---|---|
+| `src/chat/inbox.service.ts` | Builds the list, counts unread messages, marks as read, sends the two events |
+| `src/chat/inbox.controller.ts` | The three routes |
+| `src/chat/inbox.service.spec.ts` | Unit tests |
+| `test/inbox.e2e-spec.ts` | 7 e2e tests |
+
+Changed: `chat.constants.ts`, `chat-rooms.service.ts`, `chat.gateway.ts`, `chat.module.ts`, `messages.service.ts`, `prisma/schema.prisma`.
+
+### Safety rules
+
+1. The member rows are read on every request and before every event, so a removed member loses the row, the count, and the live events at once.
+2. The user id always comes from the login.
+3. Messages that were deleted, or written by a suspended or deleted account, are not shown and not counted.
+
+### Verify
+
+Backend terminal, one at a time: `npm run test`, `npm run test:e2e`, `npm run lint`, `npm run build`. After this step 782 unit tests and 319 e2e tests passed, and lint and build passed. Postman tests 258 to 263 cover the inbox by hand.
+
+---
+
+## Step 137 — Search, Pin, Mute, and Mark as Unread
+
+**What problem this solves:** a student in many groups can find a chat, keep the important ones on top, and silence the busy ones.
+
+### Database
+
+Backend terminal:
+
+```powershell
+npx prisma migrate dev
+```
+
+```powershell
+npx prisma generate
+```
+
+| Migration | Column in `group_members` |
+|---|---|
+| `20261229120000_inbox_mute` | `muted_at` |
+| `20261229200000_inbox_marked_unread` | `marked_unread` |
+| `20261229210000_inbox_pin` | `pinned_at` |
+
+### Routes
+
+All need an active member, else `404`.
+
+| Route | Result |
+|---|---|
+| `GET /api/v1/users/me/inbox?search=` | Only groups whose name holds the words. Pinned chats first |
+| `POST /api/v1/groups/:id/messages/unread` | Marks the chat as unread. `409` for a chat with no message |
+| `GET`, `POST`, `DELETE /api/v1/groups/:id/mute` | Reads, sets, and removes the mute |
+| `POST`, `DELETE /api/v1/groups/:id/pin` | Sets and removes the pin. `409` for a fourth pin |
+
+A muted chat does not count in the header number. A pin older than `joined_at` is ignored.
+
+Changed (in `backend/src/chat/`): `inbox.controller.ts`, `inbox.service.ts`, `inbox.service.spec.ts`, and the new `dto/inbox-query.dto.ts`. Also `prisma/schema.prisma`.
+
+### Verify
+
+Backend terminal, one at a time: `npm run test`, `npm run lint`, `npm run build`. After this step 794 unit tests passed, and lint and build passed (29 December 2026). The e2e tests were not run for this step.
 
 ---
 

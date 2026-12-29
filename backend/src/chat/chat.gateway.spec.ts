@@ -8,6 +8,8 @@ import { ChatRateLimiter } from './chat-rate-limiter';
 import { ChatRoomsService } from './chat-rooms.service';
 import { MessagesService } from './messages.service';
 // import: the gateway under test.
+// borrows only the type of the inbox service, for the fake.
+import type { InboxService } from './inbox.service';
 import { ChatGateway } from './chat.gateway';
 
 // the people and the group in the tests.
@@ -106,6 +108,8 @@ describe('ChatGateway', () => {
       { findReadableGroup, createMessage } as unknown as MessagesService,
       { attach } as unknown as ChatRoomsService,
       { tryConsume } as unknown as ChatRateLimiter,
+      // a fake inbox. the inbox has its own tests.
+      { announceNewMessage: jest.fn() } as unknown as InboxService,
     );
     // nestjs fills the @WebSocketServer() field when the app starts. the test fills it by hand.
     Object.assign(gateway, { namespace });

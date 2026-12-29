@@ -1,3 +1,5 @@
+// imports "reflect-metadata". "@Type()" needs it, and no nestjs import loads it in this file.
+import 'reflect-metadata';
 // import: "plainToInstance" turns a plain object into a real dto object and runs the @Transform() cleaners, the same as the app does.
 import { plainToInstance } from 'class-transformer';
 // import: "validate" runs every check decorator on a dto object and gives back the list of failed fields.
@@ -5,6 +7,7 @@ import { validate } from 'class-validator';
 // import: the two input shapes under test.
 import { RejectJoinRequestDto } from './reject-join-request.dto';
 import { SendJoinRequestDto } from './send-join-request.dto';
+import { UpdateAnswersDto } from './update-answers.dto';
 
 // builds a dto from a plain body and gives back the names of the fields that failed, sorted a to z.
 // an empty list means the body passed every check. it is the same helper as in the groups dto tests.
@@ -16,34 +19,46 @@ async function failedFields<T extends object>(dtoClass: new () => T, body: objec
 
 // describe, it and expect are jest tools. they are available without an import.
 describe('SendJoinRequestDto', () => {
-  // the message is optional, so an empty body is a correct request.
+  // a group with no questions takes an empty body.
   it('accepts an empty body', async () => {
     expect(await failedFields(SendJoinRequestDto, {})).toEqual([]);
   });
 
-  // spaces at the ends are removed before saving.
-  it('trims the message', async () => {
-    const dto = plainToInstance(SendJoinRequestDto, { message: '  I need help with trees  ' });
-    expect(dto.message).toBe('I need help with trees');
+  // spaces at the ends of an answer are removed before saving.
+  it('trims each answer', () => {
+    const dto = plainToInstance(SendJoinRequestDto, { answers: [{ questionId: 1, answer: '  Trees  ' }] });
+    expect(dto.answers?.[0].answer).toBe('Trees');
   });
 
-  // a box left empty, or filled with spaces only, means "no message", saved as null.
-  it('turns an empty message or spaces only into null', async () => {
-    expect(plainToInstance(SendJoinRequestDto, { message: '' }).message).toBeNull();
-    expect(plainToInstance(SendJoinRequestDto, { message: '   ' }).message).toBeNull();
-    expect(await failedFields(SendJoinRequestDto, { message: '   ' })).toEqual([]);
+  // an answer is required, and the column holds 500 characters.
+  it('accepts 1 to 500 characters and refuses an empty or longer answer', async () => {
+    const body = (answer: unknown) => ({ answers: [{ questionId: 1, answer }] });
+    expect(await failedFields(SendJoinRequestDto, body('a'))).toEqual([]);
+    expect(await failedFields(SendJoinRequestDto, body('a'.repeat(500)))).toEqual([]);
+    for (const bad of ['', '   ', 'a'.repeat(501), 42, null]) {
+      expect(await failedFields(SendJoinRequestDto, body(bad))).toEqual(['answers']);
+    }
   });
 
-  // the column holds 500 characters, so 500 passes and 501 is refused.
-  it('accepts 500 characters and refuses 501', async () => {
-    expect(await failedFields(SendJoinRequestDto, { message: 'a'.repeat(500) })).toEqual([]);
-    expect(await failedFields(SendJoinRequestDto, { message: 'a'.repeat(501) })).toEqual(['message']);
+  // safety: no more than 5 answers, no repeated question, and only a list of objects.
+  it('refuses a bad list', async () => {
+    const six = [1, 2, 3, 4, 5, 6].map((questionId) => ({ questionId, answer: 'a' }));
+    const twice = [{ questionId: 1, answer: 'a' }, { questionId: 1, answer: 'b' }];
+    for (const answers of [six, twice, 'text', null, ['text']]) {
+      expect(await failedFields(SendJoinRequestDto, { answers })).toEqual(['answers']);
+    }
   });
+});
 
-  // the message must be text, never a number or a list.
-  it('refuses a message that is not text', async () => {
-    expect(await failedFields(SendJoinRequestDto, { message: 42 })).toEqual(['message']);
-    expect(await failedFields(SendJoinRequestDto, { message: ['a', 'b'] })).toEqual(['message']);
+describe('UpdateAnswersDto', () => {
+  // an edit must name at least one answer, and at most 5.
+  it('accepts a correct list and refuses a missing, empty, long, or repeated one', async () => {
+    expect(await failedFields(UpdateAnswersDto, { answers: [{ id: 1, answer: 'New' }] })).toEqual([]);
+    const six = [1, 2, 3, 4, 5, 6].map((id) => ({ id, answer: 'a' }));
+    const twice = [{ id: 1, answer: 'a' }, { id: 1, answer: 'b' }];
+    for (const answers of [undefined, [], six, twice, [{ id: 1, answer: '  ' }]]) {
+      expect(await failedFields(UpdateAnswersDto, { answers })).toEqual(['answers']);
+    }
   });
 });
 

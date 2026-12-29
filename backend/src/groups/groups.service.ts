@@ -260,6 +260,9 @@ export class GroupsService {
       });
 
       // the leader's own member row, so chat, files, and member checks can use one table.
+      // the join questions, saved in the same transaction, so a group is never left half made.
+      await this.saveQuestions(tx, group.id, dto.questions ?? []);
+
       await tx.groupMember.create({
         data: {
           groupId: group.id,
@@ -409,7 +412,8 @@ export class GroupsService {
     };
 
     // an empty body changes nothing. it is most likely a mistake in the form, so it gives a clear 400 error.
-    if (Object.values(data).every((value) => value === undefined)) {
+    // the questions live in their own table, so they are not inside "data". a change of questions only still counts.
+    if (dto.questions === undefined && Object.values(data).every((value) => value === undefined)) {
       throw new BadRequestException(NOTHING_TO_UPDATE_MESSAGE);
     }
 
@@ -485,6 +489,11 @@ export class GroupsService {
 
         // every check passed, so the change is saved.
         await tx.group.update({ where: { id: groupId }, data });
+
+        // the questions change only when the list was sent. an empty list removes them all.
+        if (dto.questions !== undefined) {
+          await this.replaceQuestions(tx, groupId, dto.questions);
+        }
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
@@ -520,6 +529,36 @@ export class GroupsService {
   }
 
   // the subject must exist and be active. a hidden subject gets the same 404 as an unknown one.
+  // saves the list of questions for a group. "position" keeps the order, starting at 1.
+  private async saveQuestions(tx: Prisma.TransactionClient, groupId: number, questions: string[]): Promise<void> {
+    // nothing to save for an empty list.
+    if (questions.length === 0) {
+      return;
+    }
+    await tx.groupJoinQuestion.createMany({
+      data: questions.map((question, index) => ({ groupId, position: index + 1, question })),
+    });
+  }
+
+  // puts a new list of questions in place of the old one.
+  private async replaceQuestions(tx: Prisma.TransactionClient, groupId: number, questions: string[]): Promise<void> {
+    // the questions saved now, in order.
+    const current = await tx.groupJoinQuestion.findMany({
+      where: { groupId },
+      orderBy: { position: Prisma.SortOrder.asc },
+      select: { question: true },
+    });
+    // the same list means no change. the question ids stay, so a student filling the form is not interrupted.
+    const unchanged =
+      current.length === questions.length && current.every((row, index) => row.question === questions[index]);
+    if (unchanged) {
+      return;
+    }
+    // any change removes the old rows and saves the new list. saved answers keep their own copy of the question.
+    await tx.groupJoinQuestion.deleteMany({ where: { groupId } });
+    await this.saveQuestions(tx, groupId, questions);
+  }
+
   private async assertActiveSubject(tx: Prisma.TransactionClient, subjectId: number): Promise<void> {
     const subject = await tx.subject.findFirst({
       where: { id: subjectId, isActive: true },

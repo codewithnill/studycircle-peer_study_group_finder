@@ -11,7 +11,15 @@ import { buttonStyles } from "@/components/ui/button-styles";
  * because the screen has one job, and the form already offers both choices.
  * it is a server component: it has no state and needs no javascript in the browser.
  */
-export function AuthHeader() {
+// the three settings of the button on the right. a page that gives none gets "Back to home".
+type AuthHeaderProps = {
+  backHref?: string;
+  backLabel?: string;
+  // the short words for phones.
+  backShort?: string;
+};
+
+export function AuthHeader({ backHref = "/", backLabel = "Back to home", backShort = "Home" }: AuthHeaderProps) {
   return (
     <header className="border-b border-line/60">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:h-18 sm:px-6 lg:px-8">
@@ -34,15 +42,13 @@ export function AuthHeader() {
           />
         </Link>
 
-        <Link
-          href="/"
-          className={buttonStyles({ variant: "outline", size: "sm" })}
-        >
+        {/* the way back. the page decides where it goes and what it says. */}
+        <Link href={backHref} className={buttonStyles({ variant: "outline", size: "sm" })}>
           {/* the arrow is only a picture, so screen readers skip it. */}
           <span aria-hidden="true">←</span>
           {/* the full words from 640px wide, a short word on phones, so the bar never crowds. */}
-          <span className="hidden sm:inline">Back to home</span>
-          <span className="sm:hidden">Home</span>
+          <span className="hidden sm:inline">{backLabel}</span>
+          <span className="sm:hidden">{backShort}</span>
         </Link>
       </div>
     </header>

@@ -32,7 +32,7 @@ describe('auth cookies', () => {
   it('sets the access cookie for every path with the token lifetime', () => {
     setAuthCookies(
       res,
-      { accessToken: 'a.jwt', refreshToken: 'raw-refresh' },
+      { accessToken: 'a.jwt', refreshToken: 'raw-refresh', rememberMe: true },
       false,
     );
 
@@ -54,7 +54,7 @@ describe('auth cookies', () => {
   it('sets the refresh cookie for the auth path only, for seven days', () => {
     setAuthCookies(
       res,
-      { accessToken: 'a.jwt', refreshToken: 'raw-refresh' },
+      { accessToken: 'a.jwt', refreshToken: 'raw-refresh', rememberMe: true },
       false,
     );
 
@@ -76,7 +76,7 @@ describe('auth cookies', () => {
   it('applies the secure flag to both cookies', () => {
     setAuthCookies(
       res,
-      { accessToken: 'a.jwt', refreshToken: 'raw-refresh' },
+      { accessToken: 'a.jwt', refreshToken: 'raw-refresh', rememberMe: true },
       true,
     );
 
@@ -88,7 +88,7 @@ describe('auth cookies', () => {
   it('clears each cookie with the same settings it was set with', () => {
     setAuthCookies(
       res,
-      { accessToken: 'a.jwt', refreshToken: 'raw-refresh' },
+      { accessToken: 'a.jwt', refreshToken: 'raw-refresh', rememberMe: true },
       true,
     );
     clearAuthCookies(res, true);
@@ -98,5 +98,14 @@ describe('auth cookies', () => {
       const { maxAge: _maxAge, ...setOptions } = optionsOf(res.cookie, name);
       expect(optionsOf(res.clearCookie, name)).toEqual(setOptions);
     }
+  });
+
+  // without "remember me" the cookies have no lifetime, so the browser drops them when it closes.
+  it('sets cookies without maxAge when the person is not remembered', () => {
+    const res = { cookie: jest.fn(), clearCookie: jest.fn() };
+    setAuthCookies(res, { accessToken: 'a', refreshToken: 'r', rememberMe: false }, false);
+    expect(res.cookie).toHaveBeenCalledTimes(2);
+    expect(res.cookie.mock.calls[0][2]).not.toHaveProperty('maxAge');
+    expect(res.cookie.mock.calls[1][2]).not.toHaveProperty('maxAge');
   });
 });

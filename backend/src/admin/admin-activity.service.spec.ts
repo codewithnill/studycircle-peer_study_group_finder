@@ -21,4 +21,20 @@ describe('AdminActivityService', () => {
       }),
     );
   });
+
+  it('adds the name of the target to each row', async () => {
+    // a fake database with one action on user 12.
+    const fake = {
+      adminAction: {
+        count: jest.fn().mockResolvedValue(1),
+        findMany: jest.fn().mockResolvedValue([{ id: 1, targetType: 'user', targetId: 12n }]),
+      },
+      user: { findMany: jest.fn().mockResolvedValue([{ id: 12, name: 'Tanvir Ahmed' }]) },
+    };
+    const service = new AdminActivityService(fake as unknown as PrismaService);
+
+    const result = await service.listActions({});
+
+    expect(result.items).toEqual([{ id: 1, targetType: 'user', targetId: 12n, targetName: 'Tanvir Ahmed' }]);
+  });
 });

@@ -86,6 +86,8 @@ export function AuthScreen() {
   const searchParams = useSearchParams();
   const showRegisteredNotice =
     mode === "login" && searchParams.get("registered") === "1";
+  // "reset=1" shows the "Password changed" note on the login form.
+  const showResetNotice = mode === "login" && searchParams.get("reset") === "1";
   // the "come back to" page from "?next=...", already checked. null when it is missing or not safe.
   // safety: the raw value is never used. readSafeNext() lets only paths of this site through (no open redirect).
   const safeNext = readSafeNext(searchParams.get(NEXT_PARAM));
@@ -110,14 +112,19 @@ export function AuthScreen() {
 
   // sends a logged-in person away from this screen: after a login, after a sign up,
   // or when a logged-in person opens /login or /register.
-  // the person goes back to the safe "come back to" page. without one, an admin goes to /admin
+  // after a login, the person goes back to the safe "come back to" page. without one, an admin goes to /admin
   // and a student goes to AFTER_AUTH_PATH.
+  // after a sign up, "next" is ignored. a new account has no page to come back to,
+  // and the saved page can belong to the person who used this browser before.
   // replace() is used instead of push(), so the Back button does not return to the form.
   useEffect(() => {
     if (status === "logged-in") {
-      router.replace(getAfterAuthPath(safeNext, user?.role));
+      // "register" means the sign up form is on screen. "showRegisteredNotice" means the login
+      // that follows a sign up, when the automatic login did not work.
+      const isNewAccount = mode === "register" || showRegisteredNotice;
+      router.replace(getAfterAuthPath(isNewAccount ? null : safeNext, user?.role));
     }
-  }, [status, user, router, safeNext]);
+  }, [status, user, router, safeNext, mode, showRegisteredNotice]);
 
   // measures the form on screen and follows its height while it changes (for example when an error line appears).
   // a ResizeObserver is a browser tool that calls a function every time an element changes size.
@@ -275,6 +282,7 @@ export function AuthScreen() {
                             email={email}
                             onEmailChange={setEmail}
                             showRegisteredNotice={showRegisteredNotice}
+                            showResetNotice={showResetNotice}
                             next={safeNext}
                           />
                         ) : (
