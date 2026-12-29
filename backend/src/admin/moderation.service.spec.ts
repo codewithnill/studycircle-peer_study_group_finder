@@ -80,7 +80,11 @@ describe('ModerationService', () => {
 
   it('soft deletes: frees seats and cancels waiting requests', async () => {
     await service.deleteUser(1, 5, 'fake');
-    expect(tx.user.update).toHaveBeenCalledWith({ where: { id: 5 }, data: { deletedAt: expect.any(Date) } });
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      // the real address is freed, so it can be used for a new account.
+      data: { deletedAt: expect.any(Date), email: 'deleted-5@deleted.invalid' },
+    });
     expect(tx.groupMember.updateMany).toHaveBeenCalled();
     expect(tx.joinRequest.updateMany).toHaveBeenCalled();
     expectLogged('deleted_user');
