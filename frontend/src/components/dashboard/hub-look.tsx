@@ -88,6 +88,10 @@ const ICON_PATHS = {
   flag: "M5 21V4h12l-2 4 2 4H5",
   next: "M9 6l6 6-6 6",
   crown: "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
+  plus: "M12 5v14M5 12h14",
+  book: "M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14v-3",
+  question: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0",
 };
 
 // the name of any drawing in the list above.

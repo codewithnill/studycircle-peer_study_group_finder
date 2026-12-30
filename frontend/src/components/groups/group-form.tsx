@@ -6,6 +6,8 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 // Link moves between pages without loading the whole app again.
 import Link from "next/link";
+// borrows the line drawings of the study hub, for the two small headings.
+import { HubIcon, type HubIconName } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared date field, text boxes, and dropdown, so this form matches every other form.
@@ -60,6 +62,21 @@ function AddGroupIcon() {
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
       <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.1.8 3.5 3 3.5 5.6" />
     </svg>
+  );
+}
+
+/**
+ * a small heading inside the form, with a thin line after it. it only helps the eye find a part.
+ */
+function PartHeading({ icon, children }: { icon: HubIconName; children: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      {/* the icon is decoration, and the words carry the meaning. */}
+      <span className="text-primary"><HubIcon name={icon} className="h-4 w-4" /></span>
+      <h2 className="font-display text-sm font-semibold">{children}</h2>
+      {/* the line takes all the room that is left. */}
+      <span aria-hidden="true" className="h-px flex-1 bg-linear-to-r from-primary/40 to-transparent" />
+    </div>
   );
 }
 
@@ -203,8 +220,13 @@ export function GroupForm({
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="flex flex-col gap-5 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-8"
+      className="relative flex flex-col gap-5 rounded-2xl border border-primary/30 bg-linear-to-br from-primary-strong/25 via-surface to-electric/20 p-4 shadow-glow sm:p-8"
     >
+      {/* a thin violet to cyan line along the top of the card. it is decoration only. */}
+      <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-linear-to-r from-primary via-electric to-accent" />
+
+      <PartHeading icon="book">About the group</PartHeading>
+
       <FormField
         id="group-title"
         label="Title"
@@ -265,6 +287,8 @@ export function GroupForm({
         aria-required
       />
 
+      <PartHeading icon="calendar">Meeting and size</PartHeading>
+
       <div className="grid items-start gap-5 sm:grid-cols-2">
         <Select
           id="group-mode"
@@ -317,6 +341,9 @@ export function GroupForm({
           aria-required
         />
       </div>
+
+      {/* a thin line before the questions, which have their own label. */}
+      <span aria-hidden="true" className="h-px bg-line" />
 
       <QuestionsEditor
         questions={values.questions}
