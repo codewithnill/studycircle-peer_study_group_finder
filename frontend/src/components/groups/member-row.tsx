@@ -6,7 +6,8 @@
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
-import { DotsIcon } from "@/components/ui/icons";
+// borrows the three dots picture and the pictures of the two actions.
+import { DotsIcon, PersonRemoveIcon, PersonUpIcon } from "@/components/ui/icons";
 // borrows the circle of a person: the photo, or colored letters.
 import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the shape of one member. "import type" loads no running code.
@@ -90,9 +91,12 @@ export function MemberRow({
       {canManage && isOpen && asking === null && (
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" onClick={() => onAsk("handover")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+            {/* the picture comes before the words, so the button can be found at a glance. */}
+            <PersonUpIcon className="h-4 w-4" />
             Make leader
           </button>
           <button type="button" onClick={() => onAsk("remove")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+            <PersonRemoveIcon className="h-4 w-4" />
             Remove
           </button>
         </div>
@@ -101,6 +105,8 @@ export function MemberRow({
       {canManage && asking === "handover" && (
         <ConfirmBox
           question={`Make ${member.name} the leader?`}
+          // handing over removes nothing, so the box is violet.
+          tone="primary"
           detail="This happens at once. You stay in the group as a member."
           cancelLabel="Cancel"
           confirmLabel="Yes, make leader"

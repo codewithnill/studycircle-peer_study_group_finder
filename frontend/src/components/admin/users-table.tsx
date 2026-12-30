@@ -17,6 +17,8 @@ import { Select } from "@/components/ui/select";
 import { PersonWithCard, ViewProfileButton } from "@/components/admin/user-hover-card";
 // borrows the arrow button with its short list of actions.
 import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
+// borrows the small pictures of the menu rows.
+import { SuspendIcon, TrashIcon, UnsuspendIcon } from "@/components/admin/menu-icons";
 // borrows the "are you sure?" popup and the shape of its question.
 import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
 // borrows the words and requests of the three account actions.
@@ -188,9 +190,9 @@ export function UsersTable() {
   function rowActions(user: AdminUser) {
     const items: MenuItem[] = [
       user.status === "suspended"
-        ? { label: "Unsuspend", onSelect: () => ask(unsuspendQuestion(user)) }
-        : { label: "Suspend", onSelect: () => ask(suspendQuestion(user)) },
-      { label: "Delete account", danger: true, onSelect: () => ask(deleteUserQuestion(user)) },
+        ? { label: "Unsuspend", icon: <UnsuspendIcon />, onSelect: () => ask(unsuspendQuestion(user)) }
+        : { label: "Suspend", icon: <SuspendIcon />, onSelect: () => ask(suspendQuestion(user)) },
+      { label: "Delete account", icon: <TrashIcon />, danger: true, onSelect: () => ask(deleteUserQuestion(user)) },
     ];
     return (
       <div className="flex items-center justify-end gap-2">

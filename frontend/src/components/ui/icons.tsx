@@ -295,3 +295,34 @@ export function PinIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/** a person with a minus sign, for removing a member. */
+export function PersonRemoveIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the head, the shoulders, and the minus sign. */}
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21a7 7 0 0 1 14 0M17 11h5" />
+    </Icon>
+  );
+}
+
+/** a person with an arrow that points up, for making a member the leader. */
+export function PersonUpIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the head, the shoulders, and the arrow. */}
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21a7 7 0 0 1 14 0M19 14V6M16 9l3-3 3 3" />
+    </Icon>
+  );
+}
+
+/** an arrow that goes up from a tray, for "upload". */
+export function UploadIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+    </Icon>
+  );
+}

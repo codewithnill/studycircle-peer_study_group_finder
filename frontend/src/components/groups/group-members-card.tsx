@@ -10,6 +10,8 @@ import { type MemberAction, MemberRow } from "@/components/groups/member-row";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the shared states, so loading, empty, and errors look the same as everywhere else.
+// borrows the door picture of the "leave group" button.
+import { LogoutIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -297,6 +299,8 @@ function MembersList({
           />
         ) : (
           <button type="button" onClick={askToLeave} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
+            {/* the same door picture as "leave group" in the chat menus. */}
+            <LogoutIcon className="h-4 w-4" />
             Leave group
           </button>
         )}

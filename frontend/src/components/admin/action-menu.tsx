@@ -2,8 +2,9 @@
 "use client";
 
 // useEffect runs code after a draw, useId makes a unique name, useRef keeps a link to a box on screen,
-// useState remembers a value between draws, and "KeyboardEvent" describes a key press.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+// useState remembers a value between draws, "KeyboardEvent" describes a key press,
+// and "ReactNode" describes anything react can draw.
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 // createPortal draws something at the end of the page, outside its parent box.
 import { createPortal } from "react-dom";
 // borrows the shared button look.
@@ -11,9 +12,10 @@ import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the small down arrow picture.
 import { ChevronDownIcon } from "@/components/ui/icons";
 
-// one row of the menu: its words, what a click does, and whether it is a risky choice.
+// one row of the menu: its words, its small picture, what a click does, and whether it is a risky choice.
 export type MenuItem = {
   label: string;
+  icon: ReactNode;
   onSelect: () => void;
   danger?: boolean;
 };
@@ -115,7 +117,9 @@ export function ActionMenu({ label, items }: { label: string; items: MenuItem[] 
                   close(true);
                   item.onSelect();
                 }}
-                className={`h-10 rounded-lg px-3 text-left text-sm font-medium hover:bg-primary/15 focus-visible:bg-primary/15 ${item.danger ? "text-danger" : "text-foreground"}`}>
+                className={`flex h-10 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-primary/15 focus-visible:bg-primary/15 ${item.danger ? "text-danger" : "text-foreground"}`}>
+                {/* the picture comes first, so a row can be found at a glance. */}
+                {item.icon}
                 {item.label}
               </button>
             ))}

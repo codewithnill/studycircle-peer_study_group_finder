@@ -18,6 +18,8 @@ import { Select } from "@/components/ui/select";
 import { PersonLink } from "@/components/admin/user-hover-card";
 // borrows the arrow button with its short list of actions.
 import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
+// borrows the small pictures of the menu rows.
+import { FlagIcon, QuestionsIcon, RestoreIcon, TrashIcon, UnflagIcon } from "@/components/admin/menu-icons";
 // borrows the "are you sure?" popup and the shape of its question.
 import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
 // borrows the popup that lists the join questions of a group.
@@ -213,16 +215,16 @@ export function GroupsTable() {
 
   // every row gets the arrow menu. a removed group can only be restored or read.
   function rowActions(group: AdminGroup) {
-    const view: MenuItem = { label: "View group questions", onSelect: () => setQuestionsGroup(group) };
+    const view: MenuItem = { label: "View group questions", icon: <QuestionsIcon />, onSelect: () => setQuestionsGroup(group) };
     const items: MenuItem[] =
       group.status === "removed"
-        ? [view, { label: "Restore", onSelect: () => ask(restoreGroupQuestion(group)) }]
+        ? [view, { label: "Restore", icon: <RestoreIcon />, onSelect: () => ask(restoreGroupQuestion(group)) }]
         : [
             view,
             group.is_flagged
-              ? { label: "Remove flag", onSelect: () => ask(unflagGroupQuestion(group)) }
-              : { label: "Flag for later", onSelect: () => ask(flagGroupQuestion(group)) },
-            { label: "Remove group", danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
+              ? { label: "Remove flag", icon: <UnflagIcon />, onSelect: () => ask(unflagGroupQuestion(group)) }
+              : { label: "Flag for later", icon: <FlagIcon />, onSelect: () => ask(flagGroupQuestion(group)) },
+            { label: "Remove group", icon: <TrashIcon />, danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
           ];
     return <ActionMenu label={`Actions for ${group.title}`} items={items} />;
   }

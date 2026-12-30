@@ -6,6 +6,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the pictures of the "upload" and "remove" rows.
+import { TrashIcon, UploadIcon } from "@/components/ui/icons";
 // borrows the shape of the photo logic. "typeof" reads it from the hook, so the two always match.
 import type { usePhotoEditor } from "@/hooks/use-photo-editor";
 // borrows the ids used by the completeness card to jump to a button.
@@ -20,7 +22,7 @@ type PhotoMenuProps = {
 // a dark see-through backing keeps the words readable on top of any photo.
 const BACKING = "rounded-xl bg-background/85";
 // one row of the small menu.
-const ITEM = "w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition hover:bg-surface-raised";
+const ITEM = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition hover:bg-surface-raised";
 
 // the small camera drawing.
 function CameraIcon() {
@@ -114,6 +116,8 @@ export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
               inputRef.current?.click();
             }}
           >
+            {/* a camera for changing a photo, and an upward arrow for the first upload. */}
+            {hasPhoto ? <CameraIcon /> : <UploadIcon className="h-4.5 w-4.5" />}
             {hasPhoto ? "Change photo" : "Upload photo"}
           </button>
           {hasPhoto && (
@@ -125,6 +129,7 @@ export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
                 editor.askRemove();
               }}
             >
+              <TrashIcon className="h-4.5 w-4.5" />
               Remove photo
             </button>
           )}
