@@ -28,7 +28,7 @@ import { REPORT_REASONS } from "@/lib/reports";
 import type { AdminReport, Paged, ReportStatus } from "@/types/admin";
 import type { ReportTargetType } from "@/types/report";
 
-// the choices of the three filters. the values are the exact words of the server.
+// the choices of the three filters and of the sort list. the values are the exact words of the server.
 const STATUS_OPTIONS = [
   { value: "open", label: "Open" },
   { value: "resolved", label: "Resolved" },
@@ -44,6 +44,12 @@ const TYPE_OPTIONS = [
   { value: "file", label: "File" },
 ];
 const REASON_OPTIONS = REPORT_REASONS.map((item) => ({ value: item.value as string, label: item.label }));
+
+// the two orders of the list. "oldest" comes first, because it is the default.
+const SORT_OPTIONS = [
+  { value: "oldest", label: "Oldest first" },
+  { value: "newest", label: "Newest first" },
+];
 
 // the word and color of each kind of reported thing.
 const TYPES: Record<ReportTargetType, { label: string; tone: Tone }> = {
@@ -62,7 +68,7 @@ const STATUSES: Record<ReportStatus, { label: string; tone: Tone }> = {
 };
 
 // what the address holds.
-type Filters = { status: string; type: string; reason: string; page: number };
+type Filters = { status: string; type: string; reason: string; sort: string; page: number };
 
 /** keeps a word from the address only when it is one of the choices. */
 function pickKnown(value: string | null, options: { value: string }[]): string {
@@ -70,11 +76,12 @@ function pickKnown(value: string | null, options: { value: string }[]): string {
 }
 
 /** builds the address of the page from the filters. default values are left out, to keep it short. */
-function toAddress({ status, type, reason, page }: Filters): string {
+function toAddress({ status, type, reason, sort, page }: Filters): string {
   const params = new URLSearchParams();
   if (status !== "open") params.set("status", status);
   if (type) params.set("type", type);
   if (reason) params.set("reason", reason);
+  if (sort !== "oldest") params.set("sort", sort);
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/admin/reports?${query}` : "/admin/reports";
@@ -106,7 +113,7 @@ function StatusPill({ status }: { status: ReportStatus }) {
 }
 
 /**
- * the reports queue: three filters, a table (cards on a narrow screen), and the popup of one report.
+ * the reports queue: three filters, a sort list, a table (cards on a narrow screen), and the popup of one report.
  */
 export function ReportsTable() {
   const router = useRouter();
@@ -116,12 +123,15 @@ export function ReportsTable() {
     status: pickKnown(params.get("status"), STATUS_OPTIONS) || "open",
     type: pickKnown(params.get("type"), TYPE_OPTIONS),
     reason: pickKnown(params.get("reason"), REASON_OPTIONS),
+    sort: pickKnown(params.get("sort"), SORT_OPTIONS) || "oldest",
     page: readPage(params.get("page")),
   };
-  const { status, type, reason, page } = filters;
+  const { status, type, reason, sort, page } = filters;
+  // the words of the chosen order, shown on top of the list.
+  const orderLabel = sort === "newest" ? "Newest first" : "Oldest first";
 
   // the request to the server, with the same filters.
-  const apiParams = new URLSearchParams({ status, page: String(page), limit: String(ADMIN_PAGE_SIZE) });
+  const apiParams = new URLSearchParams({ status, sort, page: String(page), limit: String(ADMIN_PAGE_SIZE) });
   if (type) apiParams.set("target_type", type);
   if (reason) apiParams.set("reason", reason);
   const { data, error, isLoading, reload } = useAdminData<Paged<AdminReport>>(`/admin/reports?${apiParams.toString()}`);
@@ -168,11 +178,12 @@ export function ReportsTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* the three filters. a new filter always starts at page 1. */}
-      <div role="search" className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 md:grid-cols-3">
+      {/* the three filters and the sort list. a new choice always starts at page 1. */}
+      <div role="search" className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Select id="report-status" label="Status" options={STATUS_OPTIONS} value={status} placeholder="Open" onChange={(value) => go({ status: value, page: 1 })} />
         <Select id="report-type" label="Type" options={TYPE_OPTIONS} value={type} placeholder="All types" emptyOptionLabel="All types" onChange={(value) => go({ type: value, page: 1 })} />
         <Select id="report-reason" label="Reason" options={REASON_OPTIONS} value={reason} placeholder="All reasons" emptyOptionLabel="All reasons" onChange={(value) => go({ reason: value, page: 1 })} />
+        <Select id="report-sort" label="Sort" options={SORT_OPTIONS} value={sort} placeholder="Oldest first" onChange={(value) => go({ sort: value, page: 1 })} />
       </div>
 
       {/* this line stays on the page, so screen readers hear new words in it. */}
@@ -197,7 +208,7 @@ export function ReportsTable() {
             <TablePanel
               title="Reports"
               total={data.meta.total}
-              order="Oldest first"
+              order={orderLabel}
               page={page}
               shown={data.data.length}
               pageSize={ADMIN_PAGE_SIZE}
@@ -223,7 +234,7 @@ export function ReportsTable() {
                 {/* a table, from 1024 pixels wide. */}
                 <div className="hidden overflow-x-auto lg:block">
                   <table className="w-full border-separate border-spacing-x-0 border-spacing-y-2 px-3 text-left text-sm">
-                    <caption className="sr-only">Reports, oldest first</caption>
+                    <caption className="sr-only">Reports, {orderLabel.toLowerCase()}</caption>
                     <thead>
                       <tr>
                         <th scope="col" className={HEAD}>Item</th>

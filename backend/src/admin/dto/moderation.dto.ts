@@ -17,7 +17,7 @@ import { PaginationQueryDto } from '../../common/pagination/pagination-query.dto
 // imports the helper that removes spaces at both ends.
 import { trimText } from '../../common/utils/text-transforms';
 // imports the fixed words of this area.
-import { MODERATION_NOTE_MAX_LENGTH, RESOLVE_ACTIONS, ResolveAction } from '../moderation.constants';
+import { MODERATION_NOTE_MAX_LENGTH, REPORT_SORTS, ReportSort, RESOLVE_ACTIONS, ResolveAction } from '../moderation.constants';
 // imports the helper that treats "?status=" as no filter.
 import { emptyToUndefined } from './query-transforms';
 
@@ -68,6 +68,13 @@ export class ListReportsDto extends PaginationQueryDto {
   @Transform(emptyToUndefined)
   @IsIn(REPORT_REASON_VALUES)
   reason?: ReportReason;
+
+  // the order of the list: "oldest" (the default) or "newest".
+  // safety: only these two words are accepted, so no other text can reach the database query.
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsIn(REPORT_SORTS)
+  sort?: ReportSort;
 }
 
 // the query of the activity log.

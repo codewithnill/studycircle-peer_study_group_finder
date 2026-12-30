@@ -10,11 +10,15 @@ import { runSerializable } from '../common/database/run-serializable';
 import { getPaginationParams, paginated } from '../common/pagination/pagination';
 // imports the one shared database connection.
 import { PrismaService } from '../prisma/prisma.service';
+// imports the service that saves notifications.
+import { NotificationsService } from '../notifications/notifications.service';
 // imports the log helper, the input shapes, the sentences, and the moderation actions.
 import { logAdminAction } from './admin-action-log';
 import { DismissReportDto, ListReportsDto, ResolveReportDto } from './dto/moderation.dto';
 import { ACTION_NOT_ALLOWED_MESSAGE, REPORT_CLOSED_MESSAGE, REPORT_NOT_FOUND_MESSAGE } from './moderation.constants';
 import { LiveEffects, ModerationService } from './moderation.service';
+// imports the helper that tells reporters that a report was reviewed.
+import { notifyReporters } from './report-notices';
 
 // only a person's id and name. safety: never an email.
 const PERSON = { select: { id: true, name: true } } as const;
@@ -45,13 +49,14 @@ const REPORT_DETAIL_SELECT = {
 @Injectable()
 // the admin's reports queue: list, read one, resolve, and dismiss.
 export class AdminReportsService {
-  // the constructor receives the database connection and the moderation actions.
+  // the constructor receives the database connection, the moderation actions, and the notification service.
   constructor(
     private readonly prisma: PrismaService,
     private readonly moderation: ModerationService,
+    private readonly notifications: NotificationsService,
   ) {}
 
-  // one page of the queue, oldest first, so nobody waits forever.
+  // one page of the queue. oldest first unless asked, so nobody waits forever.
   async listReports(dto: ListReportsDto) {
     const params = getPaginationParams({ page: dto.page, limit: dto.limit });
     // a value that is undefined is skipped by prisma, so a missing filter means "any".
@@ -61,11 +66,13 @@ export class AdminReportsService {
       targetType: dto.targetType,
       reason: dto.reason,
     };
+    // "asc" means oldest first, and "desc" means newest first.
+    const direction = dto.sort === 'newest' ? 'desc' : 'asc';
     const [total, rows] = await Promise.all([
       this.prisma.report.count({ where }),
       this.prisma.report.findMany({
         where,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: [{ createdAt: direction }, { id: direction }],
         skip: params.skip,
         take: params.take,
         select: REPORT_ROW_SELECT,
@@ -103,6 +110,13 @@ export class AdminReportsService {
       for (const id of ids) {
         await logAdminAction(tx, adminId, ADMIN_ACTIONS.RESOLVED_REPORT, id, { resolution: dto.action });
       }
+      // every reporter of a closed report hears about it, inside the same transaction.
+      await notifyReporters(tx, this.notifications, {
+        reportIds: ids,
+        targetType: report.targetType,
+        targetId: report.targetId,
+        status: ReportStatus.resolved,
+      });
       return { ids, effects };
     });
     // the live chat changes only after everything was saved.
@@ -113,12 +127,19 @@ export class AdminReportsService {
   // closes one report without acting on anything.
   async dismiss(adminId: number, reportId: number, dto: DismissReportDto) {
     await runSerializable(this.prisma, async (tx) => {
-      await this.findOpenReport(tx, reportId);
+      const report = await this.findOpenReport(tx, reportId);
       await tx.report.update({
         where: { id: reportId },
         data: { status: ReportStatus.dismissed, resolvedBy: adminId, resolutionNote: dto.note, resolvedAt: new Date() },
       });
       await logAdminAction(tx, adminId, ADMIN_ACTIONS.DISMISSED_REPORT, reportId);
+      // the reporter hears about it, inside the same transaction.
+      await notifyReporters(tx, this.notifications, {
+        reportIds: [reportId],
+        targetType: report.targetType,
+        targetId: report.targetId,
+        status: ReportStatus.dismissed,
+      });
     });
     return { id: reportId, status: ReportStatus.dismissed };
   }

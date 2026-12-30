@@ -333,6 +333,15 @@ describe('reports and moderation (e2e)', () => {
     await call('delete', `/admin/users/${leader.id}`, admin, { reason: 'again' }).expect(404);
   });
 
+  it('frees the email of a deleted account for a new sign up', async () => {
+    await call('delete', `/admin/users/${member.id}`, admin, { reason: 'fake' }).expect(200);
+    const old = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+    expect(old.email).toBe(`deleted-${member.id}@deleted.invalid`);
+    // the same address makes a new account, with a new id.
+    const again = await registerAndLogin(app, MEMBER);
+    expect(again.id).not.toBe(member.id);
+  });
+
   // ---- groups ----
 
   it('removes a group and restores it', async () => {
@@ -381,5 +390,73 @@ describe('reports and moderation (e2e)', () => {
     expect(log.body.data.map((row: { action: string }) => row.action)).toEqual(['unflagged_group', 'flagged_group']);
     expect(log.body.data[1]).toMatchObject({ target_id: String(groupId), details: { reason: 'look' }, admin: { id: admin.id } });
     await call('get', '/admin/actions?action=nothing', admin).expect(400);
+  });
+
+  // ---- report feedback ----
+
+  // reads the report notices of one person.
+  function notices(userId: number) {
+    return prisma.notification.findMany({ where: { userId, type: 'report_reviewed' } });
+  }
+
+  it('tells every reporter about a resolved report, and leaks nothing', async () => {
+    const messageId = await leaderMessage();
+    const first = await report(member, 'message', messageId);
+    await prisma.report.create({
+      data: { reportedBy: outsider.id, targetType: 'message', targetId: BigInt(messageId), reason: 'spam' },
+    });
+    await call('post', `/admin/reports/${first}/resolve`, admin, { action: 'remove_content', note: 'SECRET-NOTE' }).expect(200);
+
+    const list = await call('get', '/users/me/notifications', member).expect(200);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0]).toMatchObject({
+      type: 'report_reviewed',
+      group_id: groupId,
+      group_title: 'Graph Club',
+      related_id: first,
+      message: 'Thanks for your report about a message in Graph Club. Our team reviewed it and handled it.',
+    });
+    // safety: no note, no action word, no admin name, and no text of the reported message.
+    const text = JSON.stringify(list.body);
+    for (const hidden of ['SECRET-NOTE', 'remove_content', 'Boss', 'Lead', 'buy my notes']) {
+      expect(text).not.toContain(hidden);
+    }
+    expect(await notices(outsider.id)).toHaveLength(1);
+    // the reported person hears nothing.
+    expect(await notices(leader.id)).toHaveLength(0);
+  });
+
+  it('tells the reporter once about a dismissed report of a person, with no group', async () => {
+    const id = await report(member, 'user', leader.id);
+    await call('post', `/admin/reports/${id}/dismiss`, admin, { note: 'SECRET-NOTE' }).expect(200);
+    await call('post', `/admin/reports/${id}/dismiss`, admin, { note: 'again' }).expect(409);
+
+    const rows = await notices(member.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].payload).toEqual({
+      group_id: null,
+      group_title: null,
+      message: 'Thanks for your report about a user. Our team reviewed it and found that no rule was broken.',
+      related_id: id,
+    });
+  });
+
+  it('names a reported group in the notice', async () => {
+    const id = await report(member, 'group', groupId);
+    await call('post', `/admin/reports/${id}/resolve`, admin, { action: 'none', note: 'checked' }).expect(200);
+    const [row] = await notices(member.id);
+    expect(row.payload).toMatchObject({
+      message: 'Thanks for your report about the group Graph Club. Our team reviewed it and handled it.',
+    });
+  });
+
+  it('sends nothing to a suspended or deleted reporter', async () => {
+    const first = await report(member, 'group', groupId);
+    const second = await report(outsider, 'user', leader.id);
+    await prisma.user.update({ where: { id: member.id }, data: { status: 'suspended' } });
+    await prisma.user.update({ where: { id: outsider.id }, data: { deletedAt: new Date() } });
+    await call('post', `/admin/reports/${first}/dismiss`, admin, { note: 'x' }).expect(200);
+    await call('post', `/admin/reports/${second}/resolve`, admin, { action: 'none', note: 'x' }).expect(200);
+    expect(await prisma.notification.count({ where: { type: 'report_reviewed' } })).toBe(0);
   });
 });

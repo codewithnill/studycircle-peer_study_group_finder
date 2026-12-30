@@ -56,6 +56,11 @@ const LOOKS: Record<NotificationType, TypeLook> = {
     color: "border-violet-400/35 bg-violet-400/10 text-violet-400",
     drawing: <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />,
   },
+  report_reviewed: {
+    color: "border-teal-400/35 bg-teal-400/10 text-teal-400",
+    // a shield with a tick: the team has looked at the report.
+    drawing: <path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5" />,
+  },
 };
 
 // used for a type the frontend does not know yet, so a new server word never breaks the page.
