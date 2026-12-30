@@ -4,6 +4,8 @@
 
 // useEffect runs code after a draw. useState remembers a value between draws.
 import { useEffect, useState } from "react";
+// borrows the line drawings of the study hub, for the search icon.
+import { HubIcon } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared date field, text box, and dropdown, so this form matches every other form.
@@ -141,109 +143,131 @@ export function GroupSearchFilters({
       aria-label="Study groups"
       // the search runs by itself, so the enter key must not reload the page.
       onSubmit={(event) => event.preventDefault()}
-      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-4 sm:p-6"
+      className="rounded-2xl border border-primary/40 bg-surface/80 shadow-glow"
     >
-      {/* the search box. on a phone the "filters" button sits under it. */}
-      <div className="flex flex-col gap-3">
-        <FormField
-          id="q"
-          label="Search by title or topic"
-          type="search"
-          placeholder="For example: graph theory"
-          maxLength={SEARCH_TEXT_MAX_LENGTH}
-          value={q.value}
-          onChange={(event) => setQ({ ...q, value: event.target.value })}
-          errors={errors.q}
-        />
-        {/* the phone only button that opens and closes the filters. "md:hidden" removes it on wide screens. */}
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls="group-filters"
-          onClick={() => setIsOpen((open) => !open)}
-          className={`${buttonStyles({ variant: "outline" })} md:hidden!`}
-        >
-          {count > 0 ? `Filters (${count})` : "Filters"}
-        </button>
+      {/* the colored title bar, the same look as on the admin tables. */}
+      <div className="flex items-center gap-2.5 rounded-t-2xl border-b border-line bg-linear-to-r from-primary-strong/35 via-electric/20 to-accent/10 px-4 py-3 sm:px-6">
+        <span className="text-accent"><HubIcon name="search" className="h-5 w-5" /></span>
+        <h2 className="font-display font-bold">Search and filter</h2>
+        {/* how many filters are on. it is left out when none is. */}
+        {count > 0 && (
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-background">
+            {count}
+            <span className="sr-only"> filters on</span>
+          </span>
+        )}
       </div>
 
-      {/* the filters. on a phone they show only when opened. from 768px they always show, in three columns. */}
-      <div
-        id="group-filters"
-        className={`${isOpen ? "grid" : "hidden"} gap-4 sm:grid-cols-2 md:grid md:grid-cols-3`}
-      >
-        <Select
-          id="subject_id"
-          label="Subject"
-          placeholder="Any subject"
-          emptyOptionLabel="Any subject"
-          options={toOptions(subjects)}
-          value={applied.subject_id}
-          onChange={(value) => choose("subject_id", value)}
-          errors={errors.subject_id}
-        />
-        <Select
-          id="level_id"
-          label="Level"
-          placeholder="Any level"
-          emptyOptionLabel="Any level"
-          options={toOptions(levels)}
-          value={applied.level_id}
-          onChange={(value) => choose("level_id", value)}
-          errors={errors.level_id}
-        />
-        <Select
-          id="mode"
-          label="Mode"
-          placeholder="Any mode"
-          emptyOptionLabel="Any mode"
-          options={MODE_OPTIONS}
-          value={applied.mode}
-          onChange={(value) => choose("mode", value)}
-          errors={errors.mode}
-        />
-        <FormField
-          id="location"
-          label="Location"
-          type="text"
-          placeholder="For example: Boston"
-          maxLength={LOCATION_MAX_LENGTH}
-          value={location.value}
-          onChange={(event) =>
-            setLocation({ ...location, value: event.target.value })
-          }
-          errors={errors.location}
-        />
-        <DatePicker
-          id="exam_from"
-          label="Exam from"
-          value={applied.exam_from}
-          onChange={(value) => choose("exam_from", value)}
-          errors={errors.exam_from}
-        />
-        <DatePicker
-          id="exam_to"
-          label="Exam to"
-          value={applied.exam_to}
-          onChange={(value) => choose("exam_to", value)}
-          // the range message from the server shows under the second date box.
-          errors={rangeError ? [rangeError] : errors.exam_to}
-        />
-      </div>
+      <div className="flex flex-col gap-4 p-4 sm:p-6">
+        {/* the search box. on a phone the "filters" button sits under it. */}
+        <div className="flex flex-col gap-3">
+          {/* "relative" lets the icon sit inside the box. "[&_input]:pl-10" makes room for it. */}
+          <div className="relative [&_input]:pl-10">
+            <FormField
+              id="q"
+              label="Search by title or topic"
+              type="search"
+              placeholder="For example: graph theory"
+              maxLength={SEARCH_TEXT_MAX_LENGTH}
+              value={q.value}
+              onChange={(event) => setQ({ ...q, value: event.target.value })}
+              errors={errors.q}
+            />
+            {/* the icon is decoration, and clicks pass through it to the box. */}
+            <span className="pointer-events-none absolute top-10 left-3.5 text-muted">
+              <HubIcon name="search" className="h-4 w-4" />
+            </span>
+          </div>
+          {/* the phone only button that opens and closes the filters. "md:hidden" removes it on wide screens. */}
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls="group-filters"
+            onClick={() => setIsOpen((open) => !open)}
+            className={`${buttonStyles({ variant: "outline" })} md:hidden!`}
+          >
+            {count > 0 ? `Filters (${count})` : "Filters"}
+          </button>
+        </div>
 
-      {hasFilters && (
-        // the outline look with a cyan tint, so the button is easy to notice on the dark card.
-        // the "!" makes a class win over the shared button classes.
-        <button
-          type="button"
-          onClick={clear}
-          className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end border-accent/50! bg-accent/10! text-accent! hover:border-accent!`}
+        {/* the filters. on a phone they show only when opened. from 768px they always show, in three columns. */}
+        <div
+          id="group-filters"
+          className={`${isOpen ? "grid" : "hidden"} gap-4 sm:grid-cols-2 md:grid md:grid-cols-3`}
         >
-          {/* the cross is only a picture, so screen readers skip it. */}
-          <span aria-hidden="true">✕</span>
-          Clear filters
-        </button>
-      )}
+          <Select
+            id="subject_id"
+            label="Subject"
+            placeholder="Any subject"
+            emptyOptionLabel="Any subject"
+            options={toOptions(subjects)}
+            value={applied.subject_id}
+            onChange={(value) => choose("subject_id", value)}
+            errors={errors.subject_id}
+          />
+          <Select
+            id="level_id"
+            label="Level"
+            placeholder="Any level"
+            emptyOptionLabel="Any level"
+            options={toOptions(levels)}
+            value={applied.level_id}
+            onChange={(value) => choose("level_id", value)}
+            errors={errors.level_id}
+          />
+          <Select
+            id="mode"
+            label="Mode"
+            placeholder="Any mode"
+            emptyOptionLabel="Any mode"
+            options={MODE_OPTIONS}
+            value={applied.mode}
+            onChange={(value) => choose("mode", value)}
+            errors={errors.mode}
+          />
+          <FormField
+            id="location"
+            label="Location"
+            type="text"
+            placeholder="For example: Boston"
+            maxLength={LOCATION_MAX_LENGTH}
+            value={location.value}
+            onChange={(event) =>
+              setLocation({ ...location, value: event.target.value })
+            }
+            errors={errors.location}
+          />
+          <DatePicker
+            id="exam_from"
+            label="Exam from"
+            value={applied.exam_from}
+            onChange={(value) => choose("exam_from", value)}
+            errors={errors.exam_from}
+          />
+          <DatePicker
+            id="exam_to"
+            label="Exam to"
+            value={applied.exam_to}
+            onChange={(value) => choose("exam_to", value)}
+            // the range message from the server shows under the second date box.
+            errors={rangeError ? [rangeError] : errors.exam_to}
+          />
+        </div>
+
+        {hasFilters && (
+          // the outline look with a cyan tint, so the button is easy to notice on the dark card.
+          // the "!" makes a class win over the shared button classes.
+          <button
+            type="button"
+            onClick={clear}
+            className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end border-accent/50! bg-accent/10! text-accent! hover:border-accent!`}
+          >
+            {/* the cross is only a picture, so screen readers skip it. */}
+            <span aria-hidden="true">✕</span>
+            Clear filters
+          </button>
+        )}
+      </div>
     </form>
   );
 }

@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 // useRouter changes the address from code. useSearchParams reads the "?a=1" part of it.
 import { useRouter, useSearchParams } from "next/navigation";
+// borrows the shared colors and icons of the study hub, for the heading of the results.
+import { HubIcon, STAT_COLORS, tint } from "@/components/dashboard/hub-look";
 // borrows the card of one group, and the search form.
 import { GroupCard } from "@/components/groups/group-card";
 import { GroupSearchFilters } from "@/components/groups/group-search-filters";
@@ -209,7 +211,8 @@ export function GroupSearch() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-          Find groups
+          {/* the second word gets the violet to cyan color. */}
+          Find <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">groups</span>
         </h1>
         <p className="text-muted">
           Search study groups by subject, level, mode, place, and exam date.
@@ -246,20 +249,26 @@ export function GroupSearch() {
 
       {/* the count on the left and the sort on the right. stacked on a phone. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {/* role="status" makes a screen reader read the new count. tabIndex={-1} lets code move the focus here. */}
-        <p
-          ref={countRef}
-          role="status"
-          tabIndex={-1}
-          className="scroll-mt-28 text-sm text-muted"
-        >
-          {/* a count shows only after a search or filter. without one, the list is simply every open group. */}
-          {!reply
-            ? ""
-            : !hasFilters
-              ? "All open groups"
-              : `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found`}
-        </p>
+        <div style={tint(STAT_COLORS.violet)} className="flex items-center gap-3">
+          {/* the icon square is decoration only. */}
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+            <HubIcon name="users" className="h-5 w-5" />
+          </span>
+          {/* role="status" makes a screen reader read the new count. tabIndex={-1} lets code move the focus here. */}
+          <p
+            ref={countRef}
+            role="status"
+            tabIndex={-1}
+            className="scroll-mt-28 font-display text-xl font-bold"
+          >
+            {/* a count shows only after a search or filter. without one, the list is simply every open group. */}
+            {!reply
+              ? ""
+              : !hasFilters
+                ? "All open groups"
+                : `${reply.meta.total} ${reply.meta.total === 1 ? "group" : "groups"} found`}
+          </p>
+        </div>
         <div className="sm:w-52">
           <Select
             id="sort"
