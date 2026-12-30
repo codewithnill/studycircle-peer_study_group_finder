@@ -6,6 +6,7 @@
 // so a page must never treat a saved department as one of these names for sure.
 
 // the university departments, in alphabetical order. each full name ends with its short form in brackets.
+// the same names are used by the seed script (backend/prisma/seed/data-subjects.ts), so seeded profiles match this list.
 export const DEPARTMENTS: string[] = [
   "Accounting (ACC)",
   "Aeronautical Engineering (AE)",
