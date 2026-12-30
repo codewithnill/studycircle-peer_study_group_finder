@@ -126,7 +126,7 @@ function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
   ];
 
   return (
-    <li className={`group relative transition hover:bg-surface-raised ${item.is_read ? "" : "bg-surface-raised/70"}`}>
+    <li className={`group relative transition hover:bg-primary/10 ${item.is_read ? "" : "bg-surface-raised/70"}`}>
       {href ? (
         <Link href={href} onClick={onOpen} aria-label={label} className={cover} />
       ) : (
@@ -146,18 +146,17 @@ function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
             {formatAgo(item.created_at)}
           </p>
         </div>
-        {!item.is_read && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />}
+        {!item.is_read && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(34,211,238,0.6)]" />}
         {/* shown under the mouse, with the keyboard, and always on a phone. */}
         <RowMenu
           label="Notification options"
           items={choices}
           className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         />
-        {href && (
-          <span aria-hidden="true" className="shrink-0 text-xl text-muted">
-            ›
-          </span>
-        )}
+        {/* a row with nowhere to go keeps an unseen arrow, so the blue dots stay in one line. */}
+        <span aria-hidden="true" className={`shrink-0 text-xl text-muted ${href ? "" : "invisible"}`}>
+          ›
+        </span>
       </div>
     </li>
   );
@@ -284,7 +283,12 @@ export function NotificationList() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Notifications</h1>
-          <p className="text-muted">{unread > 0 ? `${unread} unread` : "News from your study groups."}</p>
+          {/* the unread number sits in a small cyan label. */}
+          {unread > 0 ? (
+            <p className="self-start rounded-full border border-accent/40 bg-accent/10 px-3 py-0.5 text-sm font-semibold text-accent">{unread} unread</p>
+          ) : (
+            <p className="text-muted">News from your study groups.</p>
+          )}
         </div>
         {hasUnread && (
           <button type="button" onClick={markAll} disabled={isMarking} className={`${buttonStyles({ variant: "outline" })} gap-2 disabled:opacity-50`}>
@@ -332,14 +336,18 @@ export function NotificationList() {
       )}
 
       {reply && reply.data.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/70">
+        // the card keeps its shape. it only gets a thin colored line on top and a soft glow.
+        <div className="overflow-hidden rounded-2xl border border-primary/30 bg-surface/70 shadow-[0_10px_30px_-18px_rgba(139,92,246,0.8)]">
+          <span aria-hidden="true" className="block h-1 bg-linear-to-r from-primary via-electric to-accent" />
+          <ul className="divide-y divide-line">
           {reply.data.map((item) => (
             <Row key={item.id} item={item} onOpen={() => openRow(item)} onUnread={() => void unreadRow(item)} onDelete={() => {
                 setDeleteError("");
                 setToDelete(item);
               }} />
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
 
       {reply && reply.data.length > 0 && (
