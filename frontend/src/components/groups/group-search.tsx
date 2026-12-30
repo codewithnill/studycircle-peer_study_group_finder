@@ -250,10 +250,12 @@ export function GroupSearch() {
       {/* the count on the left and the sort on the right. stacked on a phone. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div style={tint(STAT_COLORS.violet)} className="flex items-center gap-3">
-          {/* the icon square is decoration only. */}
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
-            <HubIcon name="users" className="h-5 w-5" />
-          </span>
+          {/* the icon square is decoration only. it shows only beside words, so a failed load leaves no lonely icon. */}
+          {reply && (
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+              <HubIcon name="users" className="h-5 w-5" />
+            </span>
+          )}
           {/* role="status" makes a screen reader read the new count. tabIndex={-1} lets code move the focus here. */}
           <p
             ref={countRef}
