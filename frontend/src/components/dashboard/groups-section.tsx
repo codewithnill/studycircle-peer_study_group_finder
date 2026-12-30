@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 // borrows the row of filter buttons.
 import { ClearFiltersButton, FilterChips } from "@/components/dashboard/filter-chips";
+// borrows the drawings of the study hub, for the search icon.
+import { HubIcon } from "@/components/dashboard/hub-look";
 // borrows the card of one group.
 import { MyGroupCard } from "@/components/dashboard/my-group-card";
 // borrows the shared "nothing here" card.
@@ -83,18 +85,24 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
         <label htmlFor="group-search" className="sr-only">
           Search your groups by name
         </label>
-        <input
-          id="group-search"
-          type="search"
-          value={search}
-          placeholder="Search your groups by name"
-          onChange={(event) => {
-            setSearch(event.target.value);
-            // a new filter starts again from page 1.
-            setPage(1);
-          }}
-          className="h-11 w-full rounded-xl border border-line bg-background/60 px-3.5 text-sm hover:border-primary/60 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-hidden! sm:max-w-sm"
-        />
+        {/* "relative" lets the search icon sit inside the left end of the box. */}
+        <div className="relative w-full sm:max-w-sm">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">
+            <HubIcon name="search" className="h-4 w-4" />
+          </span>
+          <input
+            id="group-search"
+            type="search"
+            value={search}
+            placeholder="Search your groups by name"
+            onChange={(event) => {
+              setSearch(event.target.value);
+              // a new filter starts again from page 1.
+              setPage(1);
+            }}
+            className="h-11 w-full rounded-xl border border-line bg-background/60 pr-3.5 pl-10 text-sm hover:border-primary/60 focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-hidden!"
+          />
+        </div>
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-6">
           <FilterChips
             label="Role"

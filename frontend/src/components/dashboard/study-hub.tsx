@@ -9,7 +9,9 @@ import { ExamCountdown } from "@/components/dashboard/exam-countdown";
 // borrows the two parts with filters: the groups and the sessions.
 import { GroupsSection } from "@/components/dashboard/groups-section";
 import { SessionsSection } from "@/components/dashboard/sessions-section";
-// borrows the three small boxes with numbers.
+// borrows the shared colored heading of the study hub.
+import { SectionHeading, STAT_COLORS } from "@/components/dashboard/hub-look";
+// borrows the three colored cards with numbers.
 import { StatBoxes } from "@/components/dashboard/stat-boxes";
 // borrows the three shared states: nothing to show, something failed, and still loading.
 import { EmptyState } from "@/components/ui/empty-state";
@@ -106,7 +108,10 @@ export function StudyHub() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Study hub</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          {/* the second word gets the violet to cyan color. */}
+          Study <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">hub</span>
+        </h1>
         <p className="text-muted">Your groups and upcoming study sessions.</p>
       </header>
 
@@ -136,9 +141,7 @@ export function StudyHub() {
 
           {/* "aria-labelledby" gives the section the name of its heading. */}
           <section aria-labelledby="sessions-title" className="flex flex-col gap-4">
-            <h2 id="sessions-title" className="font-display text-2xl font-bold tracking-tight">
-              Upcoming sessions
-            </h2>
+            <SectionHeading id="sessions-title" color={STAT_COLORS.cyan} icon="calendar" title="Upcoming sessions" total={sessions?.total} />
 
             {!sessionsResult && <LoadingState label="Loading your sessions..." />}
 
@@ -153,9 +156,7 @@ export function StudyHub() {
           {groups && <ExamCountdown groups={groups.groups} now={groups.loadedAt} />}
 
           <section aria-labelledby="groups-title" className="flex flex-col gap-4">
-            <h2 id="groups-title" className="font-display text-2xl font-bold tracking-tight">
-              Your groups
-            </h2>
+            <SectionHeading id="groups-title" color={STAT_COLORS.violet} icon="users" title="Your groups" total={groups?.groups.length} />
 
             {groupsResult.status === "error" && (
               <ErrorState title="Could not load your groups" message={groupsResult.message} onRetry={retry} />
