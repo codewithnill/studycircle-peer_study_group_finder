@@ -5,6 +5,8 @@
 import type { ReactNode } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
+// borrows the card look and the colors of the study hub.
+import { CARD_HOVER, COLOR_CARD, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the round picture.
 import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the hook that downloads a private photo.
@@ -14,6 +16,9 @@ import type { OwnProfile, PublicProfile } from "@/types/profile";
 
 // how many shared subject names are written in the small box.
 const NAMES_SHOWN = 3;
+
+// each box has its own color. color is decoration only, because the words give the answer.
+const BOX_COLORS = { department: STAT_COLORS.violet, year: STAT_COLORS.amber, subjects: STAT_COLORS.cyan };
 
 // what one box says.
 type Fact = {
@@ -66,13 +71,16 @@ const ICONS = {
 // one box with an icon, a label, a short answer and a note.
 function Box({ icon, label, fact }: { icon: keyof typeof ICONS; label: string; fact: Fact }) {
   return (
+    // a matching box gets the colored card. a different one stays quiet.
     <div
-      className={`flex min-w-0 items-center gap-4 rounded-2xl border bg-background/60 p-4 ${fact.isMatch ? "border-accent/50" : "border-line"}`}
+      style={tint(BOX_COLORS[icon])}
+      className={`${fact.isMatch ? COLOR_CARD : "relative overflow-hidden rounded-2xl border border-line bg-background/60"} ${CARD_HOVER} flex min-w-0 items-center gap-4 p-4`}
     >
+      {fact.isMatch && <TopStrip />}
       <span
         // the icon is decoration, so screen readers skip it.
         aria-hidden="true"
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${fact.isMatch ? "border-accent bg-accent/15 text-accent" : "border-line text-muted"}`}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d={ICONS[icon]} />
@@ -81,7 +89,7 @@ function Box({ icon, label, fact }: { icon: keyof typeof ICONS; label: string; f
       {/* "dl" is a list of names and values, a good fit for a label with its answer. */}
       <dl className="min-w-0 wrap-break-word">
         <dt className="text-xs text-muted">{label}</dt>
-        <dd className="text-lg font-semibold">{fact.value}</dd>
+        <dd className={`text-lg font-semibold ${fact.isMatch ? "text-[rgb(var(--c))]" : ""}`}>{fact.value}</dd>
         <dd className="text-xs text-muted">{fact.note}</dd>
       </dl>
     </div>
@@ -106,21 +114,26 @@ export function YouAndThem({ me, them }: { me: OwnProfile; them: PublicProfile }
   const count = [department, year, subjects].filter((fact) => fact.isMatch).length;
 
   return (
-    <section aria-labelledby="match-title" className="overflow-hidden rounded-2xl border border-line bg-surface/70">
-      <div className="flex items-center gap-4 bg-linear-to-r from-primary-strong/30 to-transparent px-6 py-5">
+    <section aria-labelledby="match-title" style={tint(STAT_COLORS.violet)} className={COLOR_CARD}>
+      <TopStrip />
+      <div className="flex flex-wrap items-center gap-4 px-6 pt-6">
         <div className="flex shrink-0">
           <UserAvatar userId={me.id} name={me.name} src={myPhoto} className="h-14 w-14 text-base ring-4 ring-surface" />
           {/* the negative margin lets the second circle sit a little over the first. */}
           <UserAvatar userId={them.id} name={them.name} src={theirPhoto} className="-ml-3 h-14 w-14 text-base ring-4 ring-surface" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 id="match-title" className="font-display text-lg font-semibold wrap-break-word">
             You and {them.name}
           </h2>
-          <p className="text-sm text-muted">
-            {count === 0 ? "How your profiles compare" : `${count} ${count === 1 ? "thing" : "things"} in common`}
-          </p>
+          <p className="text-sm text-muted">How your profiles compare</p>
         </div>
+        {/* the number of matching boxes, shown only when there is one. */}
+        {count > 0 && (
+          <p className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-background">
+            {count} {count === 1 ? "thing" : "things"} in common
+          </p>
+        )}
       </div>
       {/* one column on a phone, three from 768px. */}
       <div className="grid gap-4 p-6 md:grid-cols-3">

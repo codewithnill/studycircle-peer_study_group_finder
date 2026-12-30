@@ -9,6 +9,8 @@ import Link from "next/link";
 import { GroupCard } from "@/components/groups/group-card";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the section heading with an icon, and the colors, of the study hub.
+import { SectionHeading, STAT_COLORS } from "@/components/dashboard/hub-look";
 // borrows the shared API client.
 import { api } from "@/lib/api";
 // borrows the call that lists every group of the person.
@@ -79,9 +81,7 @@ export function SuggestedGroups({ subjects }: { subjects: ProfileSubject[] }) {
   return (
     <section aria-labelledby="suggested-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="suggested-title" className="font-display text-lg font-semibold">
-          Groups for your subjects
-        </h2>
+        <SectionHeading id="suggested-title" color={STAT_COLORS.violet} icon="users" title="Groups for your subjects" />
         <Link href="/groups" className={buttonStyles({ variant: "outline", size: "sm" })}>
           Find more groups
         </Link>

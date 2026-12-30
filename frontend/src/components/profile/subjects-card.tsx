@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the card look, the icons, and the growing bar of the study hub.
+import { COLOR_CARD, GrowingBar, HubIcon, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the shared dropdown.
 import { Select } from "@/components/ui/select";
 // borrows the helper that reads the status number of a failed request.
@@ -26,6 +28,9 @@ type Choices =
   | { status: "loading" }
   | { status: "ready"; rows: ProfileSubject[] }
   | { status: "error"; message: string };
+
+// the colors of the subject chips. they repeat in this order. color is decoration only.
+const CHIP_COLORS = [STAT_COLORS.cyan, STAT_COLORS.violet, STAT_COLORS.pink, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.blue];
 
 type SubjectsCardProps = {
   subjects: ProfileSubject[];
@@ -101,22 +106,31 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
   }
 
   return (
-    <section aria-labelledby="subjects-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="subjects-title" className="font-display text-lg font-semibold">
+    <section aria-labelledby="subjects-title" style={tint(STAT_COLORS.cyan)} className={`${COLOR_CARD} flex flex-col gap-4 p-6`}>
+      <TopStrip />
+      <div className="flex flex-wrap items-center gap-3">
+        {/* the icon square is decoration only. */}
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+          <HubIcon name="book" className="h-5 w-5" />
+        </span>
+        <h2 id="subjects-title" className="min-w-0 flex-1 font-display text-lg font-semibold">
           Subjects of interest
         </h2>
-        <p className="text-sm text-muted">
+        <p className="rounded-full bg-[rgb(var(--c))] px-2.5 py-0.5 text-xs font-bold text-background">
           {subjects.length} of {MAX_SUBJECTS}
         </p>
+      </div>
+      {/* shows how many of the places are used. the words above say the same. */}
+      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-line">
+        <GrowingBar percent={(subjects.length / MAX_SUBJECTS) * 100} className="bg-linear-to-r from-primary to-accent" />
       </div>
 
       {subjects.length === 0 ? (
         <p className="text-sm text-muted">No subjects yet. Add the ones you want to study.</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
-          {subjects.map((subject) => (
-            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent/10 py-1 pr-1 pl-3 text-sm font-medium">
+          {subjects.map((subject, index) => (
+            <li key={subject.id} style={tint(CHIP_COLORS[index % CHIP_COLORS.length])} className="flex max-w-full items-center gap-1 rounded-full border border-[rgba(var(--c),0.45)] bg-[rgba(var(--c),0.16)] py-1 pr-1 pl-3 text-sm font-medium">
               <span className="min-w-0 wrap-break-word">{subject.name}</span>
               <button
                 type="button"

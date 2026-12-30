@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
+// borrows the card look, the icons, and the section heading of the study hub.
+import { CARD_HOVER, COLOR_CARD, HubIcon, SectionHeading, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the shared API client.
@@ -18,6 +20,9 @@ import type { GroupDetails, GroupMember } from "@/types/group";
 
 // how many member lists are asked for at the same time, to be gentle with the server.
 const AT_ONCE = 5;
+
+// the colors of the group rows. they repeat in this order. color is decoration only.
+const ROW_COLORS = [STAT_COLORS.violet, STAT_COLORS.cyan, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.pink, STAT_COLORS.blue];
 
 type State =
   | { status: "loading" }
@@ -69,17 +74,21 @@ export function SharedGroups({ userId }: { userId: number }) {
   }, [userId, attempt]);
 
   return (
-    <section aria-labelledby="shared-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
-      <h2 id="shared-title" className="font-display text-lg font-semibold">
-        Groups you are both in
-      </h2>
+    <section aria-labelledby="shared-title" className="flex flex-col gap-4">
+      <SectionHeading
+        id="shared-title"
+        color={STAT_COLORS.violet}
+        icon="users"
+        title="Groups you are both in"
+        total={state.status === "ready" ? state.groups.length : undefined}
+      />
 
       {state.status === "loading" ? (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="rounded-2xl border border-line bg-surface/70 p-6 text-sm text-muted">
           Looking for groups...
         </p>
       ) : state.status === "error" ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface/70 p-6 text-sm">
           <p className="text-danger">{state.message}</p>
           <button
             type="button"
@@ -93,7 +102,7 @@ export function SharedGroups({ userId }: { userId: number }) {
           </button>
         </div>
       ) : state.groups.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-2 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface/70 p-6 text-center">
           <p className="text-sm text-muted">You are not in any group together yet.</p>
           <Link href="/groups" className={buttonStyles({ variant: "outline", size: "sm" })}>
             Find study groups
@@ -101,12 +110,18 @@ export function SharedGroups({ userId }: { userId: number }) {
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {state.groups.map((group) => (
+          {state.groups.map((group, index) => (
             <li key={group.id} className="min-w-0">
               <Link
                 href={`/groups/${group.id}`}
-                className="flex h-full items-center gap-4 rounded-2xl border border-line bg-background/60 p-4 transition hover:border-accent"
+                style={tint(ROW_COLORS[index % ROW_COLORS.length])}
+                className={`${COLOR_CARD} ${CARD_HOVER} flex h-full items-center gap-4 p-4`}
               >
+                <TopStrip />
+                {/* the icon square is decoration only. */}
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+                  <HubIcon name="users" className="h-5 w-5" />
+                </span>
                 <span className="min-w-0 flex-1 wrap-break-word">
                   <span className="block font-semibold">{group.title}</span>
                   <span className="block text-sm text-muted">

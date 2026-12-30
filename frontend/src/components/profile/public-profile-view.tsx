@@ -3,10 +3,10 @@
 
 // borrows useEffect (run after drawing) and useState (remember a value).
 import { useEffect, useState } from "react";
-// borrows Link, to move between pages without a full reload.
-import Link from "next/link";
 // borrows the router, to move to another page from code.
 import { useRouter } from "next/navigation";
+// borrows the card look, the icon, and the colors of the study hub.
+import { COLOR_CARD, HubIcon, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the page the admin sees about one person.
 import { AdminStudentView } from "@/components/admin/admin-student-view";
 // borrows the top card of a profile.
@@ -40,7 +40,9 @@ type State =
 const USER_ID_PATTERN = /^[1-9][0-9]*$/;
 
 const COLUMN = "mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6";
-const CARD = "flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6";
+const CARD = `${COLOR_CARD} flex flex-col gap-4 p-6`;
+// the colors of the subject chips. they repeat in this order. color is decoration only.
+const CHIP_COLORS = [STAT_COLORS.cyan, STAT_COLORS.violet, STAT_COLORS.pink, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.blue];
 
 /**
  * the address /users/[id]. an admin gets the page with records and numbers.
@@ -49,7 +51,7 @@ const CARD = "flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p
  */
 export function PublicProfileView({ userId }: { userId: string }) {
   const { user } = useAuth();
-  // the own address of an admin goes on to the public view, which sends them to "my profile".
+  // the own address goes on to the view below, which sends every person to "my profile".
   if (user?.role === "admin" && String(user.id) !== userId) return <AdminStudentView userId={userId} />;
   return <StudentProfileView userId={userId} />;
 }
@@ -65,17 +67,17 @@ function StudentProfileView({ userId }: { userId: string }) {
   const [own, setOwn] = useState<OwnProfile | null>(null);
   const [ownError, setOwnError] = useState("");
   const [ownAttempt, setOwnAttempt] = useState(0);
+  // nobody has a public page of their own to look at. "my profile" is enough.
   const isOwn = user !== null && user !== undefined && String(user.id) === userId;
-  // an admin has no public page of their own to look at.
-  const isOwnAdmin = isOwn && user?.role === "admin";
   const router = useRouter();
 
-  // sends an admin from their own public address to "my profile".
+  // sends a person from their own public address to "my profile".
+  // "replace" keeps the back button from coming here again.
   useEffect(() => {
-    if (isOwnAdmin) router.replace("/profile");
-  }, [isOwnAdmin, router]);
+    if (isOwn) router.replace("/profile");
+  }, [isOwn, router]);
 
-  // loads the own profile. not needed on the own public view.
+  // loads the own profile. not needed on the own address.
   useEffect(() => {
     if (!isValidId || isOwn) return;
     let ignore = false;
@@ -93,7 +95,8 @@ function StudentProfileView({ userId }: { userId: string }) {
 
   // loads the profile of the other person.
   useEffect(() => {
-    if (!isValidId) return;
+    // nothing is asked for on the own address.
+    if (!isValidId || isOwn) return;
     let ignore = false;
     getPublicProfile(userId)
       .then((profile) => {
@@ -108,10 +111,10 @@ function StudentProfileView({ userId }: { userId: string }) {
     return () => {
       ignore = true;
     };
-  }, [userId, isValidId, attempt]);
+  }, [userId, isValidId, isOwn, attempt]);
 
-  // nothing of the public page is drawn while the admin is being sent away.
-  if (state.status === "loading" || isOwnAdmin) {
+  // nothing of the public page is drawn while a person is being sent away.
+  if (state.status === "loading" || isOwn) {
     return (
       <div className={COLUMN}>
         <LoadingState label="Loading the profile..." />
@@ -154,55 +157,56 @@ function StudentProfileView({ userId }: { userId: string }) {
     <div className={COLUMN}>
       <ProfileHero
         profile={profile}
-        // the owner sees the edit button, and other students see "report user". the server protects the data itself.
-        action={
-          user?.id === profile.id ? (
-            <Link href="/profile" className={buttonStyles({ variant: "outline", size: "sm" })}>
-              Edit my profile
-            </Link>
-          ) : (
-            <ReportButton targetType="user" targetId={profile.id} ownerId={profile.id} label="Report user" />
-          )
-        }
+        // students can report this person. the server protects the data itself.
+        action={<ReportButton targetType="user" targetId={profile.id} ownerId={profile.id} label="Report user" />}
       />
-      {/* nothing to compare on the own public view. */}
-      {!isOwn &&
-        (own ? (
-          <YouAndThem me={own} them={profile} />
-        ) : ownError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
-            <p className="text-danger">Could not compare the profiles. {ownError}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setOwnError("");
-                setOwnAttempt((value) => value + 1);
-              }}
-              className={buttonStyles({ variant: "outline", size: "sm" })}
-            >
-              Try again
-            </button>
-          </div>
-        ) : (
-          <p role="status" className="text-sm text-muted">
-            Comparing your profiles...
-          </p>
-        ))}
-      <section aria-labelledby="interests-title" className={CARD}>
-        <h2 id="interests-title" className="font-display text-lg font-semibold">
-          Subjects of interest
-        </h2>
+      {/* compares the two people. the own profile must arrive first. */}
+      {own ? (
+        <YouAndThem me={own} them={profile} />
+      ) : ownError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+          <p className="text-danger">Could not compare the profiles. {ownError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setOwnError("");
+              setOwnAttempt((value) => value + 1);
+            }}
+            className={buttonStyles({ variant: "outline", size: "sm" })}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p role="status" className="text-sm text-muted">
+          Comparing your profiles...
+        </p>
+      )}
+      <section aria-labelledby="interests-title" style={tint(STAT_COLORS.cyan)} className={CARD}>
+        <TopStrip />
+        <div className="flex flex-wrap items-center gap-3">
+          {/* the icon square is decoration only. */}
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+            <HubIcon name="book" className="h-5 w-5" />
+          </span>
+          <h2 id="interests-title" className="min-w-0 flex-1 font-display text-lg font-semibold">
+            Subjects of interest
+          </h2>
+          <p className="rounded-full bg-[rgb(var(--c))] px-2.5 py-0.5 text-xs font-bold text-background">{profile.subjects.length}</p>
+        </div>
         {profile.subjects.length === 0 ? (
           <p className="text-sm text-muted">No subjects yet.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
-            {profile.subjects.map((subject) => {
-              const isShared = !isOwn && ownIds.includes(subject.id);
+            {profile.subjects.map((subject, index) => {
+              const isShared = ownIds.includes(subject.id);
               return (
                 <li
                   key={subject.id}
-                  className={`max-w-full rounded-full border px-3 py-1.5 text-sm font-medium wrap-break-word ${
-                    isShared ? "border-accent bg-accent/20 text-accent" : "border-line bg-surface-raised"
+                  style={tint(CHIP_COLORS[index % CHIP_COLORS.length])}
+                  // a shared subject has a full color edge and bold words.
+                  className={`max-w-full rounded-full border bg-[rgba(var(--c),0.16)] px-3 py-1.5 text-sm wrap-break-word ${
+                    isShared ? "border-[rgb(var(--c))] font-bold" : "border-[rgba(var(--c),0.45)] font-medium"
                   }`}
                 >
                   {/* a tick as well as a color, so the mark does not depend on color alone. */}
@@ -216,7 +220,7 @@ function StudentProfileView({ userId }: { userId: string }) {
         )}
       </section>
       {/* the "key" starts the list fresh when another profile is opened. */}
-      {!isOwn && <SharedGroups key={profile.id} userId={profile.id} />}
+      <SharedGroups key={profile.id} userId={profile.id} />
     </div>
   );
 }

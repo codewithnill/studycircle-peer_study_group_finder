@@ -5,6 +5,8 @@
 import Link from "next/link";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the card look of the study hub.
+import { COLOR_CARD, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the hook that counts slowly, then fast, then slowly again.
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 // borrows the shape of one item of the list.
@@ -37,12 +39,21 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
   return (
     <section
       aria-labelledby="progress-title"
-      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-2xl border border-primary/40 bg-linear-to-b from-primary/20 to-surface/70 p-6 text-center"
+      style={tint(STAT_COLORS.violet)}
+      className={`${COLOR_CARD} flex min-w-0 flex-1 flex-col items-center justify-center gap-5 p-6 text-center`}
     >
+      <TopStrip />
       {/* the ring. it is decoration, because the title says the same number. */}
       <div aria-hidden="true" className="relative h-36 w-36 shrink-0">
         {/* turned by a quarter, so the ring starts at the top. */}
-        <svg viewBox="0 0 80 80" className="h-36 w-36 -rotate-90">
+        <svg viewBox="0 0 80 80" className="h-36 w-36 -rotate-90 drop-shadow-[0_0_10px_rgba(34,211,238,0.45)]">
+          {/* the ring goes from violet to cyan. */}
+          <defs>
+            <linearGradient id="progress-ring">
+              <stop offset="0%" stopColor="#8b5cf6" />
+              <stop offset="100%" stopColor="#22d3ee" />
+            </linearGradient>
+          </defs>
           <circle cx="40" cy="40" r="34" fill="none" strokeWidth="8" className="stroke-line" />
           {/* the dash offset hides the unfinished part of the ring. */}
           <circle
@@ -55,7 +66,7 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
             strokeLinecap={animated > 0 ? "round" : "butt"}
             strokeDasharray={RING_LENGTH}
             strokeDashoffset={RING_LENGTH * (1 - animated / 100)}
-            className="stroke-accent"
+            stroke="url(#progress-ring)"
           />
         </svg>
         <span className="absolute inset-0 flex items-center justify-center font-display text-3xl font-bold">
