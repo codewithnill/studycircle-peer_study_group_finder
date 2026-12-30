@@ -1,10 +1,10 @@
 # StudyCircle — Postman Manual API Tests: Guide
 
 **Tests done up to:** test 149, on 26 December 2026.
-**Written but not done yet:** tests 150 to 263 (the admin area, reports, moderation, reviews, impact numbers, join questions, contact messages, account security, and the messages inbox).
-**Next new test number:** 264.
+**Written but not done yet:** tests 150 to 270 (the admin area, reports, moderation, reviews, impact numbers, join questions, contact messages, account security, the messages inbox, and report notices).
+**Next new test number:** 271.
 
-**Last change (29 December 2026):** added tests 239 to 263 as not done, with their rate limits and demo items. Before that (29 December 2026), added tests 229 to 238 (contact messages) as not done, with their rate limit, and brought the three lines at the top up to date. Before that (28 December 2026), added tests 201 to 214 as not done, in the new file `postman_manual_api_tests_201_to_300.md`. Before that (also 28 December 2026), added tests 170 to 200 as not done, with the report rate limit and the round 13 demo items. Before that (also 28 December 2026), added tests 150 to 169 as not done, with their demo items and cleanup SQL. Before that (26 December 2026), the schema file is now named `studycircle_database_schema_mvp.md`. Before that, the API shape file was renamed to `studycircle_api_shape.md`. Before that, the old single test file was split into this guide and two test files. No test was changed or removed.
+**Last change (30 December 2026):** added tests 264 to 270 as not done, with their demo items. Before that (29 December 2026): added tests 239 to 263 as not done, with their rate limits and demo items. Before that (29 December 2026), added tests 229 to 238 (contact messages) as not done, with their rate limit, and brought the three lines at the top up to date. Before that (28 December 2026), added tests 201 to 214 as not done, in the new file `postman_manual_api_tests_201_to_300.md`. Before that (also 28 December 2026), added tests 170 to 200 as not done, with the report rate limit and the round 13 demo items. Before that (also 28 December 2026), added tests 150 to 169 as not done, with their demo items and cleanup SQL. Before that (26 December 2026), the schema file is now named `studycircle_database_schema_mvp.md`. Before that, the API shape file was renamed to `studycircle_api_shape.md`. Before that, the old single test file was split into this guide and two test files. No test was changed or removed.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file. After its 100th test, start a new file (the next one is `postman_manual_api_tests_301_to_400.md`).
 
@@ -81,6 +81,7 @@ After each test, the person takes a screenshot and saves it in `screenshots/post
 | Round 13 items | `report.target@example.com` (password `Correct-horse-9`), group "Report Test Group", one post, one join request, and reports R1 to R3 | For tests 170 to 200, not done yet. The account ends soft deleted, so a new run needs a new email. |
 | Round 14 items | Group "Review Test Group", one join request, sessions S and S2, and review V | For tests 201 to 214, not done yet. |
 | Round 17 items | An account with your own real email (password `Correct-horse-9` at the start) and group "Inbox Test Group" | For tests 239 to 263, not done yet. |
+| Round 18 items | Group "Feedback Test Group", the account `report.user18@example.com` (password `Correct-horse-9`), and reports R1 to R3 | For tests 264 to 270, not done yet. |
 | Seed admin | `admin@studycircle.test` | Password is `SEED_ADMIN_PASSWORD` from `backend/.env`. Never write it here. |
 | Unknown email | `nobody99@studycircle.test` | Has no account. Used in test 06. |
 | Wrong password | `WrongPass@999` | A throwaway value for the wrong-password tests. |

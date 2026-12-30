@@ -2,7 +2,7 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (29 December 2026):** added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (30 December 2026):** confirm questions are now popups, the report form has the new popup style, and member actions have icons. Before that (29 December 2026): added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
@@ -163,10 +163,10 @@ A group stays usable when people stop studying together, without help from an ad
 | Choice | What was chosen | Why |
 |---|---|---|
 | Where | On the members card of the group page | The people are already listed there |
-| Leader actions | A "⋯" button on each other member, with "Make leader" and "Remove" | The list stays tidy |
+| Leader actions | A "⋯" button on each other member, with "Make leader" and "Remove", each with an icon. "Leave group" has an icon too. | The list stays tidy, and each choice is found faster |
 | Long member list | Four members show at once, and the list scrolls inside the card | A group of 30 does not make the page very long |
 | "Leave group" | At the bottom of the members card, for every member | It is used rarely, so it stays out of the way |
-| Confirm | Every action asks first, in place (`ui/confirm-box.tsx`). The quiet choice comes first and gets the keyboard focus. | No action by mistake |
+| Confirm | Every action asks first, in a popup (`ui/confirm-box.tsx`, which draws `ui/message-popup.tsx`). The quiet choice comes first and gets the keyboard focus. | No action by mistake, and one look in the whole app |
 | The leader leaves | The box names the next leader, or warns that the group will be archived | The leader knows the result before pressing |
 | After leaving | `router.replace("/groups")` | Back does not return to a group the person left |
 | After a removal or a handover | The list, the count, the role, and the tabs update | No reload needed |
@@ -397,3 +397,13 @@ The backend is in `backend_setups/nestjs/nestjs_setup_7_join_questions.md`.
 The edit page loads the questions before the form opens. Without them, a save would remove the saved ones.
 
 No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Popup Style (30 December 2026)
+
+| Question | Decision |
+|---|---|
+| Which questions use it | Cancel a join request, approve or reject a request, delete a chat message, and make leader, remove, or leave |
+| Shared part | `components/ui/message-popup.tsx`: a colored top line, a ✕, a round picture, a title, one line, and two buttons of the same width |
+| Report form | The middle scrolls. The problem box, "Cancel", and "Send report" stay at the bottom. The result cards did not change |
+
+This replaces "asks in place" wherever an older decision says it. No package was added. **Checks that passed:** `npm run lint` and `npm run build`.

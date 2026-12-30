@@ -2,7 +2,7 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, subjects and levels, reports, moderation, the activity log, and impact numbers. The report route for students is here too, because the admin handles what it saves.
 
-**Last change (29 December 2026):** the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
+**Last change (30 December 2026):** added Step 136 (report notices, report sorting, and freed emails). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
@@ -14,7 +14,7 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
-| `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126 |
+| `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126, 136 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 | `nestjs_setup_7_join_questions.md` | 127 to 130 |
 | `nestjs_setup_9_account_security.md` | 131 to 133, 135 |
@@ -245,13 +245,13 @@ No package, no migration, and no schema change. The `reports` and `admin_actions
 | 4 | Details | Up to 1000 characters. Required only for the reason `other` |
 | 5 | Report limit | 10 per 10 minutes |
 | 6 | Closing a report | Dismiss it, or resolve it with one action. Resolving also closes the other open reports on the same thing |
-| 7 | Warning a user | No warn action and no new notification type |
+| 7 | Warning a user | No warn action. The reporter gets a `report_reviewed` notice (Step 136) |
 | 8 | Flag | A private mark that only the admin sees |
 | 9 | Removed group | Hidden. Pending requests are rejected and upcoming sessions are cancelled. It can be restored |
 | 10 | Suspended leader | The longest-standing member takes over in active and closed groups. The suspended person stays a member. With nobody else, the group is archived |
 | 11 | Seat of a suspended member | Kept |
-| 12 | Delete an account | A soft delete. There is no restore, and the email stays taken. Active memberships become `left` and pending requests are cancelled |
-| 13 | Queue order | Filters by status (default `open`), type, and reason. Oldest first |
+| 12 | Delete an account | A soft delete. There is no restore. The email is freed for a new sign up (Step 136). Active memberships become `left` and pending requests are cancelled |
+| 13 | Queue order | Filters by status (default `open`), type, and reason. Oldest first unless `sort=newest` |
 | 14 | Log order | Filters by action and target type. Newest first |
 | 15 | What the admin sees | The name of the reporter and only the reported item |
 
@@ -293,7 +293,7 @@ The reply is `201` with `id`, `target_type`, `target_id`, `reason`, `details`, `
 
 | Route | What it does |
 |---|---|
-| `GET /admin/reports` | A page of reports with `meta`. Query keys: `page`, `limit`, `status`, `target_type`, `reason` |
+| `GET /admin/reports` | A page of reports with `meta`. Query keys: `page`, `limit`, `status`, `target_type`, `reason`, `sort` |
 | `GET /admin/reports/:id` | One report with the reporter and the reported item |
 | `POST /admin/reports/:id/resolve` | `{ "action": "...", "note": "..." }` |
 | `POST /admin/reports/:id/dismiss` | `{ "note": "..." }` |
@@ -460,6 +460,42 @@ Added while the pages were built (29 December 2026). No migration.
 
 **Checks that passed:** `npm run lint` and `npm run test` (722 tests in 78 suites). The e2e tests were not run again.
 
+## Step 136 — Report Notices, Sorting, and Freed Emails
+
+Added on 30 December 2026. No migration and no schema change.
+
+**What problem this solves:** a student who reports a problem learns that it was looked at, so reporting feels worth doing.
+
+| Part | Rule |
+|---|---|
+| When | A report moves from `open` to `resolved` or `dismissed`, in the same transaction |
+| Who | Each reporter of a closed report. A suspended or deleted reporter gets nothing |
+| Type | `report_reviewed` |
+| Resolved | "Thanks for your report about ... Our team reviewed it and handled it." |
+| Dismissed | "Thanks for your report about ... Our team reviewed it and found that no rule was broken." |
+| The middle words | `a user`, `the group <title>`, or `a message`, `a post`, or `a file` with `in <title>` |
+| Payload | `group_id` and `group_title` (both `null` for a user), `message`, and `related_id` (the report id) |
+
+**Safety:** a notice never holds the admin note, the action, or the admin's name.
+
+`GET /admin/reports?sort=newest` lists the newest first. `sort=oldest` is the default. Any other word gives `400`.
+
+Deleting an account changes its email to `deleted-<id>@deleted.invalid`, so the real address is free again. Suspending is the way to keep a person out. An account deleted before this change can be freed by hand in DBeaver:
+
+```sql
+UPDATE users SET email = 'deleted-' || id || '@deleted.invalid' WHERE deleted_at IS NOT NULL AND email NOT LIKE '%@deleted.invalid';
+```
+
+| File | Change |
+|---|---|
+| `src/admin/report-notices.ts` (NEW) | Saves the notices |
+| `src/admin/admin-reports.service.ts` (+ spec) | Calls it, and sorts |
+| `src/admin/dto/moderation.dto.ts`, `moderation.constants.ts` | `sort` and the two sentences |
+| `src/common/constants/notification-types.ts` | The new type |
+| `src/admin/moderation.service.ts` (+ spec), `test/moderation.e2e-spec.ts` | The placeholder email and the tests |
+
+**Checks that passed:** `npm run lint`, `npm run build`, `npm run test` (798 tests in 86 suites), and `npm run test:e2e` (329 tests in 26 suites).
+
 ## The Join Questions Route
 
 Added with the join questions (29 December 2026). The full feature is in `nestjs_setup_7_join_questions.md`.
@@ -475,7 +511,7 @@ It is view only. A removed group can be read. A deleted or unknown group gives `
 | Limit | Plain-English explanation |
 |---|---|
 | No e2e tests for Part 25 | The new routes have unit tests only |
-| A deleted account cannot come back | There is no restore route, and the email stays taken |
+| A deleted account cannot come back | There is no restore route. The same email can make a new, empty account |
 | No warning to a user | The admin can only suspend, delete, or remove content |
 | The week is fixed to Bangladesh time | Another country would need a setting |
 

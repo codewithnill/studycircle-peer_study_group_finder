@@ -2,7 +2,7 @@
 
 **What this file is for:** the look of the frontend (colors, fonts, parts, and page rules). Read it before building or styling any page.
 
-**Last change (29 December 2026):** added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
+**Last change (30 December 2026):** one popup style for every question (Part 30), icons in menus and member actions, the sort list of the reports table, and the report notice. Before that (29 December 2026), added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
 
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
@@ -466,7 +466,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Days and time | A small day chip between days. Bangladesh time, small and `text-muted`, above each run |
 | Text | Plain text only, line breaks kept, long words cut |
 | Actions | A small round arrow on the bubble, seen on hover, tap, or keyboard focus. It opens "Report" and "Delete" under the message |
-| Delete | A red card under the message: a bin circle, "Delete this message?", "This cannot be undone.", then "Keep it" and "Yes, delete" |
+| Delete | The red message popup (Part 30): "Delete this message?", "This cannot be undone.", then "Keep it" and "Yes, delete" |
 | Older messages | They load on scroll to the top, and a "Load older messages" button does the same |
 | Connection line | Shown only while not connected: "Connecting..." or "Reconnecting...", `bg-accent/10 text-accent` |
 | Message box | A rounded growing box with a round primary send button. On a computer Enter sends and Shift+Enter makes a new line. On a phone Enter makes a new line. |
@@ -495,7 +495,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 |---|---|
 | Buttons on the group card | "Ask to join" or "Ask again" is the primary button. A waiting request shows a "Request pending" chip with a cancel button. |
 | Full group button | Cannot be pressed, but stays easy to see: `rounded-xl border border-danger/60 bg-danger/10 text-danger`, with `cursor-not-allowed` and a `text-sm text-muted` note. Not faded. |
-| Confirm in place | A question and two buttons inside the same card, not a popup ("Cancel this request?", "Add this student to the group?"). The quiet choice comes first. |
+| Confirm | The message popup (Part 30), for example "Cancel this request?" and "Add this student to the group?". The quiet choice comes first. |
 | Status chips | Pending, Approved, Rejected, Cancelled, always with the word, never color alone |
 | Tab count | A small cyan pill beside the tab name: `rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent`. Hidden at zero. |
 | Tabs | The open tab has `border-b-2 border-accent`, the others `text-muted`. Arrow keys move between tabs. |
@@ -509,10 +509,10 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 
 | Part | Rule |
 |---|---|
-| Confirm box | `components/ui/confirm-box.tsx`. A question and two buttons in place, not a popup. The quiet choice comes first and gets the keyboard focus. Use it for new "Are you sure?" steps. |
-| Member actions | A "⋯" button on the row, for the leader only and never on the leader's own row. It opens "Make leader" and "Remove". |
+| Confirm box | `components/ui/confirm-box.tsx`. It draws the message popup (Part 30). The quiet choice comes first and gets the keyboard focus. Use it for new "Are you sure?" steps. |
+| Member actions | A "⋯" button on the row, for the leader only and never on the leader's own row. It opens "Make leader" (a person with an up arrow) and "Remove" (a person with a minus). |
 | Answer words | They say what happens: "Keep member" or "Yes, remove", "Cancel" or "Yes, make leader", "Stay" or "Yes, leave" |
-| "Leave group" | At the bottom of the members card |
+| "Leave group" | At the bottom of the members card, with the log out icon |
 | Notice | One notice at the top of the members card, scrolled into view |
 | Edit page | The same column and form card as `/groups/new`, titled "Edit group". "Save changes" has no icon. "Cancel" stands beside it, and below it on phones. |
 
@@ -603,7 +603,7 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 
 | Part | Rule |
 |---|---|
-| Photo menu | "Upload photo" or "Change photo", "Remove photo" in `text-danger`, and the line "PNG or JPEG, up to 5 MB." It closes with Escape or a click outside. |
+| Photo menu | "Upload photo" (an upload arrow) or "Change photo" (a camera), "Remove photo" (a trash can) in `text-danger`, and the line "PNG or JPEG, up to 5 MB." It closes with Escape or a click outside. |
 | Profile photo preview | The chosen photo in the circle, with "Save profile photo" and "Cancel" |
 | Cover placement | The chosen photo takes the place of the cover. It is moved by dragging, and zoomed with a slider, a pinch, or the keys. What is inside the frame is what is saved. |
 | Remove | The shared confirm box: "Keep photo" and "Yes, remove" |
@@ -655,7 +655,7 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 | Writer line | Name circle, name (no underline), a violet "Leader" chip, then the time and "x hours ago" |
 | Message | 3 lines, then "View full" |
 | Menu | The three dots in a round button, with the same rows as the session menu |
-| Danger confirm | `ConfirmBox` with `tone="danger"`: red border and a red confirm button |
+| Danger confirm | `ConfirmBox` with `tone="danger"`: the red message popup (Part 30) |
 | Writing box | `rounded-2xl border border-primary/50`, with "Cancel" and "Post" or "Save changes" on the right |
 
 ## Names and member lists
@@ -681,9 +681,10 @@ On admin pages, a person shows with a circle and a name. Both open the profile, 
 | Status pills | `Pill` in `components/admin/table-parts.tsx`, all one width, with tones green, red, amber, gray, blue, violet, and cyan |
 | Row edge | The first cell of a table row has a left edge in the status color |
 | Reports table | Columns: Item (with "Report #"), Reason, Sent by, Reported on (day and time), Status |
-| Report popup | A fixed top and bottom with a scrolling middle, at most `min(80dvh,34rem)` tall |
-| Actions menu | "⋯" on the row. It closes with Escape, moves with the arrow keys, and shows harmful actions in red |
-| Question popup | `max-w-sm`: the question, what will happen, a red warning when it cannot be undone, a reason box when needed, then the quiet button first |
+| Sort list | Beside the three report filters: "Oldest first" (the default) or "Newest first" |
+| Report popup | A colored top line, a fixed ✕, a scrolling middle, and full width buttons fixed at the bottom |
+| Actions menu | A small arrow button on the row. Every row of the menu has an icon (`components/admin/menu-icons.tsx`). It closes with Escape, moves with the arrow keys, and shows harmful actions in red |
+| Question popup | The message popup (Part 30), with a red warning when it cannot be undone, and a reason box when needed |
 | Impact cards | Four stat cards in pink, cyan, green, and amber, under a small violet heading, above the growth graph. No number: "Not enough data yet" |
 | Activity log | A timeline with day headings and two `Select` filters. Red: removed, suspended, deleted. Green: restored, unsuspended. Amber: flagged, hidden. Cyan: resolved. Violet: subjects and levels. Gray: dismissed, unflagged |
 
@@ -724,9 +725,17 @@ The "Contact us" section of the landing page (`components/contact/`), after the 
 | Use | Only to show what is not on screen: a cut name, an icon button, hidden people |
 | "+N" member circle | Lists up to 10 hidden names, one per line, then "and N more" |
 
-## Part 30. The Confirm Popup
+## Part 30. The Message Popup
 
-`components/ui/confirm-dialog.tsx` looks like the admin question popup (Part 26). It is used where there is no card to ask inside: leaving a group from a chat, and deleting a notification. Inside a card, keep the confirm box (Part 18).
+`components/ui/message-popup.tsx` is the one popup for every question in the app, including "Log out?". `confirm-box.tsx` and `confirm-dialog.tsx` draw it too. Never ask inside a card.
+
+| Part | Rule |
+|---|---|
+| Box | `max-w-md`, centered over a dark page, with a thin colored top line and a ✕ |
+| Middle | A round picture, the title, and one line. A reason box or an error goes below |
+| Buttons | The quiet choice first, both the same width |
+| Color | Red (`danger`) for harmful actions, violet (`primary`) for the others |
+| Keyboard | The focus starts on the quiet button, or on the reason box when there is one. Escape closes |
 
 ## Part 31. The Messages List
 
@@ -746,6 +755,7 @@ The "Contact us" section of the landing page (`components/contact/`), after the 
 | Header button | A bell that rings on hover. Violet on hover, a violet to blue fill on the page itself |
 | Rows | A colored icon for each kind. Group and person names are bold and open their pages. A session notice opens that session |
 | Person name | A join request name shows the profile hover card |
+| Report notice | A teal shield icon, the group name in bold with no link. Pressing it only marks it as read |
 | Actions | Mark as read or unread, Delete (asks first), and "Mark all as read" with an icon |
 | Pages | The shared pagination (Part 20) |
 
@@ -774,3 +784,4 @@ Forgot password, reset password, change password, and change email share one lay
 | (none) | 29 December 2026 | The `danger` button, the new chat design (Part 15), Part 25 (message cards and the report form), Part 26 (admin moderation, impact, and activity), Part 27 (session reviews), and the rule for people on admin pages. |
 | (none) | 29 December 2026 | Part 28 (the contact section). |
 | (none) | 29 December 2026 | Parts 29 to 33, the chat window menu, and the attendee names. |
+| (none) | 30 December 2026 | One message popup for every question, menu and action icons, the reports sort list, and the report notice. |

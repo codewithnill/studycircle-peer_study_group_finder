@@ -2,7 +2,7 @@
 
 **What this file is for:** the study tools: the study hub, group files, the profile pages, sessions, attendance, and posts.
 
-**Last change (29 December 2026):** added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (30 December 2026):** confirm questions are now popups, and the photo menu has icons. Before that (29 December 2026): added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
@@ -325,3 +325,13 @@ No package was added. **Checks that passed:** `npm run lint`, `npm run build`, a
 | `lib/reviews.ts`, `types/session.ts` | The calls and reply shapes |
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and a browser test.
+
+## Popups and Icons (30 December 2026)
+
+| Part | What changed |
+|---|---|
+| Cancel a session | A popup with the reason box. It closes when the server refuses, so the message can be read |
+| Mark as completed, delete a post, delete files, remove a photo | The shared popup (`components/ui/message-popup.tsx`). This replaces "confirm box" in the older decisions |
+| Photo menu | "Upload photo" has an upload arrow, "Change photo" a camera, and "Remove photo" a trash can |
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
