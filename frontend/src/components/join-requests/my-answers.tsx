@@ -5,6 +5,8 @@
 import { type FormEvent, useState } from "react";
 // borrows the shared button look and the shared long text box.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small line drawings of the study hub, for the eye on the button.
+import { HubIcon } from "@/components/dashboard/hub-look";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
@@ -107,8 +109,10 @@ export function MyAnswers({ request, onSaved, onOutOfDate }: MyAnswersProps) {
         onClick={() => setIsOpen((value) => !value)}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        className={buttonStyles({ variant: "outline", size: "sm" })}
+        className={`${buttonStyles({ variant: "outline", size: "sm" })} gap-2`}
       >
+        {/* a crossed eye means "hide", and an open eye means "view". the words say the same. */}
+        <HubIcon name={isOpen ? "eyeOff" : "eye"} className="h-4 w-4" />
         {isOpen ? "Hide answers" : "View my answers"}
       </button>
 

@@ -8,6 +8,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 // useRouter changes the address from code. useSearchParams reads the "?page=2" part of it.
 import { useRouter, useSearchParams } from "next/navigation";
+// borrows the colored letter tile and the colored pill.
+import { Pill, Tile, type Tone } from "@/components/admin/table-parts";
+// borrows the card look and the icons of the study hub.
+import { COLOR_CARD, HubIcon, type HubIconName, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the cancel button with its question.
 import { CancelRequestButton } from "@/components/join-requests/cancel-request-button";
 // borrows the part that shows and edits the answers of one request.
@@ -31,27 +35,12 @@ import {
 // borrows the shapes of a request. "import type" loads no running code.
 import type { JoinRequestStatus, MyJoinRequest } from "@/types/join-request";
 
-// the word and the look of each status. the word is always written, so color is never the only sign.
-const STATUS_CHIPS: Record<
-  JoinRequestStatus,
-  { label: string; classes: string }
-> = {
-  pending: {
-    label: "Pending",
-    classes: "border-accent/40 bg-accent/10 text-accent",
-  },
-  approved: {
-    label: "Approved",
-    classes: "border-primary/40 bg-primary/10 text-foreground",
-  },
-  rejected: {
-    label: "Rejected",
-    classes: "border-danger/40 bg-danger/5 text-danger",
-  },
-  cancelled: {
-    label: "Cancelled",
-    classes: "border-line bg-background/60 text-muted",
-  },
+// the word, colors and icon of each status. the word is always written, so color is never the only sign.
+const STATUS_LOOKS: Record<JoinRequestStatus, { label: string; tone: Tone; color: string; icon: HubIconName; dot: string; text: string }> = {
+  pending: { label: "Pending", tone: "cyan", color: STAT_COLORS.cyan, icon: "clock", dot: "bg-cyan-400 text-background", text: "text-cyan-300" },
+  approved: { label: "Approved", tone: "green", color: STAT_COLORS.green, icon: "check", dot: "bg-emerald-400 text-background", text: "text-emerald-300" },
+  rejected: { label: "Rejected", tone: "red", color: "248, 113, 113", icon: "flag", dot: "bg-danger text-background", text: "text-danger" },
+  cancelled: { label: "Cancelled", tone: "gray", color: "148, 163, 184", icon: "trash", dot: "bg-slate-400 text-background", text: "text-muted" },
 };
 
 // writes a day in bangladesh time, for example "24 December 2026".
@@ -69,6 +58,22 @@ const PAGE_PATTERN = /^[1-9][0-9]{0,5}$/;
 type Result =
   | { page: number; status: "ready"; reply: MyRequestsReply }
   | { page: number; status: "error"; message: string };
+
+/**
+ * one step of the progress line: a round mark, its name, and its date.
+ */
+function Step({ icon, dot, name, date, nameClass = "" }: { icon?: HubIconName; dot: string; name: string; date: string; nameClass?: string }) {
+  return (
+    // "relative z-10" keeps the mark above the joining line.
+    <li className="relative z-10 flex w-1/3 flex-col items-center gap-1 text-center">
+      <span className={`flex h-8 w-8 items-center justify-center rounded-full ${dot}`}>
+        {icon && <HubIcon name={icon} className="h-4 w-4" />}
+      </span>
+      <span className={`text-xs font-semibold ${nameClass}`}>{name}</span>
+      <span className="text-xs text-muted">{date}</span>
+    </li>
+  );
+}
 
 /**
  * the whole "my requests" page: the student's own requests, newest first.
@@ -145,10 +150,11 @@ export function MyRequests() {
   const reply = current?.status === "ready" ? current.reply : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-          Join requests
+          {/* the second word gets the violet to cyan color. */}
+          Join <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">requests</span>
         </h1>
         <p className="text-muted">
           The groups you asked to join, and the answers.
@@ -195,85 +201,104 @@ export function MyRequests() {
         />
       )}
 
+      {/* one card for each request, one card in each row. */}
       {reply && reply.data.length > 0 && (
-        <ul className="flex flex-col gap-4">
-          {reply.data.map((request) => (
-            <li
-              key={request.id}
-              className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="min-w-0 font-display text-lg font-semibold wrap-break-word">
-                  <Link
-                    href={`/groups/${request.group_id}`}
-                    className="rounded hover:text-accent"
-                  >
-                    {request.group_title}
-                  </Link>
-                </h2>
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_CHIPS[request.status].classes}`}
-                >
-                  {STATUS_CHIPS[request.status].label}
-                </span>
-              </div>
+        <ul className="flex flex-col gap-5">
+          {reply.data.map((request) => {
+            const look = STATUS_LOOKS[request.status];
+            const isWaiting = request.status === "pending";
+            // a cancelled request was taken back by the student, so the leader never answered it.
+            const isCancelled = request.status === "cancelled";
+            const answered = request.reviewed_at ? DATE_FORMAT.format(new Date(request.reviewed_at)) : "";
+            return (
+              <li key={request.id} style={tint(look.color)} className={`${COLOR_CARD} flex flex-col gap-4 p-5`}>
+                <TopStrip />
 
-              <p className="text-xs text-muted">
-                Sent {DATE_FORMAT.format(new Date(request.created_at))}
-                {request.reviewed_at &&
-                  ` · Answered ${DATE_FORMAT.format(new Date(request.reviewed_at))}`}
-              </p>
+                <div className="flex items-start gap-3">
+                  <Tile name={request.group_title} seed={request.group_id} />
+                  <h2 className="min-w-0 flex-1 self-center font-display text-lg font-semibold wrap-break-word">
+                    <Link href={`/groups/${request.group_id}`} className="rounded hover:text-accent">
+                      {request.group_title}
+                    </Link>
+                  </h2>
+                  <Pill tone={look.tone} dot>{look.label}</Pill>
+                </div>
 
-              {/* safety: both texts were typed by people. react shows them as plain text. */}
-              {request.message && (
-                <p className="text-sm wrap-break-word whitespace-pre-line text-muted">
-                  Your message: {request.message}
-                </p>
-              )}
-              {request.status === "rejected" && request.review_note && (
-                <p className="rounded-xl border border-line bg-background/60 p-3 text-sm wrap-break-word whitespace-pre-line">
-                  Reply from the leader : {request.review_note}
-                </p>
-              )}
-
-              {/* one row for the buttons. the open answers take a full line under them. */}
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                {/* a request without answers gets no button. */}
-                {request.answers.length > 0 && (
-                  <MyAnswers
-                    request={request}
-                    onSaved={replaceRequest}
-                    onOutOfDate={(text) => {
-                      setNotice({ page, text });
-                      setAttempt((value) => value + 1);
-                    }}
+                {/* the progress line: sent, then the leader reads it, then the answer. */}
+                <ol aria-label="Progress of the request" className="relative flex rounded-xl border border-line bg-background/50 py-3">
+                  {/* the joining line. it is colored as far as the request has gone. */}
+                  <span aria-hidden="true" className="absolute top-7 right-1/6 left-1/6 h-0.5 bg-line">
+                    <span className={`block h-full bg-linear-to-r from-primary to-[rgb(var(--c))] ${isWaiting ? "w-1/2" : "w-full"}`} />
+                  </span>
+                  <Step icon="check" dot="bg-primary text-white" name="Sent" date={DATE_FORMAT.format(new Date(request.created_at))} />
+                  <Step
+                    icon={isWaiting ? "clock" : isCancelled ? undefined : "check"}
+                    dot={isWaiting ? "bg-cyan-400 text-background ring-4 ring-cyan-400/25" : isCancelled ? "border-2 border-line bg-surface" : "bg-primary text-white"}
+                    name="With the leader"
+                    date={isWaiting ? "Waiting now" : isCancelled ? "No answer" : "Checked"}
+                    nameClass={isWaiting ? "text-cyan-300" : isCancelled ? "text-muted" : ""}
                   />
-                )}
-                {request.status === "pending" && (
-                  <CancelRequestButton
-                    requestId={request.id}
-                    groupTitle={request.group_title}
-                    onCancelled={replaceRequest}
-                    onOutOfDate={(text) => {
-                      setNotice({ page, text });
-                      setAttempt((value) => value + 1);
-                    }}
+                  <Step
+                    icon={isWaiting ? undefined : look.icon}
+                    dot={isWaiting ? "border-2 border-line bg-surface" : look.dot}
+                    name={isWaiting ? "Answer" : look.label}
+                    date={isWaiting ? "Not yet" : isCancelled ? "By you" : answered}
+                    nameClass={isWaiting ? "text-muted" : look.text}
                   />
+                </ol>
+
+                {/* safety: both texts were typed by people. react shows them as plain text. */}
+                {request.message && (
+                  <p className="rounded-xl border border-line bg-background/50 px-3 py-2 text-sm wrap-break-word whitespace-pre-line">
+                    <span className="font-semibold text-primary">Your message: </span>
+                    {request.message}
+                  </p>
                 )}
-              </div>
-            </li>
-          ))}
+                {request.status === "rejected" && request.review_note && (
+                  <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm wrap-break-word whitespace-pre-line">
+                    <span className="font-semibold text-danger">Reply from the leader: </span>
+                    {request.review_note}
+                  </p>
+                )}
+
+                {/* one row for the buttons. the open answers take a full line under them. */}
+                {(request.answers.length > 0 || isWaiting) && (
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    {/* a request without answers gets no button. */}
+                    {request.answers.length > 0 && (
+                      <MyAnswers
+                        request={request}
+                        onSaved={replaceRequest}
+                        onOutOfDate={(text) => {
+                          setNotice({ page, text });
+                          setAttempt((value) => value + 1);
+                        }}
+                      />
+                    )}
+                    {isWaiting && (
+                      <div className="ml-auto">
+                        <CancelRequestButton
+                          requestId={request.id}
+                          groupTitle={request.group_title}
+                          onCancelled={replaceRequest}
+                          onOutOfDate={(text) => {
+                            setNotice({ page, text });
+                            setAttempt((value) => value + 1);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {/* the page buttons. they draw nothing when there is only one page. */}
       {reply && (
-        <Pagination
-          page={page}
-          totalPages={reply.meta.total_pages}
-          onChange={goToPage}
-          label="Join request pages"
-        />
+        <Pagination page={page} totalPages={reply.meta.total_pages} onChange={goToPage} label="Join request pages" />
       )}
     </div>
   );
