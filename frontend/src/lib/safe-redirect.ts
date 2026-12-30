@@ -107,12 +107,13 @@ export function getAfterAuthPath(next: string | null | undefined, role?: "studen
   const safeNext = readSafeNext(next);
   if (!safeNext) return home;
 
-  // a student cannot open an admin page, so coming back to one would only show "page not found".
-  // this happens when an admin logs out and a student logs in on the same browser.
+  // the saved page can belong to another account, for example after a login ends on a shared computer.
+  // a student comes back only to student pages, and an admin only to admin pages.
+  // anything else opens the home page of the role.
   // the part before "?" is the path. "/admin" and everything under "/admin/" is an admin page.
   const path = safeNext.split("?")[0];
   const isAdminPage = path === ADMIN_AFTER_AUTH_PATH || path.startsWith(`${ADMIN_AFTER_AUTH_PATH}/`);
-  return isAdminPage && role !== "admin" ? home : safeNext;
+  return isAdminPage === (role === "admin") ? safeNext : home;
 }
 
 /**
