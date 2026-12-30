@@ -2,8 +2,8 @@
 "use client";
 
 // borrows the shared button look, the "are you sure?" box, and the three dots picture.
-// borrows Link, to move between pages without a full reload.
-import Link from "next/link";
+// borrows the name that opens a profile and shows a small card on hover.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the three dots picture and the pictures of the two actions.
@@ -59,11 +59,10 @@ export function MemberRow({
         <PersonAvatar userId={member.user_id} name={member.name} className="h-10 w-10" />
         {/* "min-w-0" lets a long name wrap, in place of pushing the row wider. */}
         <div className="min-w-0 flex-1">
-          {/* the name opens the public profile of the member. */}
+          {/* the name opens the public profile of the member, and shows a small card on hover.
+              nothing else happens on a click, so "onClick" is empty. */}
           <p className="text-sm font-semibold wrap-break-word">
-            <Link href={`/users/${member.user_id}`} className="transition hover:text-accent">
-              {member.name}
-            </Link>
+            <StudentNameWithCard id={member.user_id} name={member.name} className="transition hover:text-accent" onClick={() => {}} />
           </p>
           {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
         </div>

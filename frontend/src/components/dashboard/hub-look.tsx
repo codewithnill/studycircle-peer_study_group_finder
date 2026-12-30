@@ -91,6 +91,8 @@ const ICON_PATHS = {
   // an open eye, and an eye with a line through it.
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   eyeOff: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
+  // a closed lock, for things that only members see.
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
   plus: "M12 5v14M5 12h14",
   book: "M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14v-3",

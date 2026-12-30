@@ -21,7 +21,8 @@ import { GroupFiles } from "@/components/files/group-files";
 import { GroupPosts } from "@/components/posts/group-posts";
 // borrows the "Sessions" tab: the planned study times of the group.
 import { GroupSessions } from "@/components/sessions/group-sessions";
-// borrows the top card and the members card of this page.
+// borrows the top card, the "about" card, and the members card of this page.
+import { GroupAboutCard } from "@/components/groups/group-about-card";
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
 // borrows the panel where the leader answers join requests.
@@ -521,20 +522,13 @@ export function GroupView({ groupId }: GroupViewProps) {
             role="tabpanel"
             id="panel-overview"
             aria-labelledby="tab-overview"
-            className="grid items-start gap-5 md:grid-cols-3"
+            // two thirds for "about" and one third for the members, from 768px. both are the same height.
+            className="grid gap-5 md:grid-cols-3"
           >
-            <section
-              aria-labelledby="about-title"
-              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-6 md:col-span-2"
-            >
-              <h2 id="about-title" className="font-display text-lg font-semibold">
-                About this group
-              </h2>
-              {/* whitespace-pre-line keeps the line breaks that the leader typed. */}
-              <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{group.description}</p>
-            </section>
+            <GroupAboutCard group={group} className="md:col-span-2" />
 
             <GroupMembersCard
+              group={group}
               groupId={group.id}
               isMember={group.my_role !== null}
               isLeader={isLeader}
