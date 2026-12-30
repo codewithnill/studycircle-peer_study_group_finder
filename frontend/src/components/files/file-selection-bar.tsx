@@ -182,6 +182,7 @@ export function FileSelectionBar({
       {((isAsking && count > 0) || isDeleting) && (
         <ConfirmBox
           question={`Delete ${filesWord}?`}
+          icon="trash"
           detail="Members of the group will not be able to download them any more."
           cancelLabel="Keep files"
           confirmLabel="Yes, delete"

@@ -4,14 +4,12 @@
 
 // borrows useState from react, to remember whether the request is running or failed, and the ReactNode type.
 import { useState, type ReactNode } from "react";
-// borrows useRouter from next.js, to go to the home page after the logout.
-import { useRouter } from "next/navigation";
 // borrows the one shared api client.
 import { api } from "@/lib/api";
-// borrows the hook that reads the shared login state. clearUser() forgets the person at once.
-import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the one message box of the app, for the "log out?" question.
+import { MessagePopup } from "@/components/ui/message-popup";
 
 // the props of the button.
 type LogoutButtonProps = {
@@ -27,17 +25,18 @@ type LogoutButtonProps = {
 
 /**
  * the "Log out" button of the header and of the account list.
- * it asks the server to cancel the refresh token and clear both cookies, then forgets the person in the app.
+ * it asks the server to cancel the refresh token and clear both cookies, then opens a fresh login page.
  * the logout route is public, so it works even after the 15 minute access cookie has expired.
  */
 export function LogoutButton({ className = "", icon, detail, onLoggedOut }: LogoutButtonProps) {
-  const { clearUser } = useAuth();
-  const router = useRouter();
+  // useState is a react hook. it keeps a value between draws, and a new value draws the button again.
   const [isSending, setIsSending] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+  // true while the "log out?" question is on screen.
+  const [isAsking, setIsAsking] = useState(false);
 
   /**
-   * sends the logout request. the app forgets the person only after the server cleared the cookies.
+   * sends the logout request. the app leaves the page only after the server cleared the cookies.
    */
   async function handleClick() {
     // a second click while a request is running does nothing.
@@ -47,10 +46,13 @@ export function LogoutButton({ className = "", icon, detail, onLoggedOut }: Logo
 
     try {
       await api.post("/auth/logout");
-      // the cookies are gone, so the app forgets the person and goes home.
-      clearUser();
+      // the cookies are gone. the phone menu closes, if this button is inside it.
       onLoggedOut?.();
-      router.push("/");
+      // loads the login page from the start, with no "next" in the address, so the next person
+      // does not land on the page of this one. a full load also empties everything kept in memory.
+      // moving inside the app instead would let the page guard add "next" before the move happens.
+      // "replace" keeps the back button from returning to the private page.
+      window.location.replace("/login");
     } catch {
       // safety: when the server did not answer, the cookies may still be there.
       // the app does not pretend the person is logged out, because on a shared computer
@@ -61,15 +63,15 @@ export function LogoutButton({ className = "", icon, detail, onLoggedOut }: Logo
     }
   }
 
-  // the words of the button, which change while the request runs or after it fails.
-  const label = isSending ? "Logging out..." : hasFailed ? "Retry log out" : "Log out";
+  // the words of the button.
+  const label = "Log out";
 
   return (
     <>
       <button
         type="button"
-        onClick={handleClick}
-        disabled={isSending}
+        // the button only asks. the request is sent after the "yes".
+        onClick={() => setIsAsking(true)}
         className={`${buttonStyles({ variant: "ghost", size: "sm" })} ${className}`}
       >
         {icon}
@@ -78,7 +80,7 @@ export function LogoutButton({ className = "", icon, detail, onLoggedOut }: Logo
             <span className="min-w-0 flex-1">
               <span className="block">{label}</span>
               <span className="block font-sans font-normal text-muted">
-                {hasFailed ? "The server did not answer. Please try again." : detail}
+                {detail}
               </span>
             </span>
             <span aria-hidden="true" className="text-2xl font-normal text-muted">
@@ -89,11 +91,28 @@ export function LogoutButton({ className = "", icon, detail, onLoggedOut }: Logo
           label
         )}
       </button>
-      {/* a hidden message for screen readers when the logout failed. role="alert" makes them say it at once. */}
-      {hasFailed && (
-        <span role="alert" className="sr-only">
-          Log out failed. The server did not answer. Please try again.
-        </span>
+      {isAsking && (
+        <MessagePopup
+          title="Log out?"
+          detail="You will need to log in again."
+          tone="primary"
+          icon="logout"
+          confirmLabel={hasFailed ? "Try again" : "Log out"}
+          busyLabel="Logging out..."
+          isBusy={isSending}
+          onCancel={() => {
+            setIsAsking(false);
+            setHasFailed(false);
+          }}
+          onConfirm={() => void handleClick()}
+        >
+          {/* "role=alert" makes screen readers say the failure at once. */}
+          {hasFailed ? (
+            <p role="alert" className="text-center text-danger">
+              Log out failed. The server did not answer. Please try again.
+            </p>
+          ) : null}
+        </MessagePopup>
       )}
     </>
   );

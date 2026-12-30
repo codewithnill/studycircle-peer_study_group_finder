@@ -9,6 +9,8 @@ import { type FormEvent, useId, useLayoutEffect, useRef, useState } from "react"
 import { isAxiosError } from "axios";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared top part of every popup.
+import { PopupTop } from "@/components/ui/message-popup";
 // borrows the shared box for longer text, with its counter.
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the pictures of the message boxes.
@@ -173,11 +175,11 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
       onKeyDown={(event) => {
         if (event.key === "Escape") event.stopPropagation();
       }}
-      className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border ${result ? result.border : "border-primary/70"} bg-surface p-0 text-left text-sm font-normal whitespace-normal text-foreground shadow-glow backdrop:bg-black/70`}
+      className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden open:flex rounded-2xl border ${result ? result.border : "border-primary/70"} bg-surface p-0 text-left text-sm font-normal whitespace-normal text-foreground shadow-glow backdrop:bg-black/70`}
     >
       {result ? (
         // one of the three full message boxes, in place of the form.
-        <div className="relative flex flex-col items-center gap-3 p-6 pt-8 text-center">
+        <div className="relative flex min-h-0 flex-col items-center gap-3 overflow-y-auto p-6 pt-8 text-center">
           {/* the colored line at the top. */}
           <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${result.bar}`} />
           <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-lg px-2 text-lg text-muted hover:text-foreground">
@@ -195,21 +197,21 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
           </button>
         </div>
       ) : (
-      <div className="flex flex-col gap-4 p-5 sm:p-6">
-        {/* the title and the close button. */}
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={`${id}-title`} className="font-display text-lg font-semibold">
-            Report {targetType}
-          </h2>
-          <button type="button" onClick={onClose} disabled={isSending} aria-label="Close"
-            className="rounded-lg px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
-            ✕
-          </button>
-        </div>
+      <>
+        {/* the colored line at the top, and the close button. both stay still. */}
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
+        <button type="button" onClick={onClose} disabled={isSending} aria-label="Close"
+          className="absolute top-3 right-3 z-10 rounded-lg bg-surface px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
+          ✕
+        </button>
 
         {/* "noValidate" turns off the browser's own messages, so the shared red lines are used. */}
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-          <p className="text-xs text-muted">Only admins see who sent a report.</p>
+        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
+          {/* the middle scrolls. "min-h-0" lets it become smaller than its content. */}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-8 pb-4 sm:px-6">
+            <div className="flex shrink-0 flex-col items-center gap-3">
+              <PopupTop titleId={`${id}-title`} title={`Report ${targetType}`} icon="flag" detail="Only admins see who sent a report." />
+            </div>
 
           {/* a "fieldset" groups the choices, and its "legend" is the question. */}
           <fieldset aria-describedby={reasonError ? `${id}-reason-error` : undefined} className="flex flex-col gap-2">
@@ -257,6 +259,10 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
             onChange={(event) => setDetails(event.target.value)}
           />
 
+          </div>
+
+          {/* the bottom part is outside the scrolling middle, so a problem and both buttons are always in view. */}
+          <div className="flex shrink-0 flex-col gap-3 border-t border-line px-5 py-3 sm:px-6">
           {problem && ProblemIcon && (
             <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger/15 text-danger">
@@ -270,11 +276,11 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
           )}
 
           {/* the quiet choice comes first. */}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} disabled={isSending} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <div className="flex flex-wrap gap-2.5">
+            <button type="button" onClick={onClose} disabled={isSending} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
               Cancel
             </button>
-            <button type="submit" disabled={isSending} className={buttonStyles({ size: "sm" })}>
+            <button type="submit" disabled={isSending} className={`${buttonStyles()} flex-1`}>
               {/* a turning ring while the report is on its way. */}
               {isSending && (
                 <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none" />
@@ -282,8 +288,9 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
               {isSending ? "Sending..." : "Send report"}
             </button>
           </div>
+          </div>
         </form>
-      </div>
+      </>
       )}
     </dialog>
   );

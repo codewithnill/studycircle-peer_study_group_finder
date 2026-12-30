@@ -1,11 +1,10 @@
 // "use client" must be the very first line. the popup reacts to clicks, so it runs in the browser.
 "use client";
 
-// useId makes unique names, useLayoutEffect runs code right when the popup appears or leaves,
-// useRef keeps a link to a box on screen, and useState remembers a value between draws.
-import { useId, useLayoutEffect, useRef, useState } from "react";
-// borrows the shared button look and text box.
-import { buttonStyles } from "@/components/ui/button-styles";
+// useId makes unique names, and useState remembers a value between draws.
+import { useId, useState } from "react";
+// borrows the one message box of the app, and the shared text box.
+import { MessagePopup } from "@/components/ui/message-popup";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
 import { getErrorMessage, getErrorStatus, getFieldErrors } from "@/lib/api-error";
@@ -41,8 +40,6 @@ type ModerationDialogProps = {
  * safety: the server checks the admin role again on every request. this popup only asks first.
  */
 export function ModerationDialog({ question, onClose, onDone }: ModerationDialogProps) {
-  // points at the <dialog> box, to open and close it.
-  const dialogRef = useRef<HTMLDialogElement>(null);
   // a unique start for the ids.
   const id = useId();
   // the typed reason.
@@ -52,14 +49,6 @@ export function ModerationDialog({ question, onClose, onDone }: ModerationDialog
   // the two places where an error can show.
   const [reasonErrors, setReasonErrors] = useState<string[]>([]);
   const [formError, setFormError] = useState("");
-
-  // opens the popup when it appears, and closes it when it leaves.
-  // "showModal" darkens the page and keeps the "tab" key inside.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
 
   // checks the reason and sends the request.
   async function confirm() {
@@ -93,62 +82,43 @@ export function ModerationDialog({ question, onClose, onDone }: ModerationDialog
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-detail`}
-      // "cancel" happens on the "escape" key. the popup is closed by the parent.
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!isBusy) onClose();
-      }}
-      // covers a browser that closes the popup by itself.
-      onClose={() => {
-        if (!dialogRef.current?.open) onClose();
-      }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-sm overflow-y-auto rounded-2xl border border-primary/70 bg-surface p-5 text-sm text-foreground shadow-glow backdrop:bg-black/70"
-    >
-      <div className="flex flex-col gap-3">
-        <h2 id={`${id}-title`} className="font-display text-base font-semibold wrap-anywhere">
-          {question.title}
-        </h2>
-        <p id={`${id}-detail`} className="text-muted wrap-anywhere">
+    <MessagePopup
+      title={question.title}
+      detail={
+        <>
           {question.detail}
           {question.warning && <strong className="font-semibold text-danger"> {question.warning}</strong>}
-        </p>
-
-        {question.needsReason && (
-          <TextAreaField
-            id={`${id}-reason`}
-            label="Reason"
-            rows={2}
-            placeholder="Why this is needed"
-            value={reason}
-            maxLength={REASON_MAX}
-            errors={reasonErrors}
-            errorIcon
-            onChange={(event) => setReason(event.target.value)}
-          />
-        )}
-
-        {formError && (
-          <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-danger">
-            {formError}
-          </p>
-        )}
-
-        <div className="flex flex-wrap justify-end gap-2">
-          {/* "autoFocus" puts the keyboard on the safe choice. */}
-          <button type="button" autoFocus onClick={onClose} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            Cancel
-          </button>
-          {/* off while the request runs, so it cannot be sent twice. */}
-          <button type="button" onClick={() => void confirm()} disabled={isBusy}
-            className={buttonStyles({ variant: question.danger ? "danger" : "primary", size: "sm" })}>
-            {isBusy ? question.busyLabel : question.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </dialog>
+        </>
+      }
+      tone={question.danger ? "danger" : "primary"}
+      confirmLabel={question.confirmLabel}
+      busyLabel={question.busyLabel}
+      isBusy={isBusy}
+      onCancel={onClose}
+      onConfirm={() => void confirm()}
+    >
+      {question.needsReason || formError ? (
+        <>
+          {question.needsReason && (
+            <TextAreaField
+              id={`${id}-reason`}
+              label="Reason"
+              rows={2}
+              placeholder="Why this is needed"
+              value={reason}
+              maxLength={REASON_MAX}
+              errors={reasonErrors}
+              errorIcon
+              onChange={(event) => setReason(event.target.value)}
+            />
+          )}
+          {formError && (
+            <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-danger">
+              {formError}
+            </p>
+          )}
+        </>
+      ) : null}
+    </MessagePopup>
   );
 }

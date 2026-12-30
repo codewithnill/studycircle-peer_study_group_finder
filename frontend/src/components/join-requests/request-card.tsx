@@ -2,11 +2,13 @@
 "use client";
 
 // useState remembers a value between draws. FormEvent is only a type, for a form being sent.
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 // borrows the shared button look, and the labelled box for longer text.
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the one message box of the app.
+import { MessagePopup } from "@/components/ui/message-popup";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
 import { getErrorMessage, getErrorStatus, getFieldErrors } from "@/lib/api-error";
@@ -112,9 +114,7 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
   }
 
   // turns the student down.
-  async function reject(event: FormEvent<HTMLFormElement>) {
-    // stops the browser from reloading the page.
-    event.preventDefault();
+  async function reject() {
     // the same rule as the server, checked here first for a quick answer.
     if (reason.trim().length < REJECT_REASON_MIN_LENGTH) {
       setReasonErrors([`Write at least ${REJECT_REASON_MIN_LENGTH} characters.`]);
@@ -179,8 +179,7 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
       )}
 
       {/* step one: the two buttons, full width on a phone. */}
-      {mode === "idle" && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={() => setMode("reject")} className={buttonStyles({ variant: "outline", size: "sm" })}>
             Reject
           </button>
@@ -192,34 +191,43 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
           >
             Approve
           </button>
-        </div>
-      )}
+      </div>
 
       {/* the "are you sure" question before adding a person. */}
       {mode === "confirm" && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            Add this student to the group? <span className="text-muted">They will see what members see.</span>
-          </p>
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={backToStart} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-              Not now
-            </button>
-            <button type="button" onClick={approve} disabled={isBusy || !canApprove} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Adding..." : "Yes, add"}
-            </button>
-          </div>
-        </div>
+        <MessagePopup
+          title="Add this student to the group?"
+          detail="They will see what members see."
+          tone="primary"
+          cancelLabel="Not now"
+          confirmLabel="Yes, add"
+          busyLabel="Adding..."
+          isBusy={isBusy}
+          isConfirmOff={!canApprove}
+          onCancel={backToStart}
+          onConfirm={approve}
+        >
+          {error ? <p role="alert" className="text-danger">{error}</p> : null}
+        </MessagePopup>
       )}
 
-      {/* the reason form. "noValidate" keeps the browser's own bubbles away, so the message below is used. */}
+      {/* the reason box of a rejection. */}
       {mode === "reject" && (
-        <form onSubmit={reject} noValidate className="flex flex-col gap-3">
+        <MessagePopup
+          title={`Reject ${student.name}?`}
+          detail="The student can read the reason."
+          cancelLabel="Back"
+          confirmLabel="Send rejection"
+          busyLabel="Sending..."
+          isBusy={isBusy}
+          focusField
+          onCancel={backToStart}
+          onConfirm={reject}
+        >
           <TextAreaField
             id={`reason-${request.id}`}
             label="Reason for rejecting"
             rows={3}
-            autoFocus
             placeholder="For example: this group studies only in the evening."
             value={reason}
             maxLength={REJECT_REASON_MAX_LENGTH}
@@ -230,15 +238,8 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
               setReasonErrors([]);
             }}
           />
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={backToStart} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-              Back
-            </button>
-            <button type="submit" disabled={isBusy} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Sending..." : "Send rejection"}
-            </button>
-          </div>
-        </form>
+          {error ? <p role="alert" className="text-danger">{error}</p> : null}
+        </MessagePopup>
       )}
     </li>
   );

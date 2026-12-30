@@ -131,9 +131,11 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
       )}
 
       {isAsking && post.can_delete && (
-        <ConfirmBox tone="danger" question="Delete this post?" detail="This cannot be undone."
+        <ConfirmBox icon="trash" question="Delete this post?" detail="This cannot be undone."
           cancelLabel="No, keep it" confirmLabel="Yes, delete" busyLabel="Deleting..." isBusy={isBusy}
-          onCancel={() => setIsAsking(false)} onConfirm={onDelete} />
+          onCancel={() => setIsAsking(false)}
+          // the box closes first, so a failure line on the page is not hidden behind it.
+          onConfirm={() => { setIsAsking(false); onDelete(); }} />
       )}
 
       {isReporting && <ReportDialog targetType="post" targetId={post.id} onClose={() => setIsReporting(false)} />}

@@ -71,6 +71,8 @@ export function LevelList() {
       reload();
     } catch (failure) {
       setActionError(getErrorMessage(failure));
+      // closes the question, so the failure line on the page can be seen.
+      setConfirmId(null);
     } finally {
       setBusyId(null);
     }

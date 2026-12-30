@@ -5,6 +5,8 @@
 import { useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the one message box of the app.
+import { MessagePopup } from "@/components/ui/message-popup";
 // borrows the error helpers.
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the api call that takes a request back.
@@ -56,32 +58,25 @@ export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutO
 
   return (
     <div className="flex flex-col gap-2">
-      {isAsking ? (
-        <div role="group" aria-label="Confirm cancel" className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">Cancel this request?</span>
-          <button type="button" onClick={cancel} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            {isBusy ? "Cancelling..." : "Yes, cancel"}
-          </button>
-          <button
-            type="button"
-            // the focus starts on the safe choice.
-            autoFocus
-            onClick={() => setIsAsking(false)}
-            disabled={isBusy}
-            className={buttonStyles({ variant: "ghost", size: "sm" })}
-          >
-            Keep it
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setIsAsking(true)}
-          aria-label={`Cancel request for ${groupTitle}`}
-          className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}
-        >
-          Cancel request
-        </button>
+      <button
+        type="button"
+        onClick={() => setIsAsking(true)}
+        aria-label={`Cancel request for ${groupTitle}`}
+        className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}
+      >
+        Cancel request
+      </button>
+      {isAsking && (
+        <MessagePopup
+          title="Cancel this request?"
+          detail={`The leader of ${groupTitle} will not see it any more.`}
+          cancelLabel="Keep it"
+          confirmLabel="Yes, cancel"
+          busyLabel="Cancelling..."
+          isBusy={isBusy}
+          onCancel={() => setIsAsking(false)}
+          onConfirm={cancel}
+        />
       )}
       {error && (
         <p role="alert" className="text-xs text-danger">

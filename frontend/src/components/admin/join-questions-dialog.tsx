@@ -6,10 +6,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 // borrows the shared button look and the shared error and loading states.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared top part of every popup.
+import { PopupTop } from "@/components/ui/message-popup";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
-// borrows the subject tile of the groups table, so the popup shows the same colored square as the row.
-import { Tile } from "@/components/admin/table-parts";
 // borrows the one shared api client, and the error message helper.
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api-error";
@@ -80,30 +80,19 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
       onClose={() => {
         if (!dialogRef.current?.open) onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-primary/50 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-primary/60 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
-      {/* the top band: the title of the popup, and a count once the questions arrive. */}
-      <div className="flex items-center justify-between gap-3 border-b border-line bg-linear-to-r from-primary-strong/25 to-electric/10 px-5 py-4 sm:px-6">
-        <h2 id={`${id}-title`} className="font-display text-lg font-semibold">
-          Join questions
-        </h2>
-        {result.status === "ready" && result.questions.length > 0 && (
-          <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            {result.questions.length} {result.questions.length === 1 ? "question" : "questions"}
-          </span>
-        )}
-      </div>
+      {/* the colored line at the top, and the close button. */}
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-lg px-2 text-lg text-muted hover:text-foreground">
+        ✕
+      </button>
 
-      <div className="flex flex-col gap-4 px-5 py-5 sm:px-6">
-        {/* which group this is, with the same tile and words as its row. */}
-        <div className="flex items-center gap-3">
-          <Tile name={group.subject.name} seed={group.subject.id} />
-          <div className="min-w-0 wrap-anywhere">
-            <p className="font-semibold">{group.title}</p>
-            <p className="text-xs text-muted">
-              {group.subject.name} · Led by {group.leader.name}
-            </p>
-          </div>
+      <div className="flex flex-col gap-4 px-5 pt-8 pb-5 sm:px-6">
+        {/* the picture, the title, and which group this is. */}
+        <div className="flex flex-col items-center gap-3">
+          <PopupTop titleId={`${id}-title`} title="Join questions" icon="question"
+            detail={`${group.title} · ${group.subject.name} · Led by ${group.leader.name}`} />
         </div>
 
         {result.status === "loading" && <LoadingState label="Loading questions..." />}
@@ -144,9 +133,9 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
           </ol>
         )}
 
-        <div className="flex justify-end">
+        <div className="flex">
           {/* "autoFocus" puts the keyboard on this button. */}
-          <button type="button" autoFocus onClick={onClose} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" autoFocus onClick={onClose} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
             Close
           </button>
         </div>

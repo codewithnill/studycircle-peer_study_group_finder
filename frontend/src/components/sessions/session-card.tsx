@@ -13,6 +13,8 @@ import { SessionText } from "@/components/sessions/session-text";
 // borrows the shared button look, the "are you sure?" box, and the text box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
+// borrows the one message box of the app, for the cancel question with its reason.
+import { MessagePopup } from "@/components/ui/message-popup";
 import { FormField } from "@/components/ui/form-field";
 // borrows the status code reader.
 import { getErrorStatus } from "@/lib/api-error";
@@ -122,7 +124,9 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
       onChanged(message);
     } catch (error) {
       // an old screen (403, 404, 409) closes the box, because the choice may no longer exist.
-      if ([403, 404, 409].includes(getErrorStatus(error) ?? 0)) setPanel(null);
+      // a popup also closes, so the failure line on the page is not hidden behind it.
+      const isPopup = panel === "complete" || panel === "cancel";
+      if (isPopup || [403, 404, 409].includes(getErrorStatus(error) ?? 0)) setPanel(null);
       onFailed(error);
     }
     setIsBusy(false);
@@ -284,6 +288,8 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
       {panel === "complete" && (
         <ConfirmBox
           question="Mark this session as completed?"
+          // completing removes nothing, so the box is violet.
+          tone="primary"
           detail="This cannot be undone. After this, the attendance can be marked."
           cancelLabel="Not now"
           confirmLabel="Yes, completed"
@@ -295,20 +301,19 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, on
       )}
 
       {panel === "cancel" && (
-        <div role="group" aria-label="Cancel this session" className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
-          <p className="text-sm font-semibold">Cancel this session? Members will be told. This cannot be undone.</p>
+        <MessagePopup
+          title="Cancel this session?"
+          detail="Members will be told. This cannot be undone."
+          cancelLabel="Keep session"
+          confirmLabel="Yes, cancel it"
+          busyLabel="Cancelling..."
+          isBusy={isBusy}
+          onCancel={() => setPanel(null)}
+          onConfirm={() => run(() => sessions.cancelSession(session.id, reason.trim()), "The session was cancelled.")}
+        >
           <FormField id={`cancel-reason-${session.id}`} label="Reason" optional value={reason}
             maxLength={sessions.REASON_MAX} onChange={(event) => setReason(event.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" autoFocus disabled={isBusy} onClick={() => setPanel(null)} className={toggleButton}>
-              Keep session
-            </button>
-            <button type="button" disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}
-              onClick={() => run(() => sessions.cancelSession(session.id, reason.trim()), "The session was cancelled.")}>
-              {isBusy ? "Cancelling..." : "Yes, cancel it"}
-            </button>
-          </div>
-        </div>
+        </MessagePopup>
       )}
 
       {panel === "attendance" && (

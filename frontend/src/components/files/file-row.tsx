@@ -176,6 +176,7 @@ export function FileRow({
       {isAsking && (
         <ConfirmBox
           question={`Delete "${file.original_name}"?`}
+          icon="trash"
           detail="Members of the group will not be able to download it any more."
           cancelLabel="Keep file"
           confirmLabel="Yes, delete"

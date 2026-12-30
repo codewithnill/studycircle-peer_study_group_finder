@@ -74,8 +74,13 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
   // the student's name is everything before these words, in a join request only.
   const person = type === "join_request_received" ? Math.max(message.indexOf(" asked to join "), 0) : 0;
   const rest = message.slice(person);
+  // a report notice writes the group name after "in" or "the group". looking for those words too
+  // stops a short group name, like "team", from making the wrong word bold.
+  const isReport = type === "report_reviewed";
+  const before = isReport ? ([" in ", "the group "].find((words) => rest.includes(`${words}${group}`)) ?? "") : "";
   // where the group name starts in the rest of the sentence, or -1 when it is not there.
-  const at = group ? rest.indexOf(group) : -1;
+  const found = group ? rest.indexOf(`${before}${group}`) : -1;
+  const at = found >= 0 ? found + before.length : -1;
 
   return (
     <>
@@ -88,7 +93,8 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
       {group && at >= 0 ? (
         <>
           {rest.slice(0, at)}
-          <Name href={group_id === null ? null : `/groups/${group_id}`} onClick={onOpen}>
+          {/* in a report notice the name is only bold, because pressing that notice only marks it as read. */}
+          <Name href={group_id === null || isReport ? null : `/groups/${group_id}`} onClick={onOpen}>
             {group}
           </Name>
           {rest.slice(at + group.length)}
@@ -342,6 +348,7 @@ export function NotificationList() {
       {toDelete && (
         <ConfirmDialog
           title="Delete this notification?"
+          icon="trash"
           detail="It is removed for good and cannot be brought back."
           confirmLabel="Delete"
           busyLabel="Deleting..."
