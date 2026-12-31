@@ -12,7 +12,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { PopupTop } from "@/components/ui/message-popup";
 import { ErrorState } from "@/components/ui/error-state";
 import { TextAreaField } from "@/components/ui/form-field";
-import { WarningIcon } from "@/components/ui/icons";
+import { BanIcon, CheckIcon, WarningIcon } from "@/components/ui/icons";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the part that folds a long text behind a "show more" button.
 import { ShowMore } from "@/components/ui/show-more";
@@ -27,6 +27,8 @@ import { formatTime } from "@/lib/chat-time";
 import { REPORT_REASONS } from "@/lib/reports";
 // borrows the data shapes. "import type" loads no running code.
 import type { AdminReportDetail, ResolveAction } from "@/types/admin";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 // the same limit as the server: 500 characters.
 const NOTE_MAX = 500;
@@ -210,10 +212,7 @@ export function ReportReviewDialog({ reportId, onClose, onDone }: ReportReviewDi
     >
       {/* the colored line at the top, and the close button. both stay still. */}
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
-      <button type="button" onClick={onClose} disabled={sending !== null} aria-label="Close"
-        className="absolute top-3 right-3 z-10 rounded-lg bg-surface px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
-        ✕
-      </button>
+      <CloseButton onClick={onClose} disabled={sending !== null} className="absolute top-3 right-3 z-10" />
 
       {/* the scrolling middle. "min-h-0" lets it become smaller than its content. */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pt-8 pb-3">
@@ -320,9 +319,11 @@ export function ReportReviewDialog({ reportId, onClose, onDone }: ReportReviewDi
           {/* both buttons share the width. */}
           <div className="flex flex-wrap gap-2.5">
             <button type="button" onClick={() => void send("dismiss")} disabled={sending !== null} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+              <BanIcon className="h-4 w-4 text-accent" />
               {sending === "dismiss" ? "Dismissing..." : "Dismiss report"}
             </button>
             <button type="button" onClick={() => void send("resolve")} disabled={sending !== null} className={`${buttonStyles()} flex-1`}>
+              <CheckIcon className="h-4 w-4" />
               {sending === "resolve" ? "Resolving..." : "Resolve"}
             </button>
           </div>

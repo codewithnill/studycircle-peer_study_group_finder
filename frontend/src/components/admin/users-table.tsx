@@ -18,7 +18,7 @@ import { PersonWithCard, ViewProfileButton } from "@/components/admin/user-hover
 // borrows the arrow button with its short list of actions.
 import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
 // borrows the small pictures of the menu rows.
-import { SuspendIcon, TrashIcon, UnsuspendIcon } from "@/components/admin/menu-icons";
+import { SuspendIcon, UnsuspendIcon } from "@/components/admin/menu-icons";
 // borrows the "are you sure?" popup and the shape of its question.
 import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
 // borrows the words and requests of the three account actions.
@@ -35,6 +35,8 @@ import {
 } from "@/lib/admin";
 // borrows the shapes of a user row and of one page.
 import type { AdminUser, Paged } from "@/types/admin";
+// borrows the small drawings of the buttons.
+import { BackIcon, TrashIcon } from "@/components/ui/icons";
 
 // how long typing must pause before the search runs, in milliseconds.
 const TYPING_PAUSE_MS = 400;
@@ -190,9 +192,9 @@ export function UsersTable() {
   function rowActions(user: AdminUser) {
     const items: MenuItem[] = [
       user.status === "suspended"
-        ? { label: "Unsuspend", icon: <UnsuspendIcon />, onSelect: () => ask(unsuspendQuestion(user)) }
-        : { label: "Suspend", icon: <SuspendIcon />, onSelect: () => ask(suspendQuestion(user)) },
-      { label: "Delete account", icon: <TrashIcon />, danger: true, onSelect: () => ask(deleteUserQuestion(user)) },
+        ? { label: "Unsuspend", Icon: UnsuspendIcon, onSelect: () => ask(unsuspendQuestion(user)) }
+        : { label: "Suspend", Icon: SuspendIcon, onSelect: () => ask(suspendQuestion(user)) },
+      { label: "Delete account", Icon: TrashIcon, isDanger: true, onSelect: () => ask(deleteUserQuestion(user)) },
     ];
     return (
       <div className="flex items-center justify-end gap-2">
@@ -249,13 +251,13 @@ export function UsersTable() {
             <EmptyState
               title="No users found"
               message="Try another search or fewer filters."
-              action={hasFilters ? { label: "Clear filters", onClick: clearFilters } : undefined}
+              action={hasFilters ? { label: "Clear filters", isClear: true, onClick: clearFilters } : undefined}
             />
           )}
 
           {/* a page number that is too big, for example from an old link. */}
           {data.meta.total > 0 && data.data.length === 0 && (
-            <EmptyState title="This page has no users" action={{ label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
+            <EmptyState title="This page has no users" action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
           )}
 
           {data.data.length > 0 && (

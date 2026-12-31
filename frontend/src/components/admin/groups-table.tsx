@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // borrows two next.js hooks: useRouter changes the address, and useSearchParams reads its "?a=1" part.
 import { useRouter, useSearchParams } from "next/navigation";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the shared empty, error, and loading states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -19,7 +19,7 @@ import { PersonLink } from "@/components/admin/user-hover-card";
 // borrows the arrow button with its short list of actions.
 import { ActionMenu, type MenuItem } from "@/components/admin/action-menu";
 // borrows the small pictures of the menu rows.
-import { FlagIcon, QuestionsIcon, RestoreIcon, TrashIcon, UnflagIcon } from "@/components/admin/menu-icons";
+import { QuestionsIcon, RestoreIcon, UnflagIcon } from "@/components/admin/menu-icons";
 // borrows the "are you sure?" popup and the shape of its question.
 import { ModerationDialog, type ModerationQuestion } from "@/components/admin/moderation-dialog";
 // borrows the popup that lists the join questions of a group.
@@ -39,6 +39,8 @@ import {
 } from "@/lib/admin";
 // borrows the shapes used here.
 import type { AdminGroup, AdminSubject, GroupStatus, Paged } from "@/types/admin";
+// borrows the small drawings of the buttons.
+import { BackIcon, RetryIcon, FlagIcon, TrashIcon } from "@/components/ui/icons";
 
 // the choices of the status dropdown.
 const STATUS_OPTIONS = [
@@ -215,16 +217,16 @@ export function GroupsTable() {
 
   // every row gets the arrow menu. a removed group can only be restored or read.
   function rowActions(group: AdminGroup) {
-    const view: MenuItem = { label: "View group questions", icon: <QuestionsIcon />, onSelect: () => setQuestionsGroup(group) };
+    const view: MenuItem = { label: "View group questions", Icon: QuestionsIcon, onSelect: () => setQuestionsGroup(group) };
     const items: MenuItem[] =
       group.status === "removed"
-        ? [view, { label: "Restore", icon: <RestoreIcon />, onSelect: () => ask(restoreGroupQuestion(group)) }]
+        ? [view, { label: "Restore", Icon: RestoreIcon, onSelect: () => ask(restoreGroupQuestion(group)) }]
         : [
             view,
             group.is_flagged
-              ? { label: "Remove flag", icon: <UnflagIcon />, onSelect: () => ask(unflagGroupQuestion(group)) }
-              : { label: "Flag for later", icon: <FlagIcon />, onSelect: () => ask(flagGroupQuestion(group)) },
-            { label: "Remove group", icon: <TrashIcon />, danger: true, onSelect: () => ask(removeGroupQuestion(group)) },
+              ? { label: "Remove flag", Icon: UnflagIcon, onSelect: () => ask(unflagGroupQuestion(group)) }
+              : { label: "Flag for later", Icon: FlagIcon, onSelect: () => ask(flagGroupQuestion(group)) },
+            { label: "Remove group", Icon: TrashIcon, isDanger: true, onSelect: () => ask(removeGroupQuestion(group)) },
           ];
     return <ActionMenu label={`Actions for ${group.title}`} items={items} />;
   }
@@ -253,7 +255,8 @@ export function GroupsTable() {
       {subjectsFailed && !error && !isLoading && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 text-sm">
           <p className="text-danger">The subject list did not load.</p>
-          <button type="button" onClick={retrySubjects} disabled={subjectsRetrying} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={retrySubjects} disabled={subjectsRetrying} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <RetryIcon className="h-4 w-4 text-accent" />
             {subjectsRetrying ? "Loading..." : "Load the list again"}
           </button>
         </div>
@@ -283,12 +286,12 @@ export function GroupsTable() {
             <EmptyState
               title="No groups found"
               message="Try fewer filters."
-              action={status || subjectId || flagged ? { label: "Clear filters", onClick: () => go({ status: "", subjectId: "", flagged: "", page: 1 }) } : undefined}
+              action={status || subjectId || flagged ? { label: "Clear filters", isClear: true, onClick: () => go({ status: "", subjectId: "", flagged: "", page: 1 }) } : undefined}
             />
           )}
 
           {data.meta.total > 0 && data.data.length === 0 && (
-            <EmptyState title="This page has no groups" action={{ label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
+            <EmptyState title="This page has no groups" action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
           )}
 
           {data.data.length > 0 && (

@@ -16,6 +16,10 @@ import { getErrorMessage } from "@/lib/api-error";
 // borrows the shapes used here. "import type" loads no running code.
 import type { AdminGroup } from "@/types/admin";
 import type { JoinQuestion } from "@/types/join-request";
+// borrows the small drawings of the buttons.
+import { CloseIcon } from "@/components/ui/icons";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 type JoinQuestionsDialogProps = {
   group: AdminGroup;
@@ -84,9 +88,7 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
     >
       {/* the colored line at the top, and the close button. */}
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
-      <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-lg px-2 text-lg text-muted hover:text-foreground">
-        ✕
-      </button>
+      <CloseButton onClick={onClose} className="absolute top-3 right-3" />
 
       <div className="flex flex-col gap-4 px-5 pt-8 pb-5 sm:px-6">
         {/* the picture, the title, and which group this is. */}
@@ -136,6 +138,7 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
         <div className="flex">
           {/* "autoFocus" puts the keyboard on this button. */}
           <button type="button" autoFocus onClick={onClose} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+            <CloseIcon className="h-4 w-4 text-danger" />
             Close
           </button>
         </div>

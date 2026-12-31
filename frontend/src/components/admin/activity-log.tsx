@@ -17,6 +17,8 @@ import { ADMIN_PAGE_SIZE, readPage, useAdminData } from "@/lib/admin";
 import { formatDay, formatTime, isSameDay } from "@/lib/chat-time";
 // borrows the shapes of one row and of one page. "import type" loads no running code.
 import type { AdminLogEntry, Paged } from "@/types/admin";
+// borrows the small drawings of the buttons.
+import { BackIcon } from "@/components/ui/icons";
 
 // the colors, written as "red, green, blue", so each one can also be made see-through.
 const RED = "248, 113, 113";
@@ -201,11 +203,11 @@ export function ActivityLog() {
             <EmptyState
               title={hasFilters ? "Nothing found" : "No activity yet"}
               message={hasFilters ? "Try other filters." : "Admin actions show up here."}
-              action={hasFilters ? { label: "Clear filters", onClick: () => go({ action: "", type: "", page: 1 }) } : undefined}
+              action={hasFilters ? { label: "Clear filters", isClear: true, onClick: () => go({ action: "", type: "", page: 1 }) } : undefined}
             />
           )}
           {data.meta.total > 0 && data.data.length === 0 && (
-            <EmptyState title="This page is empty" action={{ label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
+            <EmptyState title="This page is empty" action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
           )}
           {data.data.length > 0 && (
             <div aria-busy={isLoading} className={`flex flex-col gap-5 ${isLoading ? "opacity-60" : ""}`}>

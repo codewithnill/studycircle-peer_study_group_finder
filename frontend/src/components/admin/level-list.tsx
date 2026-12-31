@@ -6,7 +6,9 @@ import { useState } from "react";
 // borrows the form that adds or edits a level.
 import { LevelForm } from "@/components/admin/level-form";
 // borrows the shared button look and the "are you sure?" box.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { BackIcon, EyeIcon, EyeOffIcon, PencilIcon, PlusSignIcon } from "@/components/ui/icons";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the shared empty, error, and loading states, and the page buttons.
 import { EmptyState } from "@/components/ui/empty-state";
@@ -82,7 +84,8 @@ export function LevelList() {
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <button type="button" onClick={() => openForm("new")} className={`${buttonStyles()} w-full sm:w-auto`}>
-          + Add level
+          <PlusSignIcon className="h-4.5 w-4.5" />
+          Add level
         </button>
       </div>
 
@@ -113,7 +116,7 @@ export function LevelList() {
 
       {!error && data && data.meta.total === 0 && <EmptyState title="No levels yet" message="Add the first one." />}
       {!error && data && data.meta.total > 0 && data.data.length === 0 && (
-        <EmptyState title="This page is empty" action={{ label: "Go to page 1", onClick: () => setPage(1) }} />
+        <EmptyState title="This page is empty" action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => setPage(1) }} />
       )}
 
       {!error && data && data.data.length > 0 && (
@@ -154,15 +157,18 @@ export function LevelList() {
                       </Pill>
                     </div>
                     <div className="flex flex-wrap gap-2 lg:justify-end">
-                      <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                      <button type="button" onClick={() => openForm(item)} aria-label={`Edit ${item.name}`} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                        <PencilIcon className="h-4 w-4 text-accent" />
                         Edit
                       </button>
                       {item.is_active ? (
-                        <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={`${buttonStyles({ variant: "ghost", size: "sm" })} w-32 whitespace-nowrap`}>
+                        <button type="button" onClick={() => setConfirmId(item.id)} aria-label={`Hide ${item.name}`} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                          <EyeOffIcon className="h-4 w-4 text-amber-400" />
                           Hide
                         </button>
                       ) : (
-                        <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={`${buttonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                        <button type="button" disabled={busyId === item.id} onClick={() => void setActive(item, true)} aria-label={`Show ${item.name} again`} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} w-32 whitespace-nowrap`}>
+                          <EyeIcon className="h-4 w-4 text-emerald-400" />
                           Show again
                         </button>
                       )}

@@ -14,7 +14,9 @@ import { formatTime } from "@/lib/chat-time";
 // borrows the name of a person, which opens the profile and shows a card on hover.
 import { PersonLink } from "@/components/admin/user-hover-card";
 // borrows the shared button, states, page buttons, and dropdown.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { BackIcon, CheckIcon, EyeIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -166,8 +168,9 @@ export function ReportsTable() {
         aria-haspopup="dialog"
         // the longer name tells screen reader users which report the button opens.
         aria-label={`${report.status === "open" ? "Review" : "View"} report ${report.id}`}
-        className={buttonStyles({ variant: "outline", size: "sm" })}
+        className={flatButtonStyles({ variant: "outline", size: "sm" })}
       >
+        {report.status === "open" ? <CheckIcon className="h-4 w-4 text-emerald-400" /> : <EyeIcon className="h-4 w-4 text-accent" />}
         {report.status === "open" ? "Review" : "View"}
       </button>
     );
@@ -202,7 +205,7 @@ export function ReportsTable() {
             />
           )}
           {data.meta.total > 0 && data.data.length === 0 && (
-            <EmptyState title="This page has no reports" action={{ label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
+            <EmptyState title="This page has no reports" action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => go({ page: 1 }) }} />
           )}
           {data.data.length > 0 && (
             <TablePanel
