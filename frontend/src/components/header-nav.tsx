@@ -31,6 +31,9 @@ import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
 import { ClockIcon, FlagIcon, GroupsIcon, LoginIcon, LogoutIcon, PersonAddIcon, PlusIcon, RequestsIcon, SearchIcon, CloseIcon, MenuLinesIcon } from "@/components/ui/icons";
 
+// how long each faint line of the name chip's ring is, out of 100.
+const RING_LINES = [40, 32, 24, 16, 8];
+
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
 const NAV_LINKS = [
@@ -178,10 +181,16 @@ export function HeaderNav() {
           <Link
             href="/profile"
             aria-current={isCurrent("/profile") ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full border bg-surface/70 py-1 pl-1 pr-3 transition hover:border-primary ${
-              isCurrent("/profile") ? "border-primary" : "border-line"
-            }`}
+            // "chip-ring" shows the violet line that runs round the chip. its rules are in globals.css.
+            className="chip-ring flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pr-3 pl-1 transition"
           >
+            {/* the drawing of the running line. "aria-hidden" hides it from screen readers, as it is only decoration. */}
+            <svg aria-hidden="true" className="chip-ring-line">
+              {RING_LINES.map((length) => (
+                // "strokeDasharray" means: an empty part first, then a drawn part of this length.
+                <rect key={length} pathLength={100} strokeDasharray={`0 ${100 - length} ${length} 0`} />
+              ))}
+            </svg>
             <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
             <span ref={chipNameRef} className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
             <span className="sr-only">, my profile</span>
