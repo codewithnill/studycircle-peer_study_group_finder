@@ -4,6 +4,8 @@
 // useId makes a unique name, useLayoutEffect runs code before the screen is painted,
 // useRef keeps a link to a box on screen, and useState remembers a value between draws.
 import { useId, useLayoutEffect, useRef, useState } from "react";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 // the two allowed heights. tailwind only builds class names that are written out in full.
 const CLAMP = { 3: "line-clamp-3", 4: "line-clamp-4" } as const;
@@ -54,8 +56,9 @@ export function ShowMore({ text, lines = 4, className = "" }: ShowMoreProps) {
       {isLong && (
         // "aria-expanded" tells a screen reader whether the text is open.
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}
-          className="text-xs font-semibold text-accent hover:underline">
+          className="flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
           {open ? "Show less" : "Show more"}
+          <ChevronDownIcon className={`h-4 w-4 ${open ? "rotate-180" : ""}`} />
         </button>
       )}
     </div>

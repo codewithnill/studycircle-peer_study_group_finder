@@ -1,5 +1,7 @@
 // borrows the shared button classes, so "Try again" matches every other button in the app.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { RetryIcon } from "@/components/ui/icons";
 
 // the props this component accepts.
 type ErrorStateProps = {
@@ -52,6 +54,7 @@ export function ErrorState({
           onClick={onRetry}
           className={buttonStyles({ variant: "outline" })}
         >
+          <RetryIcon className="h-4 w-4 text-accent" />
           Try again
         </button>
       )}

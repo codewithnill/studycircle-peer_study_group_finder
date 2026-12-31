@@ -10,6 +10,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 // borrows the shared label, error lines, box classes, and aria helper, so the dropdown matches every other field.
 import { describedBy, FieldLabel, FieldMessages, inputClasses } from "@/components/ui/form-field";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon } from "@/components/ui/icons";
 
 // one choice of the dropdown: the value that is saved, and the words that are shown.
 export type SelectOption = {
@@ -369,7 +371,7 @@ export function Select({
                   {/* the cyan tick marks the saved choice. screen readers already hear "selected" from aria-selected. */}
                   {isSelected && (
                     <span aria-hidden="true" className="text-accent">
-                      ✓
+                      <CheckIcon className="h-4 w-4" />
                     </span>
                   )}
                 </li>

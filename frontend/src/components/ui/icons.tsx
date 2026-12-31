@@ -144,6 +144,26 @@ export function PersonIcon({ className }: IconProps) {
   );
 }
 
+/** an open eye, for "View" and "Show again". */
+export function EyeIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </Icon>
+  );
+}
+
+/** a crossed out eye, for "Hide". */
+export function EyeOffIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3 3.6M6.5 7.5A16 16 0 0 0 2.5 12S6 18 12 18a9.5 9.5 0 0 0 3.5-.7" />
+      <path d="M10 10a2.8 2.8 0 0 0 4 4" />
+    </Icon>
+  );
+}
+
 /** a door with an arrow going out, for "Log out". */
 export function LogoutIcon({ className }: IconProps) {
   return (
@@ -200,6 +220,15 @@ export function PlusIcon({ className }: IconProps) {
       <rect x="4" y="4" width="16" height="16" rx="4" />
       <path d="M12 9v6M9 12h6" />
     </Icon>
+  );
+}
+
+/** a large plus sign without a box, for the "Add" button. */
+export function PlusSignIcon({ className }: IconProps) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" className={className}>
+      <path d="M12 4v16M4 12h16" />
+    </svg>
   );
 }
 
@@ -313,10 +342,7 @@ export function NoConnectionIcon({ className }: IconProps) {
 export function LockIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
-      {/* the body of the lock. */}
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      {/* the curved bar on top. */}
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />
     </Icon>
   );
 }
@@ -494,6 +520,79 @@ export function CloseIcon({ className }: IconProps) {
 }
 
 /**
+ * an arrow to the left, for every way back.
+ */
+export function BackIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the long line first, then the head of the arrow. */}
+      <path d="M19 12H5M11 18l-6-6 6-6" />
+    </Icon>
+  );
+}
+
+/**
+ * a key, for setting a password.
+ */
+export function KeyIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      {/* the round head of the key. */}
+      <circle cx="8" cy="15" r="4.500" />
+      {/* the long stem and one tooth. */}
+      <path d="M11 12l9-9M16 7l3 3" />
+    </Icon>
+  );
+}
+
+/**
+ * two sliders, for "filters".
+ */
+export function SlidersIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </Icon>
+  );
+}
+
+/**
+ * a crossed circle, for "dismiss".
+ */
+export function BanIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M6 6l12 12" />
+    </Icon>
+  );
+}
+
+/**
+ * a house, for the home page.
+ */
+export function HomeIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+    </Icon>
+  );
+}
+
+/**
+ * two people, for making a group.
+ */
+export function AddGroupIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 20c0-3.300 2.700-6 6-6s6 2.700 6 6M16 4.300a3.500 3.500 0 0 1 0 6.400M17.500 14.400c2.100.8 3.500 3 3.500 5.600" />
+    </Icon>
+  );
+}
+
+/**
  * a camera, for an online meeting.
  */
 export function VideoIcon({ className }: IconProps) {
@@ -542,25 +641,58 @@ export function DocumentIcon({ className }: IconProps) {
 }
 
 /**
- * a small disk, for "save".
- */
-export function SaveIcon({ className }: IconProps) {
-  return (
-    <Icon className={className}>
-      <path d="M5 3h11l3 3v15H5Z" />
-      <path d="M8 3v5h7M8 21v-7h8v7" />
-    </Icon>
-  );
-}
-
-/**
  * a round arrow, for "try again".
  */
 export function RetryIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
-      <path d="M4 12a8 8 0 1 0 3-6" />
-      <path d="M4 4v4h4" />
+      <path d="M20 11a8 8 0 1 0-2.3 5.700" />
+      <path d="M20 4v7h-7" />
+    </Icon>
+  );
+}
+
+/** a small arrow to the right, for "open this". */
+export function ChevronRightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m9 6 6 6-6 6" />
+    </Icon>
+  );
+}
+
+/** a small arrow to the left, for "one step back". */
+export function ChevronLeftIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m15 6-6 6 6 6" />
+    </Icon>
+  );
+}
+
+/** two arrows to the left, for "one year back". */
+export function DoubleChevronLeftIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m12 6-6 6 6 6M19 6l-6 6 6 6" />
+    </Icon>
+  );
+}
+
+/** two arrows to the right, for "one year on". */
+export function DoubleChevronRightIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m5 6 6 6-6 6M12 6l6 6-6 6" />
+    </Icon>
+  );
+}
+
+/** three lines, for the button that opens the menu on a phone. */
+export function MenuLinesIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </Icon>
   );
 }

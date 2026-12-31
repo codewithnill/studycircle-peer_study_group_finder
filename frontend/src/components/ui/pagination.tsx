@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 // the props of the page buttons. this piece only draws them; the parent decides which items belong to a page.
 type PaginationProps = {
@@ -91,6 +93,7 @@ export function Pagination({ page, totalPages, onChange, label }: PaginationProp
     // "relative" lets the box of hidden pages sit just above this row.
     <nav ref={navRef} aria-label={label} className="relative flex flex-wrap items-center justify-center gap-2">
       <button type="button" disabled={page === 1} onClick={() => choose(page - 1)} className={stepStyle}>
+        <ChevronLeftIcon className="h-4 w-4 text-accent" />
         Previous
       </button>
 
@@ -160,6 +163,7 @@ export function Pagination({ page, totalPages, onChange, label }: PaginationProp
 
       <button type="button" disabled={page === totalPages} onClick={() => choose(page + 1)} className={stepStyle}>
         Next
+        <ChevronRightIcon className="h-4 w-4 text-accent" />
       </button>
     </nav>
   );

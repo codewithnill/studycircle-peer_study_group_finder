@@ -11,6 +11,8 @@ import { createPortal } from "react-dom";
 import { describedBy, FieldLabel, FieldMessages, inputClasses } from "@/components/ui/form-field";
 // borrows the date writer ("5 January 2027") and "today" in bangladesh.
 import { formatExamDate, todayInBangladesh } from "@/lib/exam-date";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { DoubleChevronLeftIcon, ChevronLeftIcon, ChevronRightIcon, DoubleChevronRightIcon } from "@/components/ui/icons";
 
 // the size of the open calendar in pixels, used to place it inside the window.
 const PANEL_WIDTH = 304;
@@ -233,16 +235,16 @@ export function DatePicker({ id, label, value, onChange, errors = [], optional =
 
   // the buttons that change the month or the year.
   const navButtons = [
-    { text: "«", name: "Previous year", months: -12 },
-    { text: "‹", name: "Previous month", months: -1 },
-    { text: "›", name: "Next month", months: 1 },
-    { text: "»", name: "Next year", months: 12 },
+    { Arrow: DoubleChevronLeftIcon, name: "Previous year", months: -12 },
+    { Arrow: ChevronLeftIcon, name: "Previous month", months: -1 },
+    { Arrow: ChevronRightIcon, name: "Next month", months: 1 },
+    { Arrow: DoubleChevronRightIcon, name: "Next year", months: 12 },
   ];
 
-  function navButton({ text, name, months }: (typeof navButtons)[number]) {
+  function navButton({ Arrow, name, months }: (typeof navButtons)[number]) {
     return (
       <button key={name} type="button" aria-label={name} className={NAV_BUTTON} onClick={() => setFocused(addMonths(focused, months))}>
-        {text}
+        <Arrow className="mx-auto h-4 w-4" />
       </button>
     );
   }

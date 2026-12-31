@@ -6,6 +6,10 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { CheckIcon, CloseIcon, RetryIcon } from "@/components/ui/icons";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 // the drawings for the round picture at the top. each one is a line drawing on a 24 by 24 grid.
 const ICONS = {
@@ -156,10 +160,7 @@ export function MessagePopup({
       <div className="relative flex flex-col items-center gap-3 p-6 pt-8">
         {/* the colored line at the top. */}
         <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${look.bar}`} />
-        <button type="button" onClick={onCancel} disabled={isBusy} aria-label="Close"
-          className="absolute top-3 right-3 rounded-lg px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
-          ✕
-        </button>
+        <CloseButton onClick={onCancel} disabled={isBusy} className="absolute top-3 right-3" />
         {/* without a chosen picture, the look picks one. */}
         <PopupTop titleId={`${id}-title`} title={title} detailId={`${id}-detail`} detail={detail} tone={tone}
           icon={icon ?? (tone === "danger" ? "warning" : "check")} />
@@ -168,10 +169,13 @@ export function MessagePopup({
         {/* the quiet choice comes first. both buttons share the width. */}
         <div className="mt-2 flex w-full flex-wrap gap-2.5">
           <button ref={cancelRef} type="button" onClick={onCancel} disabled={isBusy} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+            <CloseIcon className="h-4 w-4 text-danger" />
             {cancelLabel}
           </button>
           {/* off while the request runs, so it cannot be sent twice. */}
           <button type="button" onClick={onConfirm} disabled={isBusy || isConfirmOff} className={`${look.button} flex-1`}>
+            {/* a round arrow for a new try, and a tick for every "yes". */}
+            {confirmLabel === "Try again" ? <RetryIcon className="h-4 w-4" /> : <CheckIcon className="h-4 w-4" />}
             {isBusy ? busyLabel : confirmLabel}
           </button>
         </div>
