@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (30 December 2026):** added tests 264 to 270 for report notices, report sorting, and freed emails. They are written but not done yet. Before that (29 December 2026): added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
+**Last change (1 January 2027):** added tests 271 to 275 for the group search of the admin. They are written but not done yet. Before that (30 December 2026): added tests 264 to 270 for report notices, report sorting, and freed emails. They are written but not done yet. Before that (29 December 2026): added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -20,6 +20,7 @@
 | 16 | Not done yet | 229 to 238 | Contact routes. Written on 29 December 2026 from the code, and not run in Postman yet. Each contact route allows 3 calls in 10 minutes. |
 | 17 | Not done yet | 239 to 263 | Account security, remember me, and the messages inbox. Written on 29 December 2026 from the code, and not run in Postman yet. Test 263 removes Rafi from the round 17 group. |
 | 18 | Not done yet | 264 to 270 | Report notices, report sorting, and freed emails. Written on 30 December 2026 from the code, and not run in Postman yet. |
+| 19 | Not done yet | 271 to 275 | The group search of the admin. Written on 1 January 2027 from the code, and not run in Postman yet. |
 
 ## 7. Test Details
 
@@ -1285,3 +1286,77 @@ POST http://localhost:3000/api/v1/auth/register
 ```
 
 **Expected:** status `200`, then `201` with a new id.
+
+---
+
+**Round 19 setup.** No new data is needed. Log in as the admin, and pick one group from the list without a search. Write down a word of its title, a word of its topic, and its leader's first name.
+
+---
+
+### Test 271 — Search by group name
+
+**What it is for:** the box finds a group by its title.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TITLE_WORD
+```
+
+**Expected:** status `200`. The picked group is in the list, and `meta.total` is smaller than without `q`. The same word in capital letters gives the same total.
+
+---
+
+### Test 272 — Search by topic
+
+**What it is for:** the topic is searched too.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TOPIC_WORD
+```
+
+**Expected:** status `200`. The picked group is in the list.
+
+---
+
+### Test 273 — Search by leader name
+
+**What it is for:** the leader is searched too.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=LEADER_NAME
+```
+
+**Expected:** status `200`. Every group in the list has the word in its title, its topic, or its leader's name.
+
+---
+
+### Test 274 — Search with a filter
+
+**What it is for:** the search and a filter work together.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TITLE_WORD&status=removed
+```
+
+**Expected:** status `200`. Only removed groups that match are listed. The list may be empty.
+
+---
+
+### Test 275 — A search text that is too long
+
+**What it is for:** the length limit.
+
+**Before:** log in as the admin. Replace `LONG_TEXT` with 256 letters.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=LONG_TEXT
+```
+
+**Expected:** status `400`, with a `q` field error.

@@ -2,16 +2,16 @@
 
 **What this file is for:** starting the frontend and building its shared frame: versions, project setup, Axios, the env files, layouts, login and sign up, the automatic refresh, and the protected pages. It also holds the traps, folder tree, commands, troubleshooting, notes, rules, and old change log of the whole frontend.
 
-**Last change (30 December 2026):** logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
+**Last change (1 January 2027):** added the shared button and icon rules, the header name chip line, and the landing page changes (Decision 64, Step 52). Before that (30 December 2026): logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` (this file) | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56 | 23 to 30, 43 to 44 |
-| `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61 | 36 to 42, 46 to 49 |
+| `nextjs_setup_1_foundation.md` (this file) | 6 to 21, 64 | 1 to 22, 52 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65 | 23 to 30, 43 to 44, 53 |
+| `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 67 | 36 to 42, 46 to 49, 55 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`.
 
@@ -994,6 +994,23 @@ studycircle-peer_study_group_finder/
 
 ---
 
+## Decision 64 and Step 52 — Shared buttons, icons, the name chip, and the landing page (1 January 2027)
+
+**What problem this solves:** the same action looks the same on every page, so a student learns it once while finding or managing a study group.
+
+| Question | Decision |
+|---|---|
+| Short buttons | `flatButtonStyles()` in `components/ui/button-styles.ts`: smaller corners and a colored icon. Tall buttons stay round. The buttons of the group top card stay round too |
+| Drawings | One drawing for one meaning, all in `components/ui/icons.tsx`. No typed marks such as a check or an arrow |
+| Closing a popup or a drawer | `components/ui/close-button.tsx`: a gray cross with no border |
+| Name chip in the header | A violet line runs round it at one steady speed, on hover, on keyboard focus, and on `/profile`. The rules are `.chip-ring` in `app/globals.css` |
+| Log out in the header | It has a border, like the other header buttons |
+| Landing page | The text was matched to the built features. "How it works" and the features use `components/landing/pattern-card.tsx`. The example cards are `group-demo-card.tsx` and `demo-cards.tsx`. The footer was redrawn |
+
+**Check it:** move the mouse over the name chip, then open `/profile`. With animations turned off on the computer, the chip shows a still ring. Run `npm run lint` and `npm run build` in `frontend/`.
+
+---
+
 ## Change Log
 
 > This change log comes from the old single file. In it, "this file" means that old file.
@@ -1015,3 +1032,4 @@ studycircle-peer_study_group_finder/
 | v2 (edit) | 26 December 2026 | The Sessions tab with the clock, attendance, and PDF and Excel reports (Decisions 41 and 42, Step 34), the Posts tab (Decision 43, Step 35), the shared tick box, the danger confirm box, four members at once on the members card, the scrolling tab bar, a new trap, four notes, and the new files in the folder tree. No package added. |
 
 | (none) | 30 December 2026 | Logout asks first and opens a fresh login page. A saved `next` page is used only when it fits the role, and a new account ignores it. |
+| (none) | 1 January 2027 | Decision 64 and Step 52: shared buttons and icons, the gray close cross, the name chip line, and the landing page changes. |

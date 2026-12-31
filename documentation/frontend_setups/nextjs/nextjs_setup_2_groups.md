@@ -2,16 +2,16 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (30 December 2026):** confirm questions are now popups, the report form has the new popup style, and member actions have icons. Before that (29 December 2026): added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (1 January 2027):** added the new look of the group pages and the close, archive, and reopen buttons (Decision 65, Step 53). Before that (30 December 2026): confirm questions are now popups, the report form has the new popup style, and member actions have icons. Before that (29 December 2026): added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` (this file) | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
-| `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
+| `nextjs_setup_1_foundation.md` | 6 to 21, 64 | 1 to 22, 52 |
+| `nextjs_setup_2_groups.md` (this file) | 22 to 31, 54 to 56, 62, 65 | 23 to 30, 43 to 44, 50, 53 |
+| `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 63, 67 | 36 to 42, 46 to 49, 51, 55 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`. The rules in Part 10 apply to this file too.
 
@@ -407,3 +407,20 @@ No package was added. **Checks that passed:** `npm run lint` and `npm run build`
 | Report form | The middle scrolls. The problem box, "Cancel", and "Send report" stay at the bottom. The result cards did not change |
 
 This replaces "asks in place" wherever an older decision says it. No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Decision 65 and Step 53 — The new group pages and the status buttons (1 January 2027)
+
+**What problem this solves:** a student can judge a group faster, and a leader can stop a finished group from showing up in search.
+
+| Part | Rule |
+|---|---|
+| Group top card | The subject square, the title, the labels, and the buttons, then one strip with the leader, the exam date, and the member count. "Copy link" is `components/groups/copy-link-button.tsx` |
+| Overview tab | `group-about-card.tsx` beside `group-members-card.tsx`. A non-member sees the seats and the leader (`group-members-preview.tsx`) |
+| Search and create | New group cards on `/groups`. The create and edit page is one form |
+| Join requests | New request cards. On a wide screen the list can be made wider by pulling its line (`components/join-requests/resize-handle.tsx`). The width is saved in the browser |
+| Close, Archive, Reopen | `group-status-buttons.tsx`, for the leader, at the right of the strip. An open group has "Close group" and "Archive". A closed group has "Reopen" and "Archive". An archived group has none |
+| Asking first | The shared message popup. "Archive" is red, because it cannot be undone |
+| Member circles | The leader of an open or closed group does not see them in the strip, so the buttons fit in one row |
+| Routes used | `POST /groups/:id/close`, `/archive`, and `/reopen` (`lib/group-status.ts`) |
+
+**Check it:** log in as a leader of a test group. Close it, then reopen it. Closing also rejects waiting requests and cancels coming sessions, and reopening does not bring them back. Archive cannot be undone, so use a group that is not needed.

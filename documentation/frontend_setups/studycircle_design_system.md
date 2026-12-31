@@ -2,7 +2,7 @@
 
 **What this file is for:** the look of the frontend (colors, fonts, parts, and page rules). Read it before building or styling any page.
 
-**Last change (30 December 2026):** one popup style for every question (Part 30), icons in menus and member actions, the sort list of the reports table, and the report notice. Before that (29 December 2026), added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
+**Last change (1 January 2027):** button, icon, menu, and popup rules, plain subject chips, the name chip line, and the new group, search, profile, and admin looks (Part 34, and Parts 3, 5, 12, 14, 16, 18, 19, 21, 22, 24, and 30). Before that (30 December 2026): one popup style for every question (Part 30), icons in menus and member actions, the sort list of the reports table, and the report notice. Before that (29 December 2026), added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
 
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
@@ -114,7 +114,7 @@ It returns class names, so it works on both `<Link>` and `<button>`.
 |---|---|---|
 | `primary` (the default) | Violet-to-blue gradient, white text, soft violet glow | The main action of a section: Sign up, Create, Save |
 | `outline` | Thin border, dark card color | A second action next to a primary one: Log in, Cancel, Try again |
-| `ghost` | No border, muted text | Small, quiet actions |
+| `ghost` | No border, muted text | Old quiet actions. New buttons use `outline`, because every button has a border (Part 34) |
 | `danger` | Solid red, dark text | Only the final "yes" of a delete or another harmful action |
 
 **One primary button per area.** Two gradient buttons side by side fight for attention.
@@ -180,7 +180,7 @@ The words "Online" and "In person" are the same words the group search filter us
 ### Check circles (benefit lists)
 
 ```tsx
-<span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent">✓</span>
+<span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-bold text-accent"><CheckIcon /></span>
 ```
 
 ### Number squares (steps)
@@ -364,7 +364,7 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 |---|---|
 | Closed box | The same look as a text box, with a small chevron on the right that turns up when open. Grey placeholder words ("Choose") while nothing is chosen. |
 | Open list | `rounded-xl border border-line bg-surface p-1 shadow-glow`, as wide as the box, **always below it**, at most 256px tall (about 7 choices), with a thin dark scrollbar. It is drawn at the end of `<body>` through a portal, so no clipping box can cut it off, and it follows the box when the page scrolls. |
-| Choices | At least 40px tall (easy to tap). The highlighted one gets `bg-surface-raised`, and the saved one has a cyan ✓. |
+| Choices | At least 40px tall (easy to tap). The highlighted one gets `bg-surface-raised`, and the saved one has a cyan tick (`CheckIcon`). |
 | Optional fields | Pass `emptyOptionLabel` (for example "None"), so a student can take a choice back. |
 | Keyboard | The select-only combobox pattern of the W3C ARIA guide: arrows, Home, End, Enter, Space, Escape, Tab, and jump by typing. |
 
@@ -399,7 +399,7 @@ The primary button, full width on phones and on the right from 640px. It holds a
 
 An eye icon button sits inside the right end of the box (`EyeIcon` and `EyeOffIcon`, SVG in the code). The open eye means "click to show", the crossed-out eye means "click to hide". Edge's own extra eye is hidden with `[&::-ms-reveal]:hidden`.
 
-On sign up, a "Confirm password" box follows the rules card, with its own eye. A match shows a cyan line, `text-xs font-medium text-accent` ("✓ Passwords match"). A mismatch shows the normal red error line, but only after the student leaves the box or presses send.
+On sign up, a "Confirm password" box follows the rules card, with its own eye. A match shows a cyan line, `text-xs font-medium text-accent` (a drawn tick and "Passwords match"). A mismatch shows the normal red error line, but only after the student leaves the box or presses send.
 
 ### The password strength meter and rules card (sign up only)
 
@@ -411,7 +411,7 @@ On sign up, a "Confirm password" box follows the rules card, with its own eye. A
 | Good (12 to 15 characters) | 3 | `bg-electric` | `text-foreground` |
 | Strong (16 or more) | 4 | `bg-accent` | `text-accent` |
 
-Violet and electric blue are used only for the bars, because small text in those colors is hard to read on the dark card. The rules card is an inner box (`rounded-xl border border-line bg-background/60 p-4`) with no visible title (the list has `aria-label="Password rules"`). Each rule shows an empty ring, then a cyan ✓ when met. Missing rules turn red only after a failed send, never while typing.
+Violet and electric blue are used only for the bars, because small text in those colors is hard to read on the dark card. The rules card is an inner box (`rounded-xl border border-line bg-background/60 p-4`) with no visible title (the list has `aria-label="Password rules"`). Each rule shows an empty ring, then a cyan tick when met. Missing rules turn red only after a failed send, never while typing.
 
 ### Messages inside a form
 
@@ -427,7 +427,7 @@ Violet and electric blue are used only for the bars, because small text in those
 | Part | Rule |
 |---|---|
 | Frame | Its own slim header and **no footer**, so nothing pulls the student away from the form |
-| Slim header | Full width like the landing header: the logo on the left (a link home), and one `outline` `sm` button on the right ("← Back to home", "← Home" on phones). No site links, no Log in or Sign up buttons. |
+| Slim header | Full width like the landing header: the logo on the left (a link home), and one `outline` `sm` button on the right ("Back to home", "Home" on phones, with a drawn back arrow). No site links, no Log in or Sign up buttons. |
 | Card | `rounded-3xl border border-line bg-surface shadow-glow`, at most `max-w-5xl`, two columns from 768px (`md:grid-cols-[5fr_6fr]`): the photo on the left, the forms on the right |
 | Photo panel | The photo with a dark shade from the bottom (`bg-linear-to-t from-background`), and over it a cyan label, a title (`font-display text-3xl font-bold`), and one line of `text-muted`. Hidden on phones. |
 | Forms | Slide between each other from 768px. On phones, a "Log in \| Sign up" switch on top, and the form fades in. |
@@ -442,13 +442,12 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 
 | Part | Rule |
 |---|---|
-| Card | `rounded-2xl border border-line bg-surface p-6 shadow-glow sm:p-8` |
-| Columns | From 1024px: the words on the left and the facts in a 17rem column on the right. One column below that. |
-| Left | The chips (subject, level, mode, and closed or archived), the title, the topic, the leader line, and the location for an in-person group |
-| Leader line | "Led by [name]", then "(you)" for the leader or "You're a member" for a member, in `text-accent`. The role is never written a second time. |
-| Fact boxes | `rounded-xl border border-line bg-background/60 p-4`. Exam: the days left, large and in `text-accent`, with the date. Members: "2 of 10", with "(Full)" when no seat is left. There is no separate seats box. |
-| Member circles | Inside the Members box, for members only |
-| Bottom line | Above it a `border-line` divider: "Created [date]" on the left, and the primary "Open chat" button with the chat icon on the right. On phones the button takes the full width. Only members get the button. The leader also gets "Edit group" (`outline`) before it, except on an archived group. |
+| Card | `rounded-2xl border border-line bg-surface` with a thin violet to cyan line on top, and a soft shadow in the mode color (cyan online, violet in person) |
+| Upper part | A square with the subject letters, the title, "Subject:" and "Topic:", then the labels (mode, level, Full, Closed or Archived) and a note for a closed or archived group |
+| Upper right | "Copy link", then "Edit group" (leader, not on an archived group) and "Open chat" (members), or the join button. These buttons stay round |
+| Lower strip | "Led by [name]" with "(you)" or "You're a member", the exam date with the days left, "2 of 10 members", and the member circles (members only, but not the leader of an open or closed group) |
+| Right end of the strip | The leader's status buttons (Close group, Archive, or Reopen), or "Report group" for others |
+| Names | The leader's name opens the profile card on hover. It is never underlined |
 
 ---
 
@@ -458,7 +457,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 |---|---|
 | Place | From 640px: a floating window at the bottom right (`sm:right-5 sm:bottom-5 sm:w-96 sm:h-136`), at most the screen height minus 6rem. On phones it covers the whole screen. The page behind it does not move. |
 | Frame | `bg-surface`, and from 640px `rounded-2xl border border-primary/70 shadow-glow`, so it stands apart from the page |
-| Top bar | `bg-surface-raised` with a bottom line: the group avatar and name (cut with "...", both open the group page), an arrow menu beside the name (View group, Mute or Unmute, Report chat (not for the leader), Leave group, each with an icon), and a ✕ button labelled "Close chat" |
+| Top bar | `bg-surface-raised` with a bottom line: the group avatar and name (cut with "...", both open the group page), an arrow menu beside the name (View group, Mute or Unmute, Report chat (not for the leader), Leave group, each with an icon), and a gray cross button labelled "Close chat" |
 | Keyboard | The focus moves into the window when it opens. Escape closes it. |
 | Own messages | On the right, a violet to blue gradient with white text |
 | Other messages | On the left, `border-line bg-surface-raised` |
@@ -483,7 +482,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Live search | No Search button. Dropdowns and dates run at once, typed text after a 0.4 second pause. Earlier cards stay on screen, faded to 60%, while newer ones load. |
 | Result line | "All open groups" with no search or filter, otherwise the number, like "2 groups found". "Sort by" is on the right. |
 | Cards | One column on phones, two from 640px, three from 1024px. The whole card is one link. |
-| Group card | Chips, title, one line of topic, location, up to 3 lines of description (`line-clamp-3`), then the exam and seats boxes at the bottom. A full group says "Full" in red. |
+| Group card | Labels, title, subject and topic, leader, place, up to 3 lines of description, a seats bar that grows from 0, and the time left before the exam. The whole card is one link |
 | Pages | The shared pagination (Part 20). Shown only when there is more than one page. |
 | Placeholders | Place names in examples are American, for example "Boston" |
 
@@ -514,7 +513,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Answer words | They say what happens: "Keep member" or "Yes, remove", "Cancel" or "Yes, make leader", "Stay" or "Yes, leave" |
 | "Leave group" | At the bottom of the members card, with the log out icon |
 | Notice | One notice at the top of the members card, scrolled into view |
-| Edit page | The same column and form card as `/groups/new`, titled "Edit group". "Save changes" has no icon. "Cancel" stands beside it, and below it on phones. |
+| Edit page | The same column and form card as `/groups/new`, titled "Edit group". "Save changes" has a tick icon. "Cancel" stands beside it, and below it on phones. |
 
 ---
 
@@ -530,7 +529,7 @@ One column, in this order: the page title, the stat boxes, "Upcoming sessions", 
 | Exam countdown | The 3 nearest exam dates, each a link to its group. Hidden when no group has a coming exam. |
 | Groups | 12 cards a page: one column on phones, two from 640px, three from 1024px. A closed group is labelled "Closed". |
 | Filter buttons | A row of small buttons, one choice on. `rounded-lg border px-3.5 py-1.5 text-xs font-semibold`. On: `border-accent/40 bg-accent/10 text-accent`, with `aria-pressed`. |
-| Clear filters | A `ghost` `sm` button with a small cross inside a circle. Shown only when a filter button is on. The search box has its own cross. |
+| Clear filters | An `outline` `sm` button with a colored cross icon. Shown only when a filter button is on. The search box has its own cross. |
 | Nothing matches | The empty state "No matching ...", with "Clear filters" only when a filter button is on |
 
 ---
@@ -576,7 +575,7 @@ Outside this Part, extra Tailwind colors are used only where Parts 26 and 27 say
 | Limit line | "You can upload up to 10 files at once." in a cyan pill, so it is seen before choosing |
 | Chosen files | One row each with the icon, name, size, and "Remove". A problem shows under it in `text-danger`. |
 | Progress | A thin rounded bar in `accent`, then "Checking the file..." at 100% |
-| File row | Icon, name, type and size, uploader and date. "Download" (`outline`) and "Delete" (`ghost`). Stacked below 640px. |
+| File row | Icon, name, type and size, uploader and date. "Download" and "Delete", both small bordered buttons with a colored icon. Stacked below 640px. |
 | Ticked row | `border-primary bg-primary/10` |
 | Delete multiple | At first only an `outline` button on the right. After a press: "Select all on this page", the number ticked, "Delete selected", and "Cancel". |
 | Confirm | The shared confirm box: "Keep files" and "Yes, delete", with "Deleting... 2 of 5" while it runs |
@@ -615,8 +614,9 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 | Order | Top card, edit form (only while editing), subjects and completeness ring, suggested groups, account card |
 | Completeness ring | `h-36 w-36`, a cyan arc with the percent inside. It counts up from 0 in 1.5 seconds, slow at both ends, and stays still when reduce motion is on. |
 | Below 100% | A button for each missing item, which jumps to it |
-| At 100% | "Your profile is complete" with a tick, and "Find study groups" |
-| Subjects and ring | Side by side from 1024px, one below another on smaller screens |
+| At 100% | The progress card is hidden, the subjects card takes the full width, and a "Profile complete" label stands beside the name (not for an admin) |
+| Subjects and ring | Side by side from 1024px while the ring shows, one below another on smaller screens |
+| Own subject labels | Plain dark (`border-line bg-surface-raised`), with a red remove cross |
 | Account card | Rows for the email with "Copy email" (then "Copied"), "View public profile", and a red "Log out" |
 
 ### Another student's page
@@ -624,10 +624,10 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 | Part | Rule |
 |---|---|
 | "You and ..." card | Two overlapping circles and the full name, then three boxes: Department, Year of study, Subjects. One column below 768px. |
-| A matching box | `border-accent/50` with a cyan icon, and "Same ✓" or "2 in common" |
+| A matching box | `border-accent/50` with a cyan icon, and "Same" with a drawn tick, or "2 in common" |
 | A box with no match | A plain border, and "Different", "None in common", "Not added" (they have not filled it), or an "Add yours" link |
-| Subject chips | A shared subject is cyan with a ✓, so the mark does not depend on color alone |
-| Groups you are both in | One row per group with title, subject, and mode, two per row from 768px. With none, "Find study groups". |
+| Subject chips | All plain dark. A shared one has a cyan border, bold words, and a cyan tick, so the mark does not depend on color alone |
+| Groups you are both in | One card per group with title, subject, and mode, all in one violet look, two per row from 768px. With none, "Find study groups". |
 | Own public view | Only the top card and the subjects, with "Edit my profile" |
 
 ---
@@ -653,7 +653,7 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 | Switch | `role="switch"`, `h-6 w-11`, violet when on, in a card with a title and one line of help |
 | Card | `rounded-2xl border bg-surface/70 p-5`. A pinned post has a cyan border (`border-accent/40`) and a "Pinned" chip. |
 | Writer line | Name circle, name (no underline), a violet "Leader" chip, then the time and "x hours ago" |
-| Message | 3 lines, then "View full" |
+| Message | 3 lines, then "Show more" |
 | Menu | The three dots in a round button, with the same rows as the session menu |
 | Danger confirm | `ConfirmBox` with `tone="danger"`: the red message popup (Part 30) |
 | Writing box | `rounded-2xl border border-primary/50`, with "Cancel" and "Post" or "Save changes" on the right |
@@ -682,7 +682,7 @@ On admin pages, a person shows with a circle and a name. Both open the profile, 
 | Row edge | The first cell of a table row has a left edge in the status color |
 | Reports table | Columns: Item (with "Report #"), Reason, Sent by, Reported on (day and time), Status |
 | Sort list | Beside the three report filters: "Oldest first" (the default) or "Newest first" |
-| Report popup | A colored top line, a fixed ✕, a scrolling middle, and full width buttons fixed at the bottom |
+| Report popup | A colored top line, a fixed gray cross, a scrolling middle, and full width buttons fixed at the bottom |
 | Actions menu | A small arrow button on the row. Every row of the menu has an icon (`components/admin/menu-icons.tsx`). It closes with Escape, moves with the arrow keys, and shows harmful actions in red |
 | Question popup | The message popup (Part 30), with a red warning when it cannot be undone, and a reason box when needed |
 | Impact cards | Four stat cards in pink, cyan, green, and amber, under a small violet heading, above the growth graph. No number: "Not enough data yet" |
@@ -693,7 +693,7 @@ On admin pages, a person shows with a circle and a name. Both open the profile, 
 | Part | Rule |
 |---|---|
 | Color | `pink-400` for stars and bars |
-| Buttons on the card | Member: "★ Rate this session". Leader: "★ 4.3 · 3 reviews", or "No reviews yet" |
+| Buttons on the card | Member: "Rate this session". Leader: "4.3 · 3 reviews", or "No reviews yet". Both with a star icon |
 | Form | Opens inside the session card: five star radio buttons with the words Poor, Fair, Okay, Good, Great, an optional comment, a lock line about the hidden name, "Not now" and "Send review" |
 | Own review | "Your review" with the stars, the comment, and "Edit" |
 | Leader summary | The average, a bar for each star count from 5 to 1, "Names are hidden.", and a scrolling list |
@@ -731,7 +731,7 @@ The "Contact us" section of the landing page (`components/contact/`), after the 
 
 | Part | Rule |
 |---|---|
-| Box | `max-w-md`, centered over a dark page, with a thin colored top line and a ✕ |
+| Box | `max-w-md`, centered over a dark page, with a thin colored top line and a plain gray cross |
 | Middle | A round picture, the title, and one line. A reason box or an error goes below |
 | Buttons | The quiet choice first, both the same width |
 | Color | Red (`danger`) for harmful actions, violet (`primary`) for the others |
@@ -765,6 +765,25 @@ Forgot password, reset password, change password, and change email share one lay
 
 ---
 
+## Part 34. Buttons, Icons, Menus, and Labels
+
+These rules apply to every page. Where an older Part says something else, this Part wins.
+
+| Part | Rule |
+|---|---|
+| Border | Every button has a border. The exceptions: "Show more", "Load more", "Use another email", "All requests", "Clear" and "Today" in the date box, the "Log out" rows of the phone menu and the profile, and the popup cross |
+| Icon | Every button has an icon, except "Save answers". A filled button has a white icon. A small bordered button has a colored icon only |
+| Corners | Small buttons use `flatButtonStyles()`. Tall buttons, and the buttons of the group top card, stay round |
+| Drawings | One meaning has one drawing, from `components/ui/icons.tsx`. No typed marks, except the rating stars and the pin mark of pinned posts and chats |
+| Three dot menus | `MENU_BOX`, `MENU_ITEM`, and `MENU_DANGER` from `components/ui/row-menu.tsx` |
+| Popup cross | `components/ui/close-button.tsx`: gray, no border, brighter on hover |
+| Long popups | The middle scrolls. The cross and the bottom buttons stay in place (report and join questions popups) |
+| Name chip in the header | `.chip-ring` in `globals.css`: a violet line runs round at one steady speed on hover, focus, and on the profile page. Still when animations are turned off |
+| Colored cards | Student pages use the stat colors of `components/dashboard/hub-look.tsx`. Avoid many colors side by side: a list of the same kind of thing uses one color |
+| Names | Never underlined. A person has the same avatar color everywhere |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -785,3 +804,4 @@ Forgot password, reset password, change password, and change email share one lay
 | (none) | 29 December 2026 | Part 28 (the contact section). |
 | (none) | 29 December 2026 | Parts 29 to 33, the chat window menu, and the attendee names. |
 | (none) | 30 December 2026 | One message popup for every question, menu and action icons, the reports sort list, and the report notice. |
+| (none) | 1 January 2027 | Part 34 (buttons, icons, menus, and labels), the new group top card, search card, and profile looks, and the gray popup cross. |

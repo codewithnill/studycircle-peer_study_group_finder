@@ -2,7 +2,7 @@
 
 **What this file is for:** the password and email pages, the notifications page, the messages list, and the small shared parts they use.
 
-**Last change (30 December 2026):** added the report notice and the shared message popup. Before that (29 December 2026), new file.
+**Last change (1 January 2027):** the popup cross is now plain gray, and the popup has lock, unlock, and archive drawings. Before that (30 December 2026): added the report notice and the shared message popup. Before that (29 December 2026), new file.
 
 **Related files:** `backend_setups/nestjs/nestjs_setup_3_groups.md` (notifications), `nestjs_setup_4_chat_files.md` (chat list), `nestjs_setup_9_account_security.md` (account routes), `studycircle_design_system.md` (Parts 29 to 33).
 
@@ -74,3 +74,11 @@ If an old look stays on screen, stop the server, delete the saved build, and sta
 if (Test-Path .next) { Remove-Item -Recurse -Force .next }
 npm run dev
 ```
+
+## Popup and Button Look (1 January 2027)
+
+| Part | Rule |
+|---|---|
+| Popup cross | `components/ui/close-button.tsx`: gray, no border, and no border on hover |
+| Popup drawings | `message-popup.tsx` also has `lock`, `unlock`, and `archive`, for the group status questions |
+| Account, notification, and message parts | Buttons and arrows use the shared drawings. No behavior changed |

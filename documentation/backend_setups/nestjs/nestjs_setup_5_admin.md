@@ -2,7 +2,7 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, subjects and levels, reports, moderation, the activity log, and impact numbers. The report route for students is here too, because the admin handles what it saves.
 
-**Last change (30 December 2026):** added Step 136 (report notices, report sorting, and freed emails). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
+**Last change (1 January 2027):** added Step 139 (the search of the groups table). Before that (30 December 2026): added Step 136 (report notices, report sorting, and freed emails). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
@@ -14,7 +14,7 @@
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
 | `nestjs_setup_3_groups.md` | 59 to 85 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
-| `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126, 136 |
+| `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126, 136, 139 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 | `nestjs_setup_7_join_questions.md` | 127 to 130 |
 | `nestjs_setup_9_account_security.md` | 131 to 133, 135 |
@@ -495,6 +495,31 @@ UPDATE users SET email = 'deleted-' || id || '@deleted.invalid' WHERE deleted_at
 | `src/admin/moderation.service.ts` (+ spec), `test/moderation.e2e-spec.ts` | The placeholder email and the tests |
 
 **Checks that passed:** `npm run lint`, `npm run build`, `npm run test` (798 tests in 86 suites), and `npm run test:e2e` (329 tests in 26 suites).
+
+## Step 139 — Search the Groups Table (1 January 2027)
+
+**What problem this solves:** the admin finds one study group quickly, by its name, its topic, or its leader.
+
+| Route | Success |
+|---|---|
+| `GET /admin/groups?q=graph` | `200`, only the groups that match, with `meta` |
+
+| Rule | Detail |
+|---|---|
+| Where it looks | The title, the topic, or the leader's name. One match is enough. Capital letters are ignored |
+| With filters | `status`, `subject_id`, and `flagged` must still match too |
+| Empty box | `?q=` or only spaces means no search |
+| Limit | 255 characters (`ADMIN_GROUP_SEARCH_MAX_LENGTH`). A longer text gives `400` |
+| Safety | Prisma sends the text apart from the SQL, so it cannot run as code |
+
+| File | Change |
+|---|---|
+| `src/admin/dto/list-groups.dto.ts` | The optional `q` field |
+| `src/admin/admin.service.ts` (+ spec) | The `OR` search |
+| `src/admin/admin.constants.ts` | The length limit |
+| `test/admin.e2e-spec.ts` | One e2e test for the search |
+
+**Checks that passed:** `npm run lint`, `npm run build`, `npm run test` (799 tests in 86 suites), and `npm run test:e2e` (330 tests in 26 suites).
 
 ## The Join Questions Route
 
