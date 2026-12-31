@@ -16,7 +16,8 @@ type CloseButtonProps = {
 };
 
 /**
- * the small square button with a red cross that closes a popup or a drawer.
+ * the small button with a gray cross that closes a popup or a drawer.
+ * it has no border. the cross only turns brighter while the mouse is over it.
  * every popup uses this one, so they all look the same.
  */
 export function CloseButton({ onClick, label = "Close", disabled, className = "", ref }: CloseButtonProps) {
@@ -28,9 +29,9 @@ export function CloseButton({ onClick, label = "Close", disabled, className = ""
       disabled={disabled}
       // the cross is only a drawing, so these words name the button.
       aria-label={label}
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface/60 transition hover:border-primary disabled:opacity-50 ${className}`}
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:text-foreground disabled:opacity-50 ${className}`}
     >
-      <CloseIcon className="h-4 w-4 text-danger" />
+      <CloseIcon className="h-4 w-4" />
     </button>
   );
 }
