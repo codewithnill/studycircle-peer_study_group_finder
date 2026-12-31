@@ -5,14 +5,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 // borrows the buttons that change with the login state.
 import { FinalBandText, LandingActions } from "@/components/landing-actions";
-// borrows the shared button classes, for the pictures of buttons on the sample cards.
-import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the two example cards: the group card at the top, and the leader card further down.
+import { LeaderDemoCard } from "@/components/landing/demo-cards";
+import { GroupDemoCard } from "@/components/landing/group-demo-card";
 // borrows the "Contact us" section with its form.
 import { ContactSection } from "@/components/contact/contact-section";
 // borrows the scroll reveal wrapper, which fades and slides each section into place when it scrolls into view.
 import { Reveal } from "@/components/ui/reveal";
-// borrows the ReactNode type from react: "anything react can draw". it describes the small icon drawings below.
-import type { ReactNode } from "react";
+// borrows the card with a drawing in its corner, used by "How it works" and "Features".
+// "type" borrows only the names of the drawings and colors, for typescript checks.
+import {
+  PatternCard,
+  type CardPattern,
+  type CardTone,
+} from "@/components/landing/pattern-card";
 
 // the tab title for the home page.
 // "absolute" skips the "%s · StudyCircle" template from the root layout, because the name is already in this title.
@@ -20,116 +26,88 @@ export const metadata: Metadata = {
   title: { absolute: "StudyCircle: find your study group" },
 };
 
+// what one card of "How it works" or "Features" holds.
+type LandingCard = {
+  title: string;
+  pattern: CardPattern;
+  tone: CardTone;
+  text: string;
+};
+
 // the three steps of "How it works", written once as data and drawn with .map below.
 // they describe only real features from the mvp plan, with no made-up numbers.
-const STEPS = [
+const STEPS: LandingCard[] = [
   {
     title: "Search",
+    pattern: "search",
+    tone: "violet",
     text: "Filter study groups by subject, level, exam date, and online or in person.",
   },
   {
     title: "Join",
-    text: "Send a short request. The group leader reads it and approves you.",
+    pattern: "join",
+    tone: "cyan",
+    text: "Send your request, with answers if the leader asks questions.",
   },
   {
     title: "Study together",
+    pattern: "together",
+    tone: "amber",
     text: "Plan sessions, share posts, and keep each other on track until the exam.",
   },
 ];
 
-// the names of the six feature icons. typescript then refuses an icon name with a typo.
-type FeatureIcon = "search" | "join" | "sessions" | "posts" | "bell" | "chat";
-
-// the six feature cards. each one describes a part of the app from the mvp plan.
-// note: every card must describe a part of the app that works. group chat and files are both built.
-const FEATURES: { icon: FeatureIcon; title: string; text: string }[] = [
+// the six feature cards. each one describes a part of the app, and has its own drawing and color.
+// note: every card must describe a part of the app that works.
+const FEATURES: LandingCard[] = [
   {
-    icon: "search",
     title: "Smart search",
-    text: "Filter groups by subject, level, exam date, and mode, and sort by newest or by the soonest exam.",
+    pattern: "rings",
+    tone: "violet",
+    text: "Search by title, topic, or place. Filter by subject, level, exam date, and mode, then sort.",
   },
   {
-    icon: "join",
     title: "Join requests",
-    text: "Send a short message with your request. The leader approves or rejects it, with a reason.",
+    pattern: "dots",
+    tone: "cyan",
+    text: "Send a request and answer the leader's questions, if the group has any. A rejection comes with a reason.",
   },
   {
-    icon: "sessions",
     title: "Study sessions",
-    text: 'Plan online or in-person sessions, and tap "I will attend" so everyone knows who is coming.',
+    pattern: "squares",
+    tone: "amber",
+    text: "Plan sessions and mark who will attend. Leaders download attendance, and members leave anonymous reviews.",
   },
   {
-    icon: "posts",
     title: "Group posts",
+    pattern: "stripes",
+    tone: "cyan",
     text: "Share notes and updates inside the group. Leaders can pin important posts and let members post too.",
   },
   {
-    icon: "bell",
     title: "Notifications",
-    text: "A bell tells you about new requests, approvals, new sessions, and leader posts.",
+    pattern: "ripple",
+    tone: "amber",
+    text: "A bell tells you about requests, sessions, cancellations, posts, group changes, and reviewed reports.",
   },
   {
-    icon: "chat",
     title: "Group chat and files",
-    text: "Chat with your group in real time, and share study files with every member.",
+    pattern: "waves",
+    tone: "violet",
+    text: "Chat in real time and share study files. Pin, mute, and search chats, and see what is unread.",
   },
 ];
-
-// the small icon drawings, written as svg shapes in the code, so no icon package is needed.
-// each shape is drawn with thin lines on a 24 x 24 grid. the color comes from the text color (currentColor).
-const ICON_SHAPES: Record<FeatureIcon, ReactNode> = {
-  // a magnifying glass: a circle and a short handle.
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="M16.5 16.5 21 21" />
-    </>
-  ),
-  // a person with a plus sign: someone asking to join.
-  join: (
-    <>
-      <circle cx="9" cy="8" r="4" />
-      <path d="M2 21v-1a7 7 0 0 1 14 0v1" />
-      <path d="M19 8v6M16 11h6" />
-    </>
-  ),
-  // a calendar: a box, a line under the top, and two rings.
-  sessions: (
-    <>
-      <rect x="3" y="5" width="18" height="16" rx="3" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </>
-  ),
-  // a page with lines of text.
-  posts: (
-    <>
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <path d="M9 8h6M9 12h6M9 16h4" />
-    </>
-  ),
-  // a bell with its small clapper below.
-  bell: (
-    <>
-      <path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8" />
-      <path d="M10 21a2 2 0 0 0 4 0" />
-    </>
-  ),
-  // a speech bubble with a tail at the bottom left.
-  chat: (
-    <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 1-2z" />
-  ),
-};
 
 // the three benefits in the "Why StudyCircle" section. each one is a real feature from the mvp plan.
 const BENEFITS = [
   "Find groups by subject, level, and exam date",
   "Only members the leader approves can join",
-  "Sessions, posts, and members in one place",
+  "Sessions, posts, chat, and files in one place",
 ];
 
 // the two ways a group can meet, for the "Study your way" section.
 // "chip" uses the same words as the group search filter later (online and in person), so students learn them once.
-// "chipClasses" gives each chip its own color: violet for in person, cyan for online (the same cyan as the sample card).
+// "chipClasses" gives each chip its own color: violet for in person, cyan for online (the same cyan as the group card).
 // the class names are written in full, because tailwind finds classes by reading the files.
 // alt describes each photo for screen readers.
 const MODES = [
@@ -151,12 +129,13 @@ const MODES = [
   },
 ];
 
-// the four leader tools in the "For group leaders" section. each one is already built in the backend.
+// the five leader tools in the "For group leaders" section. each one is already built in the backend.
 const LEADER_TOOLS = [
   "Create a group with a subject, an exam date, and a size limit",
-  "Approve or reject join requests, with a short reason",
+  "Approve requests, or reject them with a short reason",
   "Plan study sessions and see who will attend",
   "Hand over leadership to another member when needed",
+  "Ask join questions, remove members, and download attendance",
 ];
 
 // the questions and answers in the FAQ. every answer matches a rule that the backend already checks,
@@ -170,12 +149,12 @@ const FAQS = [
   {
     question: "Who can join a group?",
     answer:
-      "Any student with an account can send a join request with a short message. The group leader reads it and approves or rejects it. A full group cannot take new members.",
+      "Any student with an account can send a join request. Some groups ask a few questions first. The leader then approves or rejects it. A full group cannot take new members.",
   },
   {
     question: "Will other students see my email?",
     answer:
-      "No. Other students see only your name, department, year of study, short bio, and subjects. Your email stays private.",
+      "No. Other students see only your name, profile photo, cover photo, department, year of study, short bio, and subjects. Your email stays private.",
   },
   {
     question: "Can I leave a group?",
@@ -190,7 +169,7 @@ const FAQS = [
   {
     question: "Can a group meet both online and in person?",
     answer:
-      "Each group picks one mode: online or in person. An in-person group always shows where it meets, so you know before you join.",
+      "A group has a main mode, but each session can be online or in person. An in-person one shows where it meets.",
   },
 ];
 
@@ -203,12 +182,9 @@ const TECH_STACK = [
   "NestJS",
   "PostgreSQL",
   "Prisma",
+  "Socket.IO",
   "Jest",
 ];
-
-// the small rounded "chip" look for the facts on the sample card. written once, so every chip matches.
-const CHIP_CLASSES =
-  "rounded-full border border-line bg-surface-raised px-3 py-1 text-xs font-medium text-foreground";
 
 // the small check circle used in the benefit and leader lists. written once, so both lists match.
 // shrink-0 stops the circle from getting squeezed when the text is long. mt-0.5 lines it up with the first text line.
@@ -284,54 +260,8 @@ export default function HomePage() {
             className="absolute -inset-4 rounded-3xl bg-linear-to-br from-primary/30 to-accent/20 blur-2xl"
           />
 
-          {/* the card itself: clearly rounded corners, a border, the card color, and the violet glow.
-              "relative" puts it above the glow light. */}
-          <div className="relative flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-glow">
-            {/* the top row: the mode chip on the left. the figcaption below the card already says that this is an example,
-                so the card itself needs no "Example" label and looks like the real group card. */}
-            <div className="flex items-center gap-3">
-              {/* the mode chip in cyan, the neon accent. cyan text on the dark card is easy to read. */}
-              <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                Online
-              </span>
-            </div>
-
-            {/* h2, because the page h1 is above. */}
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              Data Structures exam prep
-            </h2>
-
-            {/* the chips: subject and level. a list, because they are a group of short facts. */}
-            <ul className="flex flex-wrap gap-2">
-              <li className={CHIP_CLASSES}>Data Structures</li>
-              <li className={CHIP_CLASSES}>Intermediate</li>
-            </ul>
-
-            {/* the two facts students care about most, inside a small inner box with a divider line between them. */}
-            <div className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-background/60">
-              <div className="flex flex-col gap-0.5 px-4 py-3">
-                <span className="text-xs text-muted">Exam</span>
-                <span className="font-display text-sm font-semibold text-foreground">
-                  In 12 days
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5 px-4 py-3">
-                <span className="text-xs text-muted">Seats</span>
-                <span className="font-display text-sm font-semibold text-accent">
-                  3 left
-                </span>
-              </div>
-            </div>
-
-            {/* the join "button" is only a picture of a button (a <span>, not a <button>),
-                because this card is an example and pressing it should do nothing.
-                cursor-default and select-none stop it from acting like a link or a button. */}
-            <span
-              className={`${buttonStyles({ variant: "primary" })} w-full cursor-default select-none`}
-            >
-              Request to join
-            </span>
-          </div>
+          {/* the example group card. */}
+          <GroupDemoCard />
 
           <figcaption className="relative mt-4 text-center text-xs text-muted">
             An example of a study group card.
@@ -361,31 +291,13 @@ export default function HomePage() {
 
         {/* <ol> is an ordered list: the steps happen in this order, and screen readers say "1 of 3". */}
         <ol className="grid gap-5 md:grid-cols-3">
-          {/* index + 1 gives the step number (1, 2, 3), because lists start counting at 0.
-              index * STAGGER_MS gives each card a longer wait (0, 120, 240 ms), so they appear one after another. */}
+          {/* index * STAGGER_MS gives each card a longer wait (0, 120, 240 ms), so they appear one after another. */}
           {STEPS.map((step, index) => (
             <li key={step.title}>
               {/* h-full makes the wrapper and the card fill the grid cell, so all three cards are the same height. */}
               <Reveal delay={index * STAGGER_MS} className="h-full">
-                {/* the step card: rounded, bordered, and a soft glow with a violet border when the mouse is over it.
-                    the hover lives on this inner card, so its quick 0.2 second change is separate from the slow reveal movement. */}
-                <div className="flex h-full flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6 transition duration-200 hover:border-primary/60 hover:shadow-glow">
-                  {/* the number in a gradient square. decoration only, because <ol> already tells screen readers the order. */}
-                  <span
-                    aria-hidden="true"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-primary-strong to-electric font-display text-base font-bold text-white"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="flex flex-col gap-2">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted">
-                      {step.text}
-                    </p>
-                  </div>
-                </div>
+                {/* the step card. its drawing tells the step: find a group, join it, then study together. */}
+                <PatternCard {...step} />
               </Reveal>
             </li>
           ))}
@@ -424,33 +336,8 @@ export default function HomePage() {
               {/* index % 3 gives 0, 1, 2, 0, 1, 2, so each row of three cards appears one after another,
                   instead of the sixth card waiting a long time. */}
               <Reveal delay={(index % 3) * STAGGER_MS} className="h-full">
-                {/* the feature card: the same rounded, bordered card as the step cards, with the same quick hover glow. */}
-                <div className="flex h-full flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6 transition duration-200 hover:border-primary/60 hover:shadow-glow">
-                  {/* the icon in a soft violet square. the svg is decoration, so aria-hidden tells screen readers to skip it.
-                      viewBox sets the 24 x 24 drawing grid, and stroke="currentColor" draws the lines in the text color (cyan here). */}
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-accent">
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.8}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-5 w-5"
-                    >
-                      {ICON_SHAPES[feature.icon]}
-                    </svg>
-                  </span>
-                  <div className="flex flex-col gap-2">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
-                      {feature.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted">
-                      {feature.text}
-                    </p>
-                  </div>
-                </div>
+                {/* the feature card: the same card as the steps, with a drawing of its own. */}
+                <PatternCard {...feature} />
               </Reveal>
             </li>
           ))}
@@ -637,95 +524,8 @@ export default function HomePage() {
               className="absolute -inset-4 rounded-3xl bg-linear-to-bl from-primary/30 to-accent/15 blur-2xl"
             />
 
-            {/* the panel: the same rounded, bordered, glowing card as the sample group card in the hero. */}
-            <div className="relative flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-glow">
-              {/* the top row: the group name on the left, and a "Leader view" chip on the right that says what this panel is.
-                  the figcaption below the panel already says that this is an example. */}
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-muted">
-                  Data Structures exam prep
-                </span>
-                <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
-                  Leader view
-                </span>
-              </div>
-
-              {/* the pending requests. h3, because the section title above is an h2. */}
-              <div className="flex flex-col gap-3">
-                <h3 className="font-display text-base font-semibold text-foreground">
-                  2 pending requests
-                </h3>
-
-                {/* one request: the student's initial, name, department and year, the message, and the two buttons.
-                    the names are made up, and the panel is labelled "Example". */}
-                <div className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4">
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary-strong to-electric font-display text-sm font-bold text-white"
-                    >
-                      N
-                    </span>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium text-foreground">
-                        Nusrat J.
-                      </span>
-                      <span className="text-xs text-muted">CSE · Year 2</span>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted">
-                    &ldquo;I need help with trees and graphs before the
-                    exam.&rdquo;
-                  </p>
-                  {/* the two "buttons" are only pictures of buttons (<span>, not <button>),
-                      because this panel is an example and pressing them should do nothing. */}
-                  <div className="flex gap-2">
-                    <span
-                      className={`${buttonStyles({ variant: "primary", size: "sm" })} cursor-default select-none`}
-                    >
-                      Approve
-                    </span>
-                    <span
-                      className={`${buttonStyles({ variant: "outline", size: "sm" })} cursor-default select-none`}
-                    >
-                      Reject
-                    </span>
-                  </div>
-                </div>
-
-                {/* the second request, shown smaller, so the panel does not get too tall. */}
-                <div className="flex items-center gap-3 rounded-xl border border-line bg-background/60 px-4 py-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-raised font-display text-sm font-bold text-foreground"
-                  >
-                    T
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium text-foreground">
-                      Tanvir A.
-                    </span>
-                    <span className="text-xs text-muted">EEE · Year 1</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* the next session, inside a small box with a divider, like the facts box on the sample group card. */}
-              <div className="grid grid-cols-2 divide-x divide-line rounded-xl border border-line bg-background/60">
-                <div className="flex flex-col gap-0.5 px-4 py-3">
-                  <span className="text-xs text-muted">Next session</span>
-                  <span className="font-display text-sm font-semibold text-foreground">
-                    Sun, 6:00 PM
-                  </span>
-                </div>
-                <div className="flex flex-col gap-0.5 px-4 py-3">
-                  <span className="text-xs text-muted">Attending</span>
-                  <span className="font-display text-sm font-semibold text-accent">
-                    4 members
-                  </span>
-                </div>
-              </div>
-            </div>
+            {/* the example leader card. */}
+            <LeaderDemoCard />
 
             <figcaption className="relative mt-4 text-center text-xs text-muted">
               An example of what a group leader sees.
@@ -767,7 +567,7 @@ export default function HomePage() {
               feed, fill up with people who never show up, and forget the exam
               date. StudyCircle brings every group into one clear place, where
               each group has a subject, a level, an exam date, and a leader who
-              approves every member, and where sessions, posts, and chats stay
+              approves every member, and where sessions, posts, chats, and files stay
               inside the group, with no public feed and no email shown to other
               students. It is built by Team Syntax Slayers with Next.js, NestJS,
               PostgreSQL, and Prisma, so that first-year students, students in
