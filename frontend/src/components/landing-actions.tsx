@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 // borrows the shared button classes, so these buttons match every other button in the app.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings shown before the words of the buttons.
+import { DashboardIcon, GroupsIcon, LoginIcon, PersonAddIcon, SearchIcon } from "@/components/ui/icons";
 
 // the props this component accepts.
 type LandingActionsProps = {
@@ -37,16 +39,19 @@ export function LandingActions({ placement }: LandingActionsProps) {
     if (isAdmin) {
       return (
         <Link href="/admin" className={buttonStyles({ variant: "primary" })}>
+          <DashboardIcon className="h-4 w-4" />
           Open dashboard
         </Link>
       );
     }
     return isLoggedIn ? (
       <Link href="/groups" className={buttonStyles({ variant: "primary" })}>
+        <SearchIcon className="h-4 w-4" />
         Find groups
       </Link>
     ) : (
       <Link href="/register" className={buttonStyles({ variant: "primary" })}>
+        <PersonAddIcon className="h-4 w-4" />
         Create your account
       </Link>
     );
@@ -59,9 +64,11 @@ export function LandingActions({ placement }: LandingActionsProps) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/admin" className={buttonStyles({ variant: "primary" })}>
+          <DashboardIcon className="h-4 w-4" />
           Dashboard
         </Link>
         <Link href="/admin/users" className={buttonStyles({ variant: "outline" })}>
+          <GroupsIcon className="h-4 w-4" />
           Manage users
         </Link>
       </div>
@@ -73,18 +80,22 @@ export function LandingActions({ placement }: LandingActionsProps) {
       {isLoggedIn ? (
         <>
           <Link href="/dashboard" className={buttonStyles({ variant: "primary" })}>
+            <GroupsIcon className="h-4 w-4" />
             Study hub
           </Link>
           <Link href="/groups" className={buttonStyles({ variant: "outline" })}>
+            <SearchIcon className="h-4 w-4" />
             Find groups
           </Link>
         </>
       ) : (
         <>
           <Link href="/register" className={buttonStyles({ variant: "primary" })}>
+            <PersonAddIcon className="h-4 w-4" />
             Sign up
           </Link>
           <Link href="/login" className={buttonStyles({ variant: "outline" })}>
+            <LoginIcon className="h-4 w-4" />
             Log in
           </Link>
         </>

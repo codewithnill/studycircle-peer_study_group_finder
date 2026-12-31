@@ -12,6 +12,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 // borrows the hook that reads "who is logged in" from the shared AuthProvider.
 import { useAuth } from "@/hooks/use-auth";
+// borrows the hook that tells if a text is cut with "...".
+import { useIsCut } from "@/hooks/use-is-cut";
 // borrows the hook that downloads a private photo, and the round picture that shows it.
 import { usePhoto } from "@/hooks/use-photo";
 import { UserAvatar } from "@/components/profile/user-avatar";
@@ -73,6 +75,8 @@ export function HeaderNav() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // the current address, for example "/dashboard".
   const pathname = usePathname();
+  // tells if the name in the header is cut, so the full name can be shown in the label.
+  const [chipNameRef, isChipNameCut] = useIsCut(user?.name ?? "");
   // all hooks are called before any "return" on purpose: react needs hooks to run in the same order on every draw.
 
   // raised after a photo upload or removal, so the circle is loaded again.
@@ -167,7 +171,7 @@ export function HeaderNav() {
 
         {/* the name chip: the photo or two letters, and the name. it opens the own profile.
             max-w and truncate cut a very long name with "..." so the header never breaks. */}
-        <Tooltip label="My profile" className="ml-3 flex">
+        <Tooltip label={isChipNameCut ? `${user.name}\nMy profile` : "My profile"} className="ml-3 flex">
           <Link
             href="/profile"
             aria-current={isCurrent("/profile") ? "page" : undefined}
@@ -176,7 +180,7 @@ export function HeaderNav() {
             }`}
           >
             <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
-            <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span ref={chipNameRef} className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
             <span className="sr-only">, my profile</span>
           </Link>
         </Tooltip>
