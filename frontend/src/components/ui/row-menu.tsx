@@ -13,6 +13,10 @@ export type RowMenuItem = {
   onSelect: () => void;
   // a choice that removes something is shown in red, under a line.
   isDanger?: boolean;
+  // true when the choice is shown but cannot be pressed yet.
+  isDisabled?: boolean;
+  // a short note that shows when the mouse rests on the choice.
+  note?: string;
 };
 
 // the width of the menu in pixels, and the height of one choice.
@@ -29,9 +33,13 @@ type RowMenuProps = {
   className: string;
   // the drawing of the button. three dots when nothing else is given.
   TriggerIcon?: RowMenuItem["Icon"];
+  // a full look for the button. it replaces the small round look.
+  triggerClassName?: string;
+  // the words and drawing inside the button, in place of the three dots.
+  children?: React.ReactNode;
 };
 
-export function RowMenu({ label, items, className, TriggerIcon = DotsIcon }: RowMenuProps) {
+export function RowMenu({ label, items, className, TriggerIcon = DotsIcon, triggerClassName, children }: RowMenuProps) {
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -52,7 +60,7 @@ export function RowMenu({ label, items, className, TriggerIcon = DotsIcon }: Row
   // while open: the first choice gets the keyboard, and a click elsewhere or a scroll closes the menu.
   useEffect(() => {
     if (!isOpen) return;
-    menuRef.current?.querySelector("button")?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
     const close = () => setPlace(null);
     function handlePointer(event: PointerEvent) {
       const target = event.target as Node;
@@ -78,9 +86,9 @@ export function RowMenu({ label, items, className, TriggerIcon = DotsIcon }: Row
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-raised text-muted transition hover:text-foreground ${className} ${isOpen ? "opacity-100!" : ""}`}
+        className={`pointer-events-auto ${triggerClassName ?? "flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-raised text-muted transition hover:text-foreground"} ${className} ${isOpen ? "opacity-100!" : ""}`}
       >
-        <TriggerIcon />
+        {children ?? <TriggerIcon />}
       </button>
       {place && (
         <div
@@ -103,11 +111,13 @@ export function RowMenu({ label, items, className, TriggerIcon = DotsIcon }: Row
               key={item.label}
               type="button"
               role="menuitem"
+              disabled={item.isDisabled}
+              title={item.note}
               onClick={() => {
                 setPlace(null);
                 item.onSelect();
               }}
-              className={`flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-surface ${
+              className={`flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${
                 item.isDanger ? "mt-1 border-t border-line text-danger" : "text-foreground"
               }`}
             >

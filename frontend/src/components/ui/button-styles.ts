@@ -62,3 +62,11 @@ export function buttonStyles({
   // joins the shared classes, the look classes, and the size classes into one string, with spaces between them.
   return [BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size]].join(" ");
 }
+
+/**
+ * the same buttons with less round corners. the group page uses them, with a colored icon before the words.
+ * the "!" makes this class win over the round corners of the shared classes.
+ */
+export function flatButtonStyles(options: ButtonStyleOptions = {}): string {
+  return `${buttonStyles(options)} rounded-md!`;
+}

@@ -35,8 +35,9 @@ export const CARD_HOVER = "transition duration-200 hover:-translate-y-1.5 hover:
 
 /**
  * a number that counts up from 0 when it comes on screen, like the numbers of the admin cards.
+ * "digits" is how many digits show after the dot.
  */
-export function CountUp({ value }: { value: number }) {
+export function CountUp({ value, digits = 0 }: { value: number; digits?: number }) {
   // "ref" goes on the number. "isSeen" turns true once it has scrolled into view.
   const { ref, isSeen } = useInView<HTMLSpanElement>();
   // the number on screen right now.
@@ -46,8 +47,8 @@ export function CountUp({ value }: { value: number }) {
     // "tabular-nums" gives every digit the same width, so the number does not shake.
     <span ref={ref} className="tabular-nums">
       {/* screen readers hear only the real number, not every step of the counting. */}
-      <span aria-hidden="true">{animated.toFixed(0)}</span>
-      <span className="sr-only">{value}</span>
+      <span aria-hidden="true">{animated.toFixed(digits)}</span>
+      <span className="sr-only">{value.toFixed(digits)}</span>
     </span>
   );
 }

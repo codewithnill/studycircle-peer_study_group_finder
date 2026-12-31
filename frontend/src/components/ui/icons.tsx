@@ -326,3 +326,147 @@ export function UploadIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * a star for ratings. "isFilled" paints the inside.
+ */
+export function StarIcon({ className = "h-5 w-5", isFilled = false }: IconProps & { isFilled?: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill={isFilled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" className={className}>
+      <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8Z" />
+    </svg>
+  );
+}
+
+/**
+ * a pencil, for "edit".
+ */
+export function PencilIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 20h4L19 9l-4-4L4 16Z" />
+      <path d="m13.5 6.5 4 4" />
+    </Icon>
+  );
+}
+
+/**
+ * an arrow going down into a tray, for "download".
+ */
+export function DownloadIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 4v11" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 20h16" />
+    </Icon>
+  );
+}
+
+/**
+ * a folder with a plus, for "choose files".
+ */
+export function FolderPlusIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" />
+      <path d="M12 11v5M9.5 13.5h5" />
+    </Icon>
+  );
+}
+
+/**
+ * two ticks with lines, for "choose many".
+ */
+export function SelectManyIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m3 6 2 2 3-3" />
+      <path d="m3 16 2 2 3-3" />
+      <path d="M12 6h9M12 17h9" />
+    </Icon>
+  );
+}
+
+/**
+ * a cross, for "remove" and "cancel".
+ */
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Icon>
+  );
+}
+
+/**
+ * a camera, for an online meeting.
+ */
+export function VideoIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 7h12v10H3Z" />
+      <path d="m15 10 6-3v10l-6-3" />
+    </Icon>
+  );
+}
+
+/**
+ * lines with dots, for a list.
+ */
+export function ListIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4 6h.01M4 12h.01M4 18h.01" />
+    </Icon>
+  );
+}
+
+/**
+ * a page with a table, for an excel file.
+ */
+export function SheetIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 3h14v18H5Z" />
+      <path d="M5 9h14M5 15h14M12 9v12" />
+    </Icon>
+  );
+}
+
+/**
+ * a page with lines, for a pdf file.
+ */
+export function DocumentIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M6 3h9l4 4v14H6Z" />
+      <path d="M15 3v4h4M9 13h7M9 17h5" />
+    </Icon>
+  );
+}
+
+/**
+ * a small disk, for "save".
+ */
+export function SaveIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 3h11l3 3v15H5Z" />
+      <path d="M8 3v5h7M8 21v-7h8v7" />
+    </Icon>
+  );
+}
+
+/**
+ * a round arrow, for "try again".
+ */
+export function RetryIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 12a8 8 0 1 0 3-6" />
+      <path d="M4 4v4h4" />
+    </Icon>
+  );
+}
