@@ -4,8 +4,8 @@
 // useEffect runs code after a draw, useId makes a unique name,
 // useRef keeps a link to a box on screen, and useState remembers a value between draws.
 import { useEffect, useId, useRef, useState } from "react";
-// Link moves to another page without loading the whole app again.
-import Link from "next/link";
+// borrows the name that opens a profile and shows a small card on hover.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 // borrows the three dots menu.
 import { PostMenu } from "@/components/posts/post-menu";
 // borrows the report popup, and the check that says who may report.
@@ -87,14 +87,13 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   const ago = formatAgo(post.created_at, now);
 
   return (
-    <article className={`flex flex-col gap-3 rounded-2xl border bg-surface/70 p-5 ${post.is_pinned ? "border-accent/40" : "border-line"}`}>
+    // every post looks the same. a pinned one is marked by its "pinned" label.
+    <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 transition hover:border-primary/50">
       <div className="flex items-start gap-3">
         <PersonAvatar userId={post.author.id} name={post.author.name} className="h-10 w-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <Link href={`/users/${post.author.id}`} className="min-w-0 wrap-anywhere transition hover:text-accent">
-              {post.author.name}
-            </Link>
+            <StudentNameWithCard id={post.author.id} name={post.author.name} className="min-w-0 wrap-anywhere transition hover:text-accent" onClick={() => {}} />
             {post.author_role === "leader" && (
               <span className="rounded-full border border-primary/50 bg-primary/15 px-2 py-0.5 text-xs">Leader</span>
             )}
@@ -120,7 +119,7 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
       {/* safety: react shows this text as plain letters, so typed html or script never runs. */}
       {post.title && <h3 className="font-display text-base font-semibold wrap-anywhere">{post.title}</h3>}
       {/* "whitespace-pre-line" keeps the line breaks that the writer typed. */}
-      <p ref={textRef} id={textId} className={`text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted ${isOpen ? "" : "line-clamp-3"}`}>
+      <p ref={textRef} id={textId} className={`text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/80 ${isOpen ? "" : "line-clamp-3"}`}>
         {post.body}
       </p>
       {(isCut || isOpen) && (

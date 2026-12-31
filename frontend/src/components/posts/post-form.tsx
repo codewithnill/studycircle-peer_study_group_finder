@@ -6,6 +6,8 @@ import { useState, type FormEvent } from "react";
 // borrows the shared button look and the shared text boxes.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormField, TextAreaField } from "@/components/ui/form-field";
+// borrows the paper plane picture and the tick picture.
+import { CheckIcon, SendIcon } from "@/components/ui/icons";
 // borrows the helpers that read a failed call.
 import { getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
 // borrows the limits and the error sentences of posts.
@@ -70,7 +72,7 @@ export function PostForm({ post, willNotify, onSubmit, onCancel }: PostFormProps
   return (
     // "noValidate" turns off the browser's own popups, so messages look like the rest of the app.
     <form onSubmit={handleSubmit} noValidate aria-label={post ? "Edit post" : "New post"}
-      className="flex flex-col gap-4 rounded-2xl border border-primary/50 bg-surface/70 p-5">
+      className="flex flex-col gap-4 rounded-xl border border-primary/50 bg-surface bg-[radial-gradient(120%_140%_at_100%_0%,rgba(139,92,246,0.12),transparent_60%)] p-5">
       <h3 className="font-display text-base font-semibold">{post ? "Edit post" : "New post"}</h3>
       {/* only one writing box is open at a time, so these ids stay unique. */}
       <FormField id="post-title" label="Title" optional value={title} maxLength={posts.TITLE_MAX} errors={errors.title}
@@ -86,6 +88,8 @@ export function PostForm({ post, willNotify, onSubmit, onCancel }: PostFormProps
           Cancel
         </button>
         <button type="submit" disabled={isSaving} className={buttonStyles({ size: "sm" })}>
+          {/* a new post gets a paper plane, a change gets a tick. */}
+          {post ? <CheckIcon className="h-4 w-4" /> : <SendIcon className="h-4 w-4" />}
           {isSaving ? "Saving..." : post ? "Save changes" : "Post"}
         </button>
       </div>
