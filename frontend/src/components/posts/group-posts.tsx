@@ -6,12 +6,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 // borrows the square icon box of the group page, and the study hub colors.
 import { IconBox } from "@/components/groups/group-panel";
-import { STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
+import { STAT_COLORS, tint, TopStrip, HubIcon } from "@/components/dashboard/hub-look";
 // borrows the card and the writing box of this tab.
 import { PostCard } from "@/components/posts/post-card";
 import { PostForm } from "@/components/posts/post-form";
 // borrows the shared button look, states, and page numbers.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -239,8 +239,9 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
           </div>
           {/* the button hides while the box is open, and on an empty list, which has its own button. */}
           {canWrite && editing === null && !isEmpty && (
-            <button type="button" onClick={openNew} className={buttonStyles({ size: "sm" })}>
-              + New post
+            <button type="button" onClick={openNew} className={flatButtonStyles({ size: "sm" })}>
+              <HubIcon name="plus" className="h-4 w-4" />
+              New post
             </button>
           )}
         </div>

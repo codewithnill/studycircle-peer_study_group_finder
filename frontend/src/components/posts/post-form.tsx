@@ -4,10 +4,10 @@
 // useState remembers a value between draws. "FormEvent" is the type of a form being sent.
 import { useState, type FormEvent } from "react";
 // borrows the shared button look and the shared text boxes.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { FormField, TextAreaField } from "@/components/ui/form-field";
 // borrows the paper plane picture and the tick picture.
-import { CheckIcon, SendIcon } from "@/components/ui/icons";
+import { CheckIcon, CloseIcon, SendIcon } from "@/components/ui/icons";
 // borrows the helpers that read a failed call.
 import { getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
 // borrows the limits and the error sentences of posts.
@@ -84,10 +84,11 @@ export function PostForm({ post, willNotify, onSubmit, onCancel }: PostFormProps
       {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
 
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={isSaving} className={buttonStyles({ variant: "outline", size: "sm" })}>
+        <button type="button" onClick={onCancel} disabled={isSaving} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+          <CloseIcon className="h-4 w-4 text-danger" />
           Cancel
         </button>
-        <button type="submit" disabled={isSaving} className={buttonStyles({ size: "sm" })}>
+        <button type="submit" disabled={isSaving} className={flatButtonStyles({ size: "sm" })}>
           {/* a new post gets a paper plane, a change gets a tick. */}
           {post ? <CheckIcon className="h-4 w-4" /> : <SendIcon className="h-4 w-4" />}
           {isSaving ? "Saving..." : post ? "Save changes" : "Post"}
