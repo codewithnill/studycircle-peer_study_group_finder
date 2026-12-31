@@ -5,6 +5,8 @@
 import { useState } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { CloseIcon } from "@/components/ui/icons";
 // borrows the one message box of the app.
 import { MessagePopup } from "@/components/ui/message-popup";
 // borrows the error helpers.
@@ -64,6 +66,7 @@ export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutO
         aria-label={`Cancel request for ${groupTitle}`}
         className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}
       >
+        <CloseIcon className="h-4 w-4 text-danger" />
         Cancel request
       </button>
       {isAsking && (

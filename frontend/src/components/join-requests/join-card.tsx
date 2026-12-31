@@ -7,7 +7,9 @@ import type { FormEvent } from "react";
 import { STAT_COLORS } from "@/components/dashboard/hub-look";
 import { GroupPanel } from "@/components/groups/group-panel";
 // borrows the shared button look, the long text box, and the loading and error parts.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { CloseIcon, RetryIcon, SendIcon } from "@/components/ui/icons";
 import { TextAreaField } from "@/components/ui/form-field";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the type of the join logic.
@@ -90,7 +92,8 @@ export function JoinCard({ group, join }: JoinCardProps) {
             {join.questionsError && (
               <div role="alert" className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-danger">Could not load the questions. {join.questionsError}</p>
-                <button type="button" onClick={() => void join.loadQuestions()} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                <button type="button" onClick={() => void join.loadQuestions()} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+                  <RetryIcon className="h-4 w-4 text-accent" />
                   Try again
                 </button>
               </div>
@@ -128,22 +131,25 @@ export function JoinCard({ group, join }: JoinCardProps) {
             {join.questionsChanged && (
               <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3">
                 <p className="text-sm text-danger">The questions have changed. Please reload</p>
-                <button type="button" onClick={() => void join.loadQuestions()} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                <button type="button" onClick={() => void join.loadQuestions()} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+                  <RetryIcon className="h-4 w-4 text-accent" />
                   Load new questions
                 </button>
               </div>
             )}
 
             <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={join.close} className={buttonStyles({ variant: "outline" })}>
+              <button type="button" onClick={join.close} className={flatButtonStyles({ variant: "outline" })}>
+                <CloseIcon className="h-4 w-4 text-danger" />
                 Not now
               </button>
               {/* off until the questions are on the screen and current. */}
               <button
                 type="submit"
                 disabled={join.isSending || join.isLoadingQuestions || join.questionsChanged || !questions}
-                className={buttonStyles()}
+                className={flatButtonStyles()}
               >
+                <SendIcon className="h-4 w-4" />
                 {join.isSending ? "Sending..." : "Send request"}
               </button>
             </div>

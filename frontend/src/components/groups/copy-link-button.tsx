@@ -40,7 +40,8 @@ export function CopyLinkButton({ groupId }: { groupId: number }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-1 lg:items-end">
+    // "items-center" keeps the button and the words under it on one middle line. "relative" holds the words.
+    <div className="relative flex flex-col items-center">
       {/* only an icon is seen, so "aria-label" gives the button its name and "title" shows it on hover. */}
       <button
         type="button"
@@ -55,7 +56,11 @@ export function CopyLinkButton({ groupId }: { groupId: number }) {
         </svg>
       </button>
       {/* "status" makes a screen reader say the answer. */}
-      <p role="status" className={`max-w-48 text-xs ${copy === "failed" ? "text-danger" : "text-accent"}`}>
+      {/* "link copied" floats under the middle of the button, so the button does not move.
+          "left-1/2 -translate-x-1/2" centres it. the longer failure text takes its own room. */}
+      <p role="status" className={`text-center text-xs ${
+        copy === "failed" ? "mt-1 max-w-48 text-danger" : "absolute top-full left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap text-accent"
+      }`}>
         {copy === "copied" ? "Link copied" : copy === "failed" ? "Could not copy. Copy the address from the browser bar." : ""}
       </p>
     </div>

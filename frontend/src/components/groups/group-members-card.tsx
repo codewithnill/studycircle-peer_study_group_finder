@@ -12,7 +12,7 @@ import { GroupPanel } from "@/components/groups/group-panel";
 // borrows one row of the list, and the names of the leader's two actions.
 import { type MemberAction, MemberRow } from "@/components/groups/member-row";
 // borrows the shared button look and the "are you sure?" box.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the shared states, so loading, empty, and errors look the same as everywhere else.
 // borrows the door picture of the "leave group" button.
@@ -318,9 +318,9 @@ function MembersList({
             onConfirm={runLeave}
           />
         ) : (
-          <button type="button" onClick={askToLeave} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={askToLeave} disabled={isBusy} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
             {/* the same door picture as "leave group" in the chat menus. */}
-            <LogoutIcon className="h-4 w-4" />
+            <LogoutIcon className="h-4 w-4 text-danger" />
             Leave group
           </button>
         )}

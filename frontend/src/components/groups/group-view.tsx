@@ -32,7 +32,7 @@ import { JoinAction } from "@/components/join-requests/join-action";
 import { JoinCard } from "@/components/join-requests/join-card";
 // borrows the shared button look and the chat picture.
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ChatIcon } from "@/components/ui/icons";
+import { ChatIcon, PencilIcon } from "@/components/ui/icons";
 // borrows the shared states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -380,6 +380,7 @@ export function GroupView({ groupId }: GroupViewProps) {
                 {/* an archived group is kept for history only, so it gets no edit button. */}
                 {isLeader && group.status !== "archived" && (
                   <Link href={`/groups/${group.id}/edit`} className={buttonStyles({ variant: "outline" })}>
+                    <PencilIcon className="h-4 w-4 text-primary" />
                     Edit group
                   </Link>
                 )}

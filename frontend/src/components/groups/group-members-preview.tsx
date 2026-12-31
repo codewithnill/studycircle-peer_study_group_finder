@@ -66,13 +66,18 @@ export function GroupMembersPreview({ group }: { group: GroupDetails }) {
 
       {/* the other members stay hidden. "mt-auto" keeps this line at the bottom of the card. */}
       <div className="mt-auto flex items-center gap-3">
-        {others > 0 && (
-          <div aria-hidden="true" className="flex -space-x-2.5">
-            {Array.from({ length: Math.min(others, MAX_CIRCLES) }, (_, index) => (
-              <span key={index} className="h-8 w-8 rounded-full border-2 border-surface bg-line" />
-            ))}
-          </div>
-        )}
+        {/* the circles stand for hidden people. the last circle holds the lock. */}
+        {/* "aria-hidden" tells screen readers to skip the drawing, because the words say the same. */}
+        <div aria-hidden="true" className="flex shrink-0 -space-x-2.5">
+          {/* one place is kept for the lock, so there is one blank circle less than the limit. */}
+          {Array.from({ length: Math.min(others, MAX_CIRCLES - 1) }, (_, index) => (
+            <span key={index} className="h-8 w-8 rounded-full border-2 border-surface bg-line" />
+          ))}
+          {/* "relative" draws the lock circle on top of the blank circle beside it. */}
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-linear-to-br from-primary-strong to-electric text-white">
+            <HubIcon name="lock" className="h-4 w-4" />
+          </span>
+        </div>
         <div className="min-w-0 flex-1">
           {others > 0 && (
             <p className="text-sm font-semibold">
@@ -81,9 +86,6 @@ export function GroupMembersPreview({ group }: { group: GroupDetails }) {
           )}
           <p className="text-xs text-muted">Only members can see who they are.</p>
         </div>
-        <span className="text-muted">
-          <HubIcon name="lock" />
-        </span>
       </div>
     </div>
   );

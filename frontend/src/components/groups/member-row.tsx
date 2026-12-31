@@ -4,7 +4,7 @@
 // borrows the shared button look, the "are you sure?" box, and the three dots picture.
 // borrows the name that opens a profile and shows a small card on hover.
 import { StudentNameWithCard } from "@/components/admin/user-hover-card";
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the three dots picture and the pictures of the two actions.
 import { DotsIcon, PersonRemoveIcon, PersonUpIcon } from "@/components/ui/icons";
@@ -89,13 +89,13 @@ export function MemberRow({
       {/* the two actions. they give way to the question after a press. */}
       {canManage && isOpen && asking === null && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => onAsk("handover")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={() => onAsk("handover")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
             {/* the picture comes before the words, so the button can be found at a glance. */}
-            <PersonUpIcon className="h-4 w-4" />
+            <PersonUpIcon className="h-4 w-4 text-primary" />
             Make leader
           </button>
-          <button type="button" onClick={() => onAsk("remove")} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            <PersonRemoveIcon className="h-4 w-4" />
+          <button type="button" onClick={() => onAsk("remove")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <PersonRemoveIcon className="h-4 w-4 text-danger" />
             Remove
           </button>
         </div>
