@@ -5,7 +5,11 @@ import Image from "next/image";
 // borrows the "Account" links, which change with the login state.
 import { FooterAccountLinks } from "@/components/footer-account-links";
 // borrows the "Contact" link, which is hidden for the admin.
-import { FooterContactLink } from "@/components/footer-contact-link";
+import { FooterContactEmail, FooterContactLink } from "@/components/footer-contact-link";
+// borrows the small drawings shown before the links.
+import { GridIcon, HelpIcon, InfoIcon, PlayIcon, StarIcon } from "@/components/ui/icons";
+// borrows the shared look of a footer link.
+import { FOOTER_LINK_CLASSES } from "@/components/footer-link-styles";
 
 // the footer link columns. each link points somewhere real:
 // a landing page section (it works now, from every page), or a page that comes in chat 2.
@@ -14,11 +18,11 @@ const FOOTER_COLUMNS = [
   {
     title: "Explore",
         links: [
-      { href: "/#features", label: "Features" },
-      { href: "/#how-it-works", label: "How it works" },
-      { href: "/#leaders", label: "For group leaders" },
-      { href: "/#faq", label: "FAQ" },
-      { href: "/#about", label: "About" },
+      { href: "/#features", label: "Features", Icon: GridIcon },
+      { href: "/#how-it-works", label: "How it works", Icon: PlayIcon },
+      { href: "/#leaders", label: "For group leaders", Icon: StarIcon },
+      { href: "/#faq", label: "FAQ", Icon: HelpIcon },
+      { href: "/#about", label: "About", Icon: InfoIcon },
     ],
   },
 ];
@@ -37,11 +41,11 @@ export function SiteFooter() {
     // the slightly darker see-through background sets the footer apart from the content above.
     <footer className="border-t border-line/70 bg-background/60">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6">
-        {/* the top part: one column on phones, two from 640px, and four from 768px.
-            the brand column takes two of the four columns on wide screens (md:col-span-2), because it holds the logo and a line. */}
-        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-4">
-          {/* the brand column: the logo and the short line about the app. */}
-          <div className="flex flex-col gap-4 md:col-span-2">
+        {/* the top part: one column below 1024px, and three columns from there.
+            the first two columns are wider, because they hold the email box and two rows of links. */}
+        <div className="grid gap-8 lg:grid-cols-[1.3fr_1.5fr_0.8fr]">
+          {/* the brand column: the logo, the short line about the app, and the team email. */}
+          <div className="flex min-w-0 flex-col gap-4">
             <Link href="/" aria-label="StudyCircle home" className="w-fit rounded-xl">
               {/* the same dark logo as the header, a little smaller (40px tall, 160px wide).
                   it loads lazily, because the footer is at the bottom of the page. */}
@@ -56,6 +60,7 @@ export function SiteFooter() {
             <p className="max-w-xs text-sm leading-relaxed text-muted">
               Find and manage study groups at your university.
             </p>
+            <FooterContactEmail />
           </div>
 
           {/* the link columns. each one is a small labelled group of links. */}
@@ -66,13 +71,12 @@ export function SiteFooter() {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
                 {column.title}
               </h2>
-              <ul className="flex flex-col gap-2.5">
+              {/* two columns of links, to keep the footer short. */}
+              <ul className="grid grid-cols-2 gap-x-5 gap-y-3">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-muted transition hover:text-foreground"
-                    >
+                    <Link href={link.href} className={FOOTER_LINK_CLASSES}>
+                      <link.Icon />
                       {link.label}
                     </Link>
                   </li>
