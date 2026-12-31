@@ -78,6 +78,23 @@ describe('AdminService', () => {
     });
   });
 
+  it('searches the title, the topic and the leader name', async () => {
+    prisma.group.count.mockResolvedValue(0);
+    prisma.group.findMany.mockResolvedValue([]);
+
+    await service.listGroups({ q: 'graph', status: 'active' });
+
+    // one match is enough, and the status filter still applies.
+    const contains = { contains: 'graph', mode: 'insensitive' };
+    expect(prisma.group.count).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        status: 'active',
+        OR: [{ title: contains }, { topic: contains }, { leader: { name: contains } }],
+      },
+    });
+  });
+
   it('keeps only flagged groups when flagged is "true"', async () => {
     prisma.group.count.mockResolvedValue(0);
     prisma.group.findMany.mockResolvedValue([]);

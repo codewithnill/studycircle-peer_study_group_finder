@@ -85,7 +85,7 @@ describe('admin routes (e2e)', () => {
   }
 
   // creates one subject and one group that is led by the given person.
-  async function createGroup(leaderId: number, extra: { title?: string; status?: GroupStatus } = {}) {
+  async function createGroup(leaderId: number, extra: { title?: string; topic?: string; status?: GroupStatus } = {}) {
     // a new subject each time, with a name that cannot repeat.
     const subject = await prisma.subject.create({ data: { name: `Subject ${extra.title ?? 'One'}` } });
     return prisma.group.create({
@@ -93,6 +93,7 @@ describe('admin routes (e2e)', () => {
         subjectId: subject.id,
         leaderId,
         title: extra.title ?? 'Graph Club',
+        topic: extra.topic,
         description: 'A test group',
         mode: Mode.online,
         maxSize: 5,
@@ -193,6 +194,38 @@ describe('admin routes (e2e)', () => {
       .set('Cookie', cookie)
       .expect(200);
     expect(none.body.data).toEqual([]);
+  });
+
+  // the search of the groups table looks at the title, the topic and the leader name.
+  it('searches groups by title, topic and leader name', async () => {
+    const student = await registerAndLogin(app, STUDENT);
+    const cookie = await loginAsAdmin();
+    const club = await createGroup(student.id);
+    const trees = await createGroup(student.id, { title: 'Weekend Circle', topic: 'Binary trees' });
+
+    // the ids that one search word finds, smallest first.
+    async function search(query: string): Promise<number[]> {
+      const res = await request(app.getHttpServer()).get(`${GROUPS_PATH}?${query}`).set('Cookie', cookie).expect(200);
+      return res.body.data.map((row: { id: number }) => row.id).sort((a: number, b: number) => a - b);
+    }
+
+    // part of a title, with other capital letters.
+    expect(await search('q=GRAPH')).toEqual([club.id]);
+    // part of a topic.
+    expect(await search('q=binary')).toEqual([trees.id]);
+    // part of the leader's name finds both groups.
+    expect(await search('q=test%20student')).toEqual([club.id, trees.id].sort((a, b) => a - b));
+    // a word that is nowhere finds nothing, and an empty box means no search.
+    expect(await search('q=zebra')).toEqual([]);
+    expect(await search('q=')).toHaveLength(2);
+    // the search works together with a filter.
+    expect(await search('q=binary&status=closed')).toEqual([]);
+
+    // safety: a very long search text is refused.
+    await request(app.getHttpServer())
+      .get(`${GROUPS_PATH}?q=${'a'.repeat(256)}`)
+      .set('Cookie', cookie)
+      .expect(400);
   });
 
   // the groups table shows removed groups too, hides deleted ones, and filters.

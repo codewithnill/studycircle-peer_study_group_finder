@@ -5,6 +5,9 @@ export const ADMIN_READ_THROTTLE = { default: { limit: 60, ttl: 60_000 } };
 // the longest search text for the users table. it matches the longest email the database can store.
 export const ADMIN_USER_SEARCH_MAX_LENGTH = 255;
 
+// the longest search text for the groups table. it matches the longest topic the database can store.
+export const ADMIN_GROUP_SEARCH_MAX_LENGTH = 255;
+
 // the rate limit for admin change routes: at most 20 requests per minute from one address.
 export const ADMIN_WRITE_THROTTLE = { default: { limit: 20, ttl: 60_000 } };
 

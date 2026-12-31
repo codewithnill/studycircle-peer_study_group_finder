@@ -31,16 +31,22 @@ import { CARD, CARD_EDGE, CELL, HEAD, Meter, Pill, ROW, ROW_EDGE, SmallIcon, Tab
 // borrows the shared admin helpers and label colors.
 import {
   ADMIN_PAGE_SIZE,
+  GROUP_SEARCH_MAX,
   fetchAllSubjects,
   formatDay,
   formatPlainDay,
   readPage,
   useAdminData,
 } from "@/lib/admin";
+// borrows the shared text box with a label.
+import { FormField } from "@/components/ui/form-field";
 // borrows the shapes used here.
 import type { AdminGroup, AdminSubject, GroupStatus, Paged } from "@/types/admin";
 // borrows the small drawings of the buttons.
 import { BackIcon, RetryIcon, FlagIcon, TrashIcon } from "@/components/ui/icons";
+
+// how long typing must pause before the search runs, in milliseconds.
+const TYPING_PAUSE_MS = 400;
 
 // the choices of the status dropdown.
 const STATUS_OPTIONS = [
@@ -62,13 +68,14 @@ const STATUS_LOOK: Record<GroupStatus, { label: string; tone: Tone }> = {
 };
 
 // the filters as they are kept in the address. "" means "no filter".
-type Filters = { status: string; subjectId: string; flagged: string; page: number };
+type Filters = { q: string; status: string; subjectId: string; flagged: string; page: number };
 
 /**
  * writes the filters as an address.
  */
-function toAddress({ status, subjectId, flagged, page }: Filters): string {
+function toAddress({ q, status, subjectId, flagged, page }: Filters): string {
   const params = new URLSearchParams();
+  if (q) params.set("q", q);
   if (status) params.set("status", status);
   if (subjectId) params.set("subject_id", subjectId);
   if (flagged) params.set("flagged", flagged);
@@ -136,8 +143,8 @@ function Exam({ day }: { day: string | null }) {
 }
 
 /**
- * the groups table with a status filter, a subject filter, a flag filter, and pages.
- * there is no search box, because the backend offers none for groups.
+ * the groups table with a search box, a status filter, a subject filter, a flag filter, and pages.
+ * the address holds them all, so a refresh or the back button keeps them.
  */
 export function GroupsTable() {
   const router = useRouter();
@@ -147,12 +154,42 @@ export function GroupsTable() {
   const rawStatus = params.get("status") ?? "";
   const rawSubject = params.get("subject_id") ?? "";
   const filters: Filters = {
+    q: (params.get("q") ?? "").trim().slice(0, GROUP_SEARCH_MAX),
     status: STATUS_OPTIONS.some((option) => option.value === rawStatus) ? rawStatus : "",
     subjectId: /^[1-9]\d{0,8}$/.test(rawSubject) ? rawSubject : "",
     flagged: params.get("flagged") === "true" ? "true" : "",
     page: readPage(params.get("page")),
   };
-  const { status, subjectId, flagged, page } = filters;
+  const { q, status, subjectId, flagged, page } = filters;
+
+  // the words in the search box.
+  const [text, setText] = useState(q);
+  // the search word that this box put into the address last.
+  const [sent, setSent] = useState(q);
+  // the search word seen on the last draw.
+  const [seen, setSeen] = useState(q);
+
+  // when the address changes from outside (for example the back button), the box follows it.
+  if (seen !== q) {
+    setSeen(q);
+    if (q !== sent) {
+      setText(q);
+      setSent(q);
+    }
+  }
+
+  // runs the search after a short pause in typing.
+  useEffect(() => {
+    const next = text.trim();
+    if (next === q) return;
+    const timer = window.setTimeout(() => {
+      setSent(next);
+      // replace() does not add a history step, so "back" does not walk through every letter.
+      router.replace(toAddress({ q: next, status, subjectId, flagged, page: 1 }), { scroll: false });
+    }, TYPING_PAUSE_MS);
+    // a new letter cancels the earlier timer.
+    return () => window.clearTimeout(timer);
+  }, [text, q, status, subjectId, flagged, router]);
 
   // every subject, for the dropdown.
   const [subjects, setSubjects] = useState<AdminSubject[]>([]);
@@ -190,6 +227,7 @@ export function GroupsTable() {
 
   // asks the api for one page of groups.
   const apiParams = new URLSearchParams({ page: String(page), limit: String(ADMIN_PAGE_SIZE) });
+  if (q) apiParams.set("q", q);
   if (status) apiParams.set("status", status);
   if (subjectId) apiParams.set("subject_id", subjectId);
   if (flagged) apiParams.set("flagged", flagged);
@@ -233,7 +271,14 @@ export function GroupsTable() {
 
   // puts new filters into the address.
   function go(changes: Partial<Filters>) {
-    router.push(toAddress({ ...filters, ...changes }), { scroll: false });
+    router.push(toAddress({ ...filters, q: text.trim(), ...changes }), { scroll: false });
+  }
+
+  // empties the search box and all filters.
+  function clearFilters() {
+    setText("");
+    setSent("");
+    router.push("/admin/groups", { scroll: false });
   }
 
   // a hidden subject stays in the filter, because old groups still use it.
@@ -244,8 +289,17 @@ export function GroupsTable() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* the three filters: stacked on phones, side by side from 768px. */}
-      <div className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 md:grid-cols-3">
+      {/* the search and filter card: one column on phones, four from 768px. */}
+      <div role="search" className="grid gap-4 rounded-2xl border border-line bg-surface/70 p-4 md:grid-cols-[2fr_1fr_1fr_1fr]">
+        <FormField
+          id="group-search"
+          label="Search"
+          type="search"
+          placeholder="Group, topic or leader name"
+          maxLength={GROUP_SEARCH_MAX}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
         <Select id="group-status" label="Status" options={STATUS_OPTIONS} value={status} placeholder="All statuses" emptyOptionLabel="All statuses" onChange={(value) => go({ status: value, page: 1 })} />
         <Select id="group-subject" label="Subject" options={subjectOptions} value={subjectId} placeholder="All subjects" emptyOptionLabel="All subjects" onChange={(value) => go({ subjectId: value, page: 1 })} />
         <Select id="group-flag" label="Flag" options={FLAG_OPTIONS} value={flagged} placeholder="All groups" emptyOptionLabel="All groups" onChange={(value) => go({ flagged: value, page: 1 })} />
@@ -285,8 +339,8 @@ export function GroupsTable() {
           {data.meta.total === 0 && (
             <EmptyState
               title="No groups found"
-              message="Try fewer filters."
-              action={status || subjectId || flagged ? { label: "Clear filters", isClear: true, onClick: () => go({ status: "", subjectId: "", flagged: "", page: 1 }) } : undefined}
+              message="Try another search or fewer filters."
+              action={q || status || subjectId || flagged ? { label: "Clear filters", isClear: true, onClick: clearFilters } : undefined}
             />
           )}
 
