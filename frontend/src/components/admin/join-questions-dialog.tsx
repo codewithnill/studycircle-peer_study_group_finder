@@ -84,13 +84,16 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
       onClose={() => {
         if (!dialogRef.current?.open) onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-primary/60 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      // the box is a column: the scrolling part and the fixed bottom part. "open:flex" keeps it hidden while closed.
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden open:flex rounded-2xl border border-primary/60 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
       {/* the colored line at the top, and the close button. */}
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
       <CloseButton onClick={onClose} className="absolute top-3 right-3" />
 
-      <div className="flex flex-col gap-4 px-5 pt-8 pb-5 sm:px-6">
+      {/* only this part scrolls, so the cross above and the button below stay in view.
+          "min-h-0" lets it become smaller than its content, and "mt-12" keeps it under the cross. */}
+      <div className="mt-12 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4 sm:px-6">
         {/* the picture, the title, and which group this is. */}
         <div className="flex flex-col items-center gap-3">
           <PopupTop titleId={`${id}-title`} title="Join questions" icon="question"
@@ -135,13 +138,15 @@ export function JoinQuestionsDialog({ group, onClose }: JoinQuestionsDialogProps
           </ol>
         )}
 
-        <div className="flex">
-          {/* "autoFocus" puts the keyboard on this button. */}
-          <button type="button" autoFocus onClick={onClose} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
-            <CloseIcon className="h-4 w-4 text-danger" />
-            Close
-          </button>
-        </div>
+      </div>
+
+      {/* the fixed bottom part. "shrink-0" stops it from being squeezed. */}
+      <div className="flex shrink-0 border-t border-line px-5 py-4 sm:px-6">
+        {/* "autoFocus" puts the keyboard on this button. */}
+        <button type="button" autoFocus onClick={onClose} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+          <CloseIcon className="h-4 w-4 text-danger" />
+          Close
+        </button>
       </div>
     </dialog>
   );
