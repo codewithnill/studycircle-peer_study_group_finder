@@ -43,10 +43,12 @@ function examWords(examDate: string): string {
   return countdown.endsWith(" days left") ? `in ${countdown.replace(" left", "")}` : countdown.toLowerCase();
 }
 
-// the props of the card: the group to show, and an optional button for the top right corner.
+// the props of the card: the group to show, an optional button for the top right corner,
+// and optional buttons of the leader for the right end of the lower strip.
 type GroupHeaderCardProps = {
   group: GroupDetails;
   action?: ReactNode;
+  manage?: ReactNode;
 };
 
 /**
@@ -54,7 +56,7 @@ type GroupHeaderCardProps = {
  * "is this group for me?" with the subject, the topic, the leader, the exam date, and the member count.
  * safety: all text comes from other people. react shows it as plain text, so it never runs as code.
  */
-export function GroupHeaderCard({ group, action }: GroupHeaderCardProps) {
+export function GroupHeaderCard({ group, action, manage }: GroupHeaderCardProps) {
   // true when no seat is left.
   const isFull = group.seats_left <= 0;
   const isOnline = group.mode === "online";
@@ -166,15 +168,18 @@ export function GroupHeaderCard({ group, action }: GroupHeaderCardProps) {
               members
             </span>
           </p>
-          {/* safety: only members get the circles. */}
-          {group.my_role !== null && (
+          {/* safety: only members get the circles. the leader of an open or closed group does not get them here,
+              so the leader's buttons fit in the same row. the members card below shows the same people. */}
+          {group.my_role !== null && !(group.my_role === "leader" && group.status !== "archived") && (
             <div className="*:mt-0">
               {/* a new "key" loads the circles again after a change of the count or of the leader. */}
               <MemberAvatars key={`${group.member_count}-${group.leader.id}`} groupId={group.id} />
             </div>
           )}
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap gap-2">
+          {/* the close, archive, or reopen buttons. only the page of the leader hands them in. */}
+          {manage}
           {/* the leader owns the group, so the button draws nothing for the leader. */}
           <ReportButton targetType="group" targetId={group.id} ownerId={group.leader.id} label="Report group" />
         </div>

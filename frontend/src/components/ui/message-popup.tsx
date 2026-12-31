@@ -13,6 +13,9 @@ import { CloseButton } from "@/components/ui/close-button";
 
 // the drawings for the round picture at the top. each one is a line drawing on a 24 by 24 grid.
 const ICONS = {
+  lock: <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />,
+  unlock: <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.700-1.500" />,
+  archive: <path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   warning: <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />,
   check: <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM8 12.5l2.5 2.5L16 9.5" />,

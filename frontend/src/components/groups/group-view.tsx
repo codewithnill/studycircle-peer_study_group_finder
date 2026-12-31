@@ -24,6 +24,8 @@ import { GroupSessions } from "@/components/sessions/group-sessions";
 // borrows the top card, the "about" card, and the members card of this page.
 import { GroupAboutCard } from "@/components/groups/group-about-card";
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
+// borrows the leader's close, archive, and reopen buttons.
+import { GroupStatusButtons } from "@/components/groups/group-status-buttons";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
 // borrows the panel where the leader answers join requests.
 import { GroupRequests } from "@/components/join-requests/group-requests";
@@ -208,6 +210,15 @@ export function GroupView({ groupId }: GroupViewProps) {
     refreshGroup();
   }
 
+  // runs after the leader closed, archived, or reopened the group.
+  function handleStatusChanged(changed: GroupDetails) {
+    // the server already sent the changed group, so it is shown at once.
+    setState({ status: "ready", group: changed });
+    refreshGroup();
+    // closing and archiving reject the waiting requests, so their list is loaded again.
+    requests.refresh();
+  }
+
   // shows the new switch value at once, then checks with the server.
   function handlePostSwitch(value: boolean) {
     setState((current) =>
@@ -371,6 +382,10 @@ export function GroupView({ groupId }: GroupViewProps) {
       <div className={`${COLUMN} flex flex-col gap-6`}>
         <GroupHeaderCard
           group={group}
+          manage={
+            // safety: this only chooses what to show. the server lets only the leader change the status.
+            isLeader && <GroupStatusButtons group={group} onChanged={handleStatusChanged} onFailed={refreshGroup} />
+          }
           action={
             // members get the chat button. everyone else gets the join controls.
             isMember ? (
@@ -562,6 +577,8 @@ export function GroupView({ groupId }: GroupViewProps) {
         {activeTab === "sessions" && (
           <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions">
             <GroupSessions
+              // a new "key" loads the list again, because closing or archiving cancels sessions.
+              key={group.status}
               groupId={group.id}
               groupMode={group.mode}
               isLeader={isLeader}

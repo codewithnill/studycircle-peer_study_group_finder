@@ -696,3 +696,25 @@ export function MenuLinesIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/**
+ * an open lock, for "reopen".
+ */
+export function UnlockIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.7-1.5" />
+    </Icon>
+  );
+}
+
+/**
+ * a storage box, for "archive".
+ */
+export function ArchiveIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" />
+    </Icon>
+  );
+}
