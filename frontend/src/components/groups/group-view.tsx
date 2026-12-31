@@ -32,7 +32,7 @@ import { JoinAction } from "@/components/join-requests/join-action";
 import { JoinCard } from "@/components/join-requests/join-card";
 // borrows the shared button look and the chat picture.
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ChatIcon, PencilIcon } from "@/components/ui/icons";
+import { ChatIcon, PencilIcon, SearchIcon } from "@/components/ui/icons";
 // borrows the shared states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -303,7 +303,7 @@ export function GroupView({ groupId }: GroupViewProps) {
         <EmptyState
           title="This group does not exist"
           message="The address may be wrong, or the group was removed."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       </div>
     );

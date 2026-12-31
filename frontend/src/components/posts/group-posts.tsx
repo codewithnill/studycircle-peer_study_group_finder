@@ -27,6 +27,8 @@ import * as posts from "@/lib/posts";
 // borrows the shapes. "import type" loads no running code.
 import type { PageMeta } from "@/types/group";
 import type { GroupPost } from "@/types/post";
+// borrows the small drawings of the buttons.
+import { PlusSignIcon } from "@/components/ui/icons";
 
 // the saved answer of one list request. "page" says which page it belongs to.
 type Result =
@@ -281,7 +283,7 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
       {isEmpty && editing === null && (
         <EmptyState title="No posts yet"
           message={canWrite ? "Share a plan, a question, or a note with the group." : "Nothing has been posted in this group."}
-          action={canWrite ? { label: "+ New post", onClick: openNew } : undefined} />
+          action={canWrite ? { icon: <PlusSignIcon className="h-4.5 w-4.5" />, label: "New post", onClick: openNew } : undefined} />
       )}
 
       {current?.status === "ready" && current.list.length > 0 && (

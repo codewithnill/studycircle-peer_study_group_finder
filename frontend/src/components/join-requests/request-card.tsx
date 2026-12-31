@@ -8,7 +8,7 @@ import { useState } from "react";
 import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the drawings on the buttons.
-import { CheckIcon, CloseIcon } from "@/components/ui/icons";
+import { BackIcon, CheckIcon, CloseIcon } from "@/components/ui/icons";
 // borrows the one message box of the app.
 import { MessagePopup } from "@/components/ui/message-popup";
 import { TextAreaField } from "@/components/ui/form-field";
@@ -148,8 +148,9 @@ export function RequestCard({ request, canApprove, isSelected, isOpenOnPhone, on
   return (
     <li className={`${show} min-w-0 flex-col gap-4 p-4 sm:p-5`}>
       {/* only a phone needs the way back, because a wide screen keeps the list beside the answers. */}
-      <button type="button" onClick={onBack} className="self-start text-xs font-semibold text-accent md:hidden">
-        &lsaquo; All requests
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 self-start text-xs font-semibold text-accent md:hidden">
+        <BackIcon className="h-4 w-4" />
+        All requests
       </button>
 
       {/* who is asking, and when. */}

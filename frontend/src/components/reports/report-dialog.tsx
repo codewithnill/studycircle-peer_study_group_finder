@@ -14,13 +14,15 @@ import { PopupTop } from "@/components/ui/message-popup";
 // borrows the shared box for longer text, with its counter.
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the pictures of the message boxes.
-import { CheckIcon, ClockIcon, NoConnectionIcon, NotFoundIcon, WarningIcon } from "@/components/ui/icons";
+import { CheckIcon, ClockIcon, CloseIcon, NoConnectionIcon, NotFoundIcon, SendIcon, WarningIcon } from "@/components/ui/icons";
 // borrows the helpers that read the status number, the message, and the field messages of a failed request.
 import { getErrorMessage, getErrorStatus, getFieldErrors } from "@/lib/api-error";
 // borrows the reasons, the length limit, and the call that sends the report.
 import { REPORT_DETAILS_MAX, REPORT_REASONS, sendReport } from "@/lib/reports";
 // borrows the report shapes. "import type" loads no running code.
 import type { ReportReason, ReportTargetType } from "@/types/report";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 // what the popup needs: the thing to report, and what to do on close.
 type ReportDialogProps = {
@@ -182,9 +184,7 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
         <div className="relative flex min-h-0 flex-col items-center gap-3 overflow-y-auto p-6 pt-8 text-center">
           {/* the colored line at the top. */}
           <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${result.bar}`} />
-          <button type="button" onClick={onClose} aria-label="Close" className="absolute top-3 right-3 rounded-lg px-2 text-lg text-muted hover:text-foreground">
-            ✕
-          </button>
+          <CloseButton onClick={onClose} className="absolute top-3 right-3" />
           {/* the big picture. it grows gently when it appears. "starting:" is the look before the first draw. */}
           <span aria-hidden="true" className={`flex h-16 w-16 items-center justify-center rounded-full ring-8 transition duration-300 starting:scale-50 starting:opacity-0 motion-reduce:transition-none ${result.ring}`}>
             <result.Icon className="h-7 w-7" />
@@ -193,6 +193,7 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
           {/* "role" makes screen readers say the words at once. */}
           <p role="status" className="text-muted">{result.text}</p>
           <button type="button" autoFocus onClick={onClose} className={`${buttonStyles({ variant: view === "sent" ? "primary" : "outline" })} mt-2 w-full`}>
+            {view === "sent" ? <CheckIcon className="h-4 w-4" /> : <CloseIcon className="h-4 w-4 text-danger" />}
             {view === "sent" ? "Done" : "Close"}
           </button>
         </div>
@@ -200,10 +201,7 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
       <>
         {/* the colored line at the top, and the close button. both stay still. */}
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
-        <button type="button" onClick={onClose} disabled={isSending} aria-label="Close"
-          className="absolute top-3 right-3 z-10 rounded-lg bg-surface px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
-          ✕
-        </button>
+        <CloseButton onClick={onClose} disabled={isSending} className="absolute top-3 right-3 z-10" />
 
         {/* "noValidate" turns off the browser's own messages, so the shared red lines are used. */}
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -278,6 +276,7 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
           {/* the quiet choice comes first. */}
           <div className="flex flex-wrap gap-2.5">
             <button type="button" onClick={onClose} disabled={isSending} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+              <CloseIcon className="h-4 w-4 text-danger" />
               Cancel
             </button>
             <button type="submit" disabled={isSending} className={`${buttonStyles()} flex-1`}>
@@ -285,6 +284,7 @@ export function ReportDialog({ targetType, targetId, onClose }: ReportDialogProp
               {isSending && (
                 <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none" />
               )}
+              {!isSending && <SendIcon className="h-4 w-4" />}
               {isSending ? "Sending..." : "Send report"}
             </button>
           </div>

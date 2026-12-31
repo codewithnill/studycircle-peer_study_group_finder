@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 // borrows the line drawings of the study hub, for the search icon.
 import { HubIcon } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the cross of the "Clear filters" button.
+import { CloseIcon, SlidersIcon } from "@/components/ui/icons";
 // borrows the shared date field, text box, and dropdown, so this form matches every other form.
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
@@ -186,6 +188,7 @@ export function GroupSearchFilters({
             onClick={() => setIsOpen((open) => !open)}
             className={`${buttonStyles({ variant: "outline" })} md:hidden!`}
           >
+            <SlidersIcon className="h-4 w-4 text-accent" />
             {count > 0 ? `Filters (${count})` : "Filters"}
           </button>
         </div>
@@ -255,15 +258,13 @@ export function GroupSearchFilters({
         </div>
 
         {hasFilters && (
-          // the outline look with a cyan tint, so the button is easy to notice on the dark card.
-          // the "!" makes a class win over the shared button classes.
+          // the same quiet look as the other small buttons: no fill color, and only the icon is colored.
           <button
             type="button"
             onClick={clear}
-            className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end border-accent/50! bg-accent/10! text-accent! hover:border-accent!`}
+            className={`${flatButtonStyles({ variant: "outline", size: "sm" })} self-end`}
           >
-            {/* the cross is only a picture, so screen readers skip it. */}
-            <span aria-hidden="true">✕</span>
+            <CloseIcon className="h-4 w-4 text-danger" />
             Clear filters
           </button>
         )}

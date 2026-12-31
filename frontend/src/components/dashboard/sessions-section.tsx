@@ -5,7 +5,9 @@ import { ClearFiltersButton, FilterChips } from "@/components/dashboard/filter-c
 // borrows the row of one session.
 import { SessionItem } from "@/components/dashboard/session-item";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { ChevronDownIcon } from "@/components/ui/icons";
 // borrows the shared "nothing here" card.
 import { EmptyState } from "@/components/ui/empty-state";
 // borrows how many sessions show before "show all".
@@ -104,7 +106,6 @@ export function SessionsSection({ sessions, now }: SessionsSectionProps) {
         <EmptyState
           title="No matching sessions"
           message="Try another filter."
-          action={{ label: "Clear filters", onClick: clearFilters }}
         />
       ) : (
         <ul id="session-list" className="flex flex-col gap-3">
@@ -123,8 +124,10 @@ export function SessionsSection({ sessions, now }: SessionsSectionProps) {
           aria-expanded={showAll}
           aria-controls="session-list"
           onClick={() => setShowAll((value) => !value)}
-          className={`${buttonStyles({ variant: "outline", size: "sm" })} self-center`}
+          className={`${flatButtonStyles({ variant: "outline", size: "sm" })} self-center`}
         >
+          {/* the arrow points down to open, and up to close. */}
+          <ChevronDownIcon className={`h-4 w-4 text-accent ${showAll ? "rotate-180" : ""}`} />
           {showAll ? "Show less" : "Show all"}
         </button>
       )}

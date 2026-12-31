@@ -2,6 +2,8 @@
 
 // borrows react's tools: memory, a handle on page elements, running code after drawing, and a unique id maker.
 import { useEffect, useId, useRef, useState } from "react";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 type SessionTextProps = {
   title: string;
@@ -58,9 +60,10 @@ export function SessionText({ title, topic, description }: SessionTextProps) {
       {/* the button shows only when there is something more to see. */}
       {(isCut || isOpen) && (
         <button type="button" aria-expanded={isOpen} aria-controls={boxId}
-          className="min-h-9 text-sm font-semibold text-accent hover:underline"
+          className="flex min-h-9 items-center gap-1 text-sm font-semibold text-accent hover:underline"
           onClick={() => setIsOpen((open) => !open)}>
-          {isOpen ? "Show less ▴" : "Show more ▾"}
+          {isOpen ? "Show less" : "Show more"}
+          <ChevronDownIcon className={`h-4 w-4 ${isOpen ? "rotate-180" : ""}`} />
         </button>
       )}
     </div>

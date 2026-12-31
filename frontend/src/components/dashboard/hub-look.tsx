@@ -13,6 +13,8 @@ import { STAT_COLORS } from "@/components/admin/stat-card";
 // borrows the same two hooks the admin cards use: one counts from 0, one waits until a part is on screen.
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { useInView } from "@/hooks/use-in-view";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon, SearchIcon, FlagIcon, TrashIcon, PlusSignIcon, EyeIcon, EyeOffIcon, LockIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 // hands the list on to the other study hub files.
 export { STAT_COLORS };
@@ -84,32 +86,31 @@ const ICON_PATHS = {
   clock: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 2",
   online: "M4 9a12 12 0 0 1 16 0M7 13a7 7 0 0 1 10 0M12 18h.01",
   place: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 10h.01",
-  check: "M5 12l4 4 10-10",
-  search: "M4 11a7 7 0 1 0 14 0 7 7 0 1 0-14 0M16 16l5 5",
-  flag: "M5 21V4h12l-2 4 2 4H5",
-  next: "M9 6l6 6-6 6",
   crown: "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
   // an open eye, and an eye with a line through it.
-  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
-  eyeOff: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
   // a closed lock, for things that only members see.
-  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
-  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
-  plus: "M12 5v14M5 12h14",
   book: "M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14v-3",
   question: "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0",
 };
 
 // the name of any drawing in the list above.
-export type HubIconName = keyof typeof ICON_PATHS;
+export type HubIconName = keyof typeof ICON_PATHS | keyof typeof SHARED_ICONS;
+
+// these come from the shared icon file, so each one has only one drawing in the app.
+const SHARED_ICONS = { check: CheckIcon, search: SearchIcon, flag: FlagIcon, trash: TrashIcon, plus: PlusSignIcon, eye: EyeIcon, eyeOff: EyeOffIcon, lock: LockIcon, next: ChevronRightIcon };
 
 /**
  * one line drawing. it always sits next to words, so screen readers skip it.
  */
 export function HubIcon({ name, className = "h-3.5 w-3.5" }: { name: HubIconName; className?: string }) {
+  // a shared drawing, when this name has one.
+  if (name in SHARED_ICONS) {
+    const Shared = SHARED_ICONS[name as keyof typeof SHARED_ICONS];
+    return <Shared className={`shrink-0 ${className}`} />;
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
-      <path d={ICON_PATHS[name]} />
+      <path d={ICON_PATHS[name as keyof typeof ICON_PATHS]} />
     </svg>
   );
 }

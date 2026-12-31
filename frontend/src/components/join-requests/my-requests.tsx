@@ -34,6 +34,8 @@ import {
 } from "@/lib/join-requests";
 // borrows the shapes of a request. "import type" loads no running code.
 import type { JoinRequestStatus, MyJoinRequest } from "@/types/join-request";
+// borrows the small drawings of the buttons.
+import { BackIcon, SearchIcon } from "@/components/ui/icons";
 
 // the word, colors and icon of each status. the word is always written, so color is never the only sign.
 const STATUS_LOOKS: Record<JoinRequestStatus, { label: string; tone: Tone; color: string; icon: HubIconName; dot: string; text: string }> = {
@@ -188,7 +190,7 @@ export function MyRequests() {
         <EmptyState
           title="No requests yet"
           message="Find a group that fits, then ask to join it."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       )}
 
@@ -197,7 +199,7 @@ export function MyRequests() {
         <EmptyState
           title="This page has no requests"
           message="The page number is too big."
-          action={{ label: "Go to page 1", onClick: () => goToPage(1) }}
+          action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => goToPage(1) }}
         />
       )}
 
@@ -278,6 +280,7 @@ export function MyRequests() {
                     {isWaiting && (
                       <div className="ml-auto">
                         <CancelRequestButton
+                          isFlat
                           requestId={request.id}
                           groupTitle={request.group_title}
                           onCancelled={replaceRequest}

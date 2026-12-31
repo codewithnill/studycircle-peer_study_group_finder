@@ -4,7 +4,7 @@
 // useState remembers a value between draws.
 import { useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the drawings on the buttons.
 import { CloseIcon } from "@/components/ui/icons";
 // borrows the one message box of the app.
@@ -24,12 +24,14 @@ type CancelRequestButtonProps = {
   onCancelled: (request: MyJoinRequest) => void;
   // runs when the request was already answered or is gone, so the page can load fresh facts.
   onOutOfDate: (message: string) => void;
+  // small corners. the group header card leaves this out, so its button stays round.
+  isFlat?: boolean;
 };
 
 /**
  * the "cancel request" button. it asks "are you sure?" in the same place before it cancels.
  */
-export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutOfDate }: CancelRequestButtonProps) {
+export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutOfDate, isFlat = false }: CancelRequestButtonProps) {
   // true while the question is on screen.
   const [isAsking, setIsAsking] = useState(false);
   // true while the server is working.
@@ -64,7 +66,7 @@ export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutO
         type="button"
         onClick={() => setIsAsking(true)}
         aria-label={`Cancel request for ${groupTitle}`}
-        className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}
+        className={`${(isFlat ? flatButtonStyles : buttonStyles)({ variant: "outline", size: "sm" })} self-start`}
       >
         <CloseIcon className="h-4 w-4 text-danger" />
         Cancel request

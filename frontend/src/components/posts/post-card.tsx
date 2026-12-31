@@ -19,6 +19,8 @@ import { PersonAvatar } from "@/components/profile/person-avatar";
 import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
 // borrows the shape of a post.
 import type { GroupPost } from "@/types/post";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 // one minute and one hour, in milliseconds (1000 is one second).
 const MINUTE_MS = 60 * 1000;
@@ -124,8 +126,9 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
       </p>
       {(isCut || isOpen) && (
         <button type="button" aria-expanded={isOpen} aria-controls={textId} onClick={() => setIsOpen((open) => !open)}
-          className="min-h-9 self-start text-sm font-semibold text-accent">
-          {isOpen ? "Show less ▴" : "View full ▾"}
+          className="flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent hover:underline">
+          {isOpen ? "Show less" : "Show more"}
+          <ChevronDownIcon className={`h-4 w-4 ${isOpen ? "rotate-180" : ""}`} />
         </button>
       )}
 

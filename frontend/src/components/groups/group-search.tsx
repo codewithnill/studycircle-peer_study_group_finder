@@ -12,7 +12,7 @@ import { HubIcon, STAT_COLORS, tint } from "@/components/dashboard/hub-look";
 import { GroupCard } from "@/components/groups/group-card";
 import { GroupSearchFilters } from "@/components/groups/group-search-filters";
 // borrows the shared button look, dropdown, and states.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -41,6 +41,8 @@ import {
 import { newGroupHref } from "@/lib/group-form";
 // borrows the shapes of the api replies. "import type" loads no running code.
 import type { GroupSearchReply, LookupOption } from "@/types/group";
+// borrows the small drawings of the buttons.
+import { AddGroupIcon, BackIcon, RetryIcon } from "@/components/ui/icons";
 
 // the two sort choices.
 const SORT_OPTIONS = [
@@ -240,8 +242,9 @@ export function GroupSearch() {
           <button
             type="button"
             onClick={() => setLookupAttempt((value) => value + 1)}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Load the lists again
           </button>
         </div>
@@ -302,15 +305,6 @@ export function GroupSearch() {
               isBadFilter ? undefined : () => setAttempt((value) => value + 1)
             }
           />
-          {isBadFilter && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={`${buttonStyles({ variant: "outline" })} self-center`}
-            >
-              Clear filters
-            </button>
-          )}
         </div>
       )}
 
@@ -325,19 +319,11 @@ export function GroupSearch() {
                 : "There are no open groups yet. Start the first one."
             }
             action={{
+              icon: <AddGroupIcon className="h-4 w-4" />,
               label: "Create your own group",
               href: newGroupHref(search.filters),
             }}
           />
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={`${buttonStyles({ variant: "outline" })} self-center`}
-            >
-              Clear filters
-            </button>
-          )}
         </div>
       )}
 
@@ -346,7 +332,7 @@ export function GroupSearch() {
         <EmptyState
           title="This page has no groups"
           message="The list became shorter, or the page number is too big."
-          action={{ label: "Go to page 1", onClick: () => goToPage(1) }}
+          action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => goToPage(1) }}
         />
       )}
 

@@ -1,5 +1,7 @@
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { CloseIcon } from "@/components/ui/icons";
 
 // the props of one row of choices. "Value" is the list of allowed words, for example "all" or "online".
 type FilterChipsProps<Value extends string> = {
@@ -46,12 +48,9 @@ export function FilterChips<Value extends string>({ label, options, value, onCha
  */
 export function ClearFiltersButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`${buttonStyles({ variant: "ghost", size: "sm" })} gap-2 self-start`}>
-      {/* "aria-hidden" hides the cross from screen readers, because the words already say what the button does. */}
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" className="h-4 w-4">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9 9l6 6M15 9l-6 6" />
-      </svg>
+    <button type="button" onClick={onClick} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} self-start`}>
+      {/* the same red cross as on the find groups page. */}
+      <CloseIcon className="h-4 w-4 text-danger" />
       Clear filters
     </button>
   );

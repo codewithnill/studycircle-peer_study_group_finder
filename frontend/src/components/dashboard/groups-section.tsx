@@ -135,7 +135,6 @@ export function GroupsSection({ groups, now }: GroupsSectionProps) {
         <EmptyState
           title="No matching groups"
           message="Try another name or filter."
-          action={isFiltered ? { label: "Clear filters", onClick: clearFilters } : undefined}
         />
       ) : (
         // one column on phones, two from 640px, three from 1024px.

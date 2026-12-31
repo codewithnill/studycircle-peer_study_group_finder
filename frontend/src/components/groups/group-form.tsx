@@ -40,6 +40,8 @@ import {
 } from "@/lib/group-form";
 // borrows the shape of one subject or level row.
 import type { LookupOption } from "@/types/group";
+// borrows the small drawings of the buttons.
+import { CloseIcon, AddGroupIcon } from "@/components/ui/icons";
 
 // the two modes. the values are the exact words of the fixed values file.
 const MODE_OPTIONS = [
@@ -53,16 +55,6 @@ const ID_PREFIX = "group-";
 // turns the rows of the api into dropdown choices. a dropdown value is always text.
 function toOptions(rows: LookupOption[]) {
   return rows.map((row) => ({ value: String(row.id), label: row.name }));
-}
-
-// the picture on the button: a team of people. it says that a group is being made.
-// screen readers skip it, because the words say enough.
-function AddGroupIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
-      <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.1.8 3.5 3 3.5 5.6" />
-    </svg>
-  );
 }
 
 /**
@@ -120,7 +112,7 @@ export function GroupForm({
   levels,
   submitLabel,
   busyLabel,
-  submitIcon = <AddGroupIcon />,
+  submitIcon = <AddGroupIcon className="h-[18px] w-[18px] shrink-0" />,
   cancelHref,
   requireChange = false,
   savedExamDate,
@@ -386,6 +378,7 @@ export function GroupForm({
         {cancelHref && (
           // "replace" keeps the back button from returning to the form.
           <Link href={cancelHref} replace className={buttonStyles({ variant: "outline" })}>
+            <CloseIcon className="h-4 w-4 text-danger" />
             Cancel
           </Link>
         )}

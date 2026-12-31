@@ -14,7 +14,7 @@ import { NotificationIcon } from "@/components/notifications/notification-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { CheckIcon, DoubleTickIcon, TrashIcon, UnreadIcon } from "@/components/ui/icons";
+import { BackIcon, CheckIcon, DoubleTickIcon, SearchIcon, TrashIcon, UnreadIcon, ChevronRightIcon } from "@/components/ui/icons";
 // borrows the name with a hover card.
 import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 // borrows the "are you sure?" popup.
@@ -154,9 +154,7 @@ function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
           className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         />
         {/* a row with nowhere to go keeps an unseen arrow, so the blue dots stay in one line. */}
-        <span aria-hidden="true" className={`shrink-0 text-xl text-muted ${href ? "" : "invisible"}`}>
-          ›
-        </span>
+        <ChevronRightIcon className={`shrink-0 h-4 w-4 text-muted ${href ? "" : "invisible"}`} />
       </div>
     </li>
   );
@@ -322,7 +320,7 @@ export function NotificationList() {
         <EmptyState
           title="No notifications yet"
           message="News about your groups and join requests will show here."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       )}
 
@@ -331,7 +329,7 @@ export function NotificationList() {
         <EmptyState
           title="This page has no notifications"
           message="The page number is too big."
-          action={{ label: "Go to page 1", onClick: () => goToPage(1) }}
+          action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => goToPage(1) }}
         />
       )}
 

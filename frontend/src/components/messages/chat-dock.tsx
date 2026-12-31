@@ -15,6 +15,10 @@ import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the shape of a group.
 import type { GroupDetails } from "@/types/group";
+// borrows the shared button look.
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the red cross of the close button.
+import { CloseIcon } from "@/components/ui/icons";
 
 type DockState =
   | { status: "loading" }
@@ -83,8 +87,9 @@ export function ChatDock({ groupId, onClose }: { groupId: number; onClose: () =>
       <button
         type="button"
         onClick={onClose}
-        className="mt-3 w-full rounded-lg border border-line px-3 py-2 text-sm font-medium text-muted transition hover:border-primary hover:text-foreground"
+        className={`${flatButtonStyles({ variant: "outline", size: "sm" })} mt-3 w-full`}
       >
+        <CloseIcon className="h-4 w-4 text-danger" />
         Close
       </button>
     </aside>

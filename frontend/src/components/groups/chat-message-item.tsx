@@ -19,9 +19,8 @@ import { MessagePopup } from "@/components/ui/message-popup";
 import { formatTime } from "@/lib/chat-time";
 // borrows the shape of one message. "import type" loads no running code.
 import type { ChatMessage } from "@/types/chat";
-
-// the look of one row in the small menu.
-const MENU_ROW = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-primary/15";
+// borrows the shared menu looks, so every menu looks the same.
+import { MENU_BOX, MENU_ITEM, MENU_DANGER } from "@/components/ui/row-menu";
 
 // what one bubble needs to know.
 type ChatMessageItemProps = {
@@ -184,7 +183,7 @@ export function ChatMessageItem({ message, isOwn, startsGroup, endsGroup, photo,
       </div>
 
       {open === "menu" && (
-        <div ref={extraRef} id={menuId} className={`flex w-40 flex-col rounded-xl border border-line bg-surface-raised p-1 shadow-glow ${isOwn ? "" : "ml-10.5"}`}>
+        <div ref={extraRef} id={menuId} className={`flex w-56 flex-col ${MENU_BOX} ${isOwn ? "" : "ml-10.5"}`}>
           {canReport && (
             <button
               type="button"
@@ -194,15 +193,15 @@ export function ChatMessageItem({ message, isOwn, startsGroup, endsGroup, photo,
                 setOpen("none");
                 setIsReporting(true);
               }}
-              className={MENU_ROW}
+              className={`${MENU_ITEM} text-foreground`}
             >
-              <FlagIcon className="h-4 w-4" />
+              <FlagIcon className="h-4.5 w-4.5 shrink-0" />
               Report
             </button>
           )}
           {canDelete && (
-            <button type="button" onClick={() => setOpen("confirm")} className={`${MENU_ROW} text-danger`}>
-              <TrashIcon className="h-4 w-4" />
+            <button type="button" onClick={() => setOpen("confirm")} className={`${MENU_ITEM} ${MENU_DANGER}`}>
+              <TrashIcon className="h-4.5 w-4.5 shrink-0" />
               Delete
             </button>
           )}

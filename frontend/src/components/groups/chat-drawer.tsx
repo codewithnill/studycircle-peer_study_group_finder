@@ -27,6 +27,8 @@ import { getInitials } from "@/lib/initials";
 import type { ChatLostReason } from "@/hooks/use-group-chat";
 // borrows the shape of a group.
 import type { GroupDetails } from "@/types/group";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 // what the window needs: the group, and what to do on close or on lost access.
 type ChatDrawerProps = {
@@ -145,15 +147,7 @@ export function ChatDrawer({ group, onClose, onLost }: ChatDrawerProps) {
         <RowMenu label="Chat options" TriggerIcon={ChevronDownIcon} className="shrink-0" items={choices} />
         {/* takes the free width, so the close button stays at the right end. */}
         <span className="-ml-3 flex-1" />
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close chat"
-          className="rounded-lg px-3 py-1.5 text-lg text-muted transition hover:bg-surface hover:text-foreground"
-        >
-          ✕
-        </button>
+        <CloseButton onClick={onClose} label="Close chat" ref={closeRef} />
       </div>
 
       {muteError && (

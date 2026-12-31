@@ -21,6 +21,8 @@ import { groupToFormValues, toGroupUpdateBody, type GroupFormValues } from "@/li
 import { listJoinQuestions } from "@/lib/join-requests";
 // borrows the shapes of the replies. "import type" loads no running code.
 import type { GroupDetails, LookupOption } from "@/types/group";
+// borrows the small drawings of the buttons.
+import { SearchIcon, CheckIcon } from "@/components/ui/icons";
 
 // the four situations of the page.
 type EditState =
@@ -126,7 +128,7 @@ export function GroupEdit({ groupId }: { groupId: string }) {
         <EmptyState
           title="This group does not exist"
           message="The address may be wrong, or the group was removed."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       </div>
     );
@@ -156,7 +158,7 @@ export function GroupEdit({ groupId }: { groupId: string }) {
         <EmptyState
           title="Only the group leader can edit this group"
           message="You can still see the group on its page."
-          action={{ label: "Back to the group", href: `/groups/${group.id}` }}
+          action={{ isBack: true, label: "Back to the group", href: `/groups/${group.id}` }}
         />
       </div>
     );
@@ -170,7 +172,7 @@ export function GroupEdit({ groupId }: { groupId: string }) {
         <EmptyState
           title="This group is archived"
           message="An archived group is kept for history only, so it cannot be edited."
-          action={{ label: "Back to the group", href: `/groups/${group.id}` }}
+          action={{ isBack: true, label: "Back to the group", href: `/groups/${group.id}` }}
         />
       </div>
     );
@@ -192,7 +194,7 @@ export function GroupEdit({ groupId }: { groupId: string }) {
         levels={state.levels}
         submitLabel="Save changes"
         busyLabel="Saving..."
-        submitIcon={null}
+        submitIcon={<CheckIcon className="h-5 w-5" />}
         // nothing can be saved until the leader changes something.
         requireChange
         cancelHref={`/groups/${group.id}`}

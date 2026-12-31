@@ -213,7 +213,7 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
           {session ? <CheckIcon className="h-4 w-4" /> : <HubIcon name="plus" className="h-4 w-4" />}
           {isSaving ? "Saving..." : session ? "Save changes" : "Create session"}
         </button>
-        <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "ghost" })}>
+        <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "outline" })}>
           <CloseIcon className="h-4 w-4 text-danger" />
           Close
         </button>

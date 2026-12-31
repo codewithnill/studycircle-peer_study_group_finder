@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 // borrows the shared button look and the shared loading and error cards.
 import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the drawings on the buttons.
-import { DocumentIcon, SaveIcon, SelectManyIcon, SheetIcon } from "@/components/ui/icons";
+import { DocumentIcon, SelectManyIcon, SheetIcon, CheckIcon } from "@/components/ui/icons";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the shared tick box.
@@ -174,7 +174,7 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
       <div className="flex flex-wrap gap-2">
         {!isArchived && (
           <button type="button" onClick={save} disabled={isSaving} className={flatButtonStyles({ size: "sm" })}>
-            <SaveIcon className="h-4 w-4" />
+            <CheckIcon className="h-4 w-4" />
             {isSaving ? "Saving..." : "Save attendance"}
           </button>
         )}

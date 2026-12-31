@@ -124,7 +124,7 @@ export function GroupCreate() {
         <EmptyState
           title="No subjects yet"
           message="A group needs a subject, and none is available right now."
-          action={{ label: "Back to Find groups", href: "/groups" }}
+          action={{ isBack: true, label: "Back to Find groups", href: "/groups" }}
         />
       )}
 

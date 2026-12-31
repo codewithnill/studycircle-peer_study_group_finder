@@ -25,6 +25,8 @@ import { getErrorMessage } from "@/lib/api-error";
 import { listAllMyGroups, listUpcomingSessions } from "@/lib/dashboard";
 // borrows the shapes of the two lists. "import type" loads no running code.
 import type { MyGroup, UpcomingSession } from "@/types/dashboard";
+// borrows the small drawings of the buttons.
+import { SearchIcon, AddGroupIcon } from "@/components/ui/icons";
 
 // the answer of the last load of the groups.
 type GroupsResult =
@@ -123,8 +125,8 @@ export function StudyHub() {
         <EmptyState
           title="You are not in a group yet"
           message="Find a group to join, or create your own and invite others."
-          action={{ label: "Find groups", href: "/groups" }}
-          secondaryAction={{ label: "Create a group", href: "/groups/new" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
+          secondaryAction={{ icon: <AddGroupIcon className="h-4 w-4 text-accent" />, label: "Create a group", href: "/groups/new" }}
         />
       )}
 

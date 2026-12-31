@@ -4,7 +4,7 @@
 // useState remembers a value between draws. FormEvent is only a type, for a form being sent.
 import { type FormEvent, useState } from "react";
 // borrows the shared button look and the shared long text box.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the small line drawings of the study hub, for the eye on the button.
 import { HubIcon } from "@/components/dashboard/hub-look";
 import { TextAreaField } from "@/components/ui/form-field";
@@ -14,6 +14,8 @@ import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 import { JOIN_ANSWER_MAX_LENGTH, updateJoinAnswers } from "@/lib/join-requests";
 // borrows the shape of one request. "import type" loads no running code.
 import type { MyJoinRequest } from "@/types/join-request";
+// borrows the small drawings of the buttons.
+import { CloseIcon, PencilIcon } from "@/components/ui/icons";
 
 type MyAnswersProps = {
   request: MyJoinRequest;
@@ -109,7 +111,7 @@ export function MyAnswers({ request, onSaved, onOutOfDate }: MyAnswersProps) {
         onClick={() => setIsOpen((value) => !value)}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        className={`${buttonStyles({ variant: "outline", size: "sm" })} gap-2`}
+        className={`${flatButtonStyles({ variant: "outline", size: "sm" })} gap-2`}
       >
         {/* a crossed eye means "hide", and an open eye means "view". the words say the same. */}
         <HubIcon name={isOpen ? "eyeOff" : "eye"} className="h-4 w-4" />
@@ -148,10 +150,11 @@ export function MyAnswers({ request, onSaved, onOutOfDate }: MyAnswersProps) {
                 </p>
               )}
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setDraft(null)} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
+                <button type="button" onClick={() => setDraft(null)} disabled={isBusy} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+                  <CloseIcon className="h-4 w-4 text-danger" />
                   Cancel editing
                 </button>
-                <button type="submit" disabled={isBusy || isUnchanged} className={buttonStyles({ size: "sm" })}>
+                <button type="submit" disabled={isBusy || isUnchanged} className={flatButtonStyles({ size: "sm" })}>
                   {isBusy ? "Saving..." : "Save answers"}
                 </button>
               </div>
@@ -173,7 +176,8 @@ export function MyAnswers({ request, onSaved, onOutOfDate }: MyAnswersProps) {
                 </p>
               )}
               {isPending ? (
-                <button type="button" onClick={startEditing} className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}>
+                <button type="button" onClick={startEditing} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} self-start`}>
+                  <PencilIcon className="h-4 w-4 text-accent" />
                   Edit answers
                 </button>
               ) : (
