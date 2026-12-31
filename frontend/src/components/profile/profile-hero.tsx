@@ -18,6 +18,8 @@ import { usePhotoEditor } from "@/hooks/use-photo-editor";
 import type { PhotoKind } from "@/lib/profile";
 // borrows the shape of a public profile.
 import type { PublicProfile } from "@/types/profile";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon } from "@/components/ui/icons";
 
 type ProfileHeroProps = {
   profile: PublicProfile;
@@ -29,6 +31,8 @@ type ProfileHeroProps = {
   coverColors?: string;
   // given only on the own profile. it turns the photo buttons on.
   onPhotoChange?: (kind: PhotoKind, url: string | null) => void;
+  // true when nothing is missing from the own profile. it shows a small tag beside the name.
+  isComplete?: boolean;
 };
 
 // the small colored tag used for the department and the year.
@@ -36,7 +40,7 @@ const TAG = "max-w-full rounded-full border px-3 py-1 text-xs font-semibold wrap
 
 // the top banner of a profile: a clear cover, the profile photo over it, the name, and two tags.
 // both profile pages use it, so they look the same.
-export function ProfileHero({ profile, tag, action, onPhotoChange, coverColors = "from-primary-strong/50 via-surface-raised to-electric/40" }: ProfileHeroProps) {
+export function ProfileHero({ profile, tag, action, onPhotoChange, isComplete = false, coverColors = "from-primary-strong/50 via-surface-raised to-electric/40" }: ProfileHeroProps) {
   // downloads both photos. a null address sends no request.
   const avatar = usePhoto(profile.avatar_url);
   const cover = usePhoto(profile.cover_url);
@@ -88,7 +92,15 @@ export function ProfileHero({ profile, tag, action, onPhotoChange, coverColors =
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-2 sm:items-start sm:pt-3">
-          <h1 className="max-w-full font-display text-2xl font-bold tracking-tight wrap-break-word sm:text-3xl">{profile.name}</h1>
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
+            <h1 className="max-w-full font-display text-2xl font-bold tracking-tight wrap-break-word sm:text-3xl">{profile.name}</h1>
+            {isComplete && (
+              <span className="flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
+                <CheckIcon className="h-3.5 w-3.5" />
+                Profile complete
+              </span>
+            )}
+          </div>
           {tag ? (
             <p className={`${TAG} border-primary/40 bg-primary/10`}>{tag}</p>
           ) : (

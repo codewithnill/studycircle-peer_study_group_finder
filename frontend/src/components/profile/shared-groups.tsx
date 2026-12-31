@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // borrows Link, to move between pages without a full reload.
 import Link from "next/link";
 // borrows the card look, the icons, and the section heading of the study hub.
-import { CARD_HOVER, COLOR_CARD, HubIcon, SectionHeading, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
+import { HubIcon, SectionHeading, STAT_COLORS } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
 import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the shared API client.
@@ -22,9 +22,6 @@ import { RetryIcon, SearchIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 // how many member lists are asked for at the same time, to be gentle with the server.
 const AT_ONCE = 5;
-
-// the colors of the group rows. they repeat in this order. color is decoration only.
-const ROW_COLORS = [STAT_COLORS.violet, STAT_COLORS.cyan, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.pink, STAT_COLORS.blue];
 
 type State =
   | { status: "loading" }
@@ -114,16 +111,15 @@ export function SharedGroups({ userId }: { userId: number }) {
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {state.groups.map((group, index) => (
+          {state.groups.map((group) => (
             <li key={group.id} className="min-w-0">
               <Link
                 href={`/groups/${group.id}`}
-                style={tint(ROW_COLORS[index % ROW_COLORS.length])}
-                className={`${COLOR_CARD} ${CARD_HOVER} flex h-full items-center gap-4 p-4`}
+                // every card has the same plain look. the violet edge shows on hover.
+                className="flex h-full items-center gap-4 rounded-xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-primary motion-reduce:hover:translate-y-0"
               >
-                <TopStrip />
                 {/* the icon square is decoration only. */}
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/15 text-primary">
                   <HubIcon name="users" className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1 wrap-break-word">

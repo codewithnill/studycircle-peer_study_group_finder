@@ -43,9 +43,6 @@ const USER_ID_PATTERN = /^[1-9][0-9]*$/;
 
 const COLUMN = "mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6";
 const CARD = `${COLOR_CARD} flex flex-col gap-4 p-6`;
-// the colors of the subject chips. they repeat in this order. color is decoration only.
-const CHIP_COLORS = [STAT_COLORS.cyan, STAT_COLORS.violet, STAT_COLORS.pink, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.blue];
-
 /**
  * the address /users/[id]. an admin gets the page with records and numbers.
  * everyone else gets the public profile.
@@ -201,19 +198,18 @@ function StudentProfileView({ userId }: { userId: string }) {
           <p className="text-sm text-muted">No subjects yet.</p>
         ) : (
           <ul className="flex flex-wrap gap-2">
-            {profile.subjects.map((subject, index) => {
+            {profile.subjects.map((subject) => {
               const isShared = ownIds.includes(subject.id);
               return (
                 <li
                   key={subject.id}
-                  style={tint(CHIP_COLORS[index % CHIP_COLORS.length])}
-                  // a shared subject has a full color edge and bold words.
-                  className={`max-w-full rounded-full border bg-[rgba(var(--c),0.16)] px-3 py-1.5 text-sm wrap-break-word ${
-                    isShared ? "border-[rgb(var(--c))] font-bold" : "border-[rgba(var(--c),0.45)] font-medium"
+                  // every chip is plain dark. a shared subject gets a cyan edge and bold words.
+                  className={`max-w-full rounded-full border bg-surface-raised px-3 py-1.5 text-sm wrap-break-word ${
+                    isShared ? "border-accent/60 font-bold" : "border-line font-medium"
                   }`}
                 >
                   {/* a tick as well as a color, so the mark does not depend on color alone. */}
-                  {isShared && <CheckIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />}
+                  {isShared && <CheckIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-accent" />}
                   {subject.name}
                   {isShared && <span className="sr-only"> (you have this too)</span>}
                 </li>

@@ -1,18 +1,14 @@
 // "use client" must be the very first line. the animation runs in the browser.
 "use client";
 
-// borrows Link, to move between pages without a full reload.
-import Link from "next/link";
-// borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the card look of the study hub.
 import { COLOR_CARD, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the hook that counts slowly, then fast, then slowly again.
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
+// borrows the shared drawn plus, so it matches the other plus signs.
+import { PlusSignIcon } from "@/components/ui/icons";
 // borrows the shape of one item of the list.
 import type { ProfileItem } from "@/lib/profile";
-// borrows the small drawings of the buttons.
-import { SearchIcon, CheckIcon } from "@/components/ui/icons";
 
 // the ring is a circle of radius 34. this is the length of its edge.
 const RING_LENGTH = 2 * Math.PI * 34;
@@ -23,7 +19,7 @@ type ProfileProgressProps = {
 };
 
 // shows how complete the own profile is. below 100% it lists what is missing.
-// at 100% it points to the next step, finding a study group.
+// at 100% it draws nothing, so the subjects card can use the full width.
 // a fuller profile helps others decide whether to study together.
 export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
   // counts the finished items.
@@ -37,6 +33,9 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
   // whole numbers for reading: the moving one, and the real one.
   const shown = Math.round(animated);
   const real = Math.round(percent);
+
+  // a full profile needs no card. the small tag beside the name says it is complete.
+  if (isComplete) return null;
 
   return (
     <section
@@ -80,45 +79,29 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
         <div>
           <h2 id="progress-title" className="font-display text-xl font-semibold">
             {/* screen readers hear only the real number, not every step of the counting. */}
-            {isComplete ? (
-              <>
-                Your profile is complete <CheckIcon className="inline h-5 w-5 text-accent" />
-              </>
-            ) : (
-              <>
-                <span aria-hidden="true">Your profile is {shown}% complete</span>
-                <span className="sr-only">Your profile is {real}% complete</span>
-              </>
-            )}
+            <span aria-hidden="true">Your profile is {shown}% complete</span>
+            <span className="sr-only">Your profile is {real}% complete</span>
           </h2>
           <p className="text-sm text-muted">
-            {isComplete ? "Now find people to study with." : "A full profile helps group leaders and classmates know you."}
+            A full profile helps group leaders and classmates know you.
           </p>
         </div>
-        {isComplete ? (
-          // "self-center" keeps the button as wide as its words.
-          <Link href="/groups" className={`${buttonStyles()} self-center rounded-md!`}>
-            <SearchIcon className="h-4 w-4" />
-            Find study groups
-          </Link>
-        ) : (
-          <ul className="flex flex-wrap justify-center gap-2">
-            {items
-              .filter((item) => !item.done)
-              .map((item) => (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    onClick={() => onPick(item.key)}
-                    className="rounded-md border border-line bg-surface px-3 py-2 text-left text-sm font-medium transition hover:border-accent hover:text-accent"
-                  >
-                    <span aria-hidden="true" className="mr-2 font-bold text-accent">+</span>
-                    {item.label}
-                  </button>
-                </li>
-              ))}
-          </ul>
-        )}
+        <ul className="flex flex-wrap justify-center gap-2">
+          {items
+            .filter((item) => !item.done)
+            .map((item) => (
+              <li key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => onPick(item.key)}
+                  className="rounded-md border border-line bg-surface px-3 py-2 text-left text-sm font-medium transition hover:border-accent hover:text-accent"
+                >
+                  <PlusSignIcon className="mr-2 inline h-3.5 w-3.5 text-accent" />
+                  {item.label}
+                </button>
+              </li>
+            ))}
+        </ul>
       </div>
     </section>
   );

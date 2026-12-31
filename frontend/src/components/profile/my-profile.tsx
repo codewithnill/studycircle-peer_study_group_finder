@@ -135,6 +135,8 @@ export function MyProfile() {
       <ProfileHero
         profile={profile}
         tag={isAdmin ? "Administrator" : undefined}
+        // admins have no completion list, so they get no tag.
+        isComplete={!isAdmin && getProfileItems(profile).every((item) => item.done)}
         onPhotoChange={changePhoto}
         action={
           <button

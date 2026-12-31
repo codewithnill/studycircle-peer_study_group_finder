@@ -31,9 +31,6 @@ type Choices =
   | { status: "ready"; rows: ProfileSubject[] }
   | { status: "error"; message: string };
 
-// the colors of the subject chips. they repeat in this order. color is decoration only.
-const CHIP_COLORS = [STAT_COLORS.cyan, STAT_COLORS.violet, STAT_COLORS.pink, STAT_COLORS.green, STAT_COLORS.amber, STAT_COLORS.blue];
-
 type SubjectsCardProps = {
   subjects: ProfileSubject[];
   onChange: (subjects: ProfileSubject[]) => void;
@@ -131,8 +128,9 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
         <p className="text-sm text-muted">No subjects yet. Add the ones you want to study.</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
-          {subjects.map((subject, index) => (
-            <li key={subject.id} style={tint(CHIP_COLORS[index % CHIP_COLORS.length])} className="flex max-w-full items-center gap-1 rounded-full border border-[rgba(var(--c),0.45)] bg-[rgba(var(--c),0.16)] py-1 pr-1 pl-3 text-sm font-medium">
+          {/* every chip has the same plain dark look, so the list stays calm. */}
+          {subjects.map((subject) => (
+            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-raised py-1 pr-1 pl-3 text-sm font-medium">
               <span className="min-w-0 wrap-break-word">{subject.name}</span>
               <button
                 type="button"
