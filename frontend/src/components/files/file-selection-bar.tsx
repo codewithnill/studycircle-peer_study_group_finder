@@ -9,6 +9,8 @@ import { SelectBox } from "@/components/files/select-box";
 // borrows the shared button look and the "are you sure?" box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
+// borrows the drawings of the buttons.
+import { CloseIcon, SelectManyIcon, TrashIcon } from "@/components/ui/icons";
 // borrows the helper that reads the status code of a failed request.
 import { getErrorStatus } from "@/lib/api-error";
 // borrows the delete call and its error words.
@@ -125,8 +127,10 @@ export function FileSelectionBar({
         <button
           type="button"
           onClick={() => onSelectingChange(true)}
-          className={buttonStyles({ variant: "outline", size: "sm" })}
+          // only the icon has a color, so the button stays calm. the "!" makes a class win over the shared button classes.
+          className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
         >
+          <SelectManyIcon className="h-4 w-4 text-danger" />
           Delete multiple
         </button>
       </div>
@@ -161,8 +165,9 @@ export function FileSelectionBar({
               <button
                 type="button"
                 onClick={() => setIsAsking(true)}
-                className={buttonStyles({ variant: "outline", size: "sm" })}
+                className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
               >
+                <TrashIcon className="h-4 w-4 text-danger" />
                 Delete selected
               </button>
             )}
@@ -170,8 +175,9 @@ export function FileSelectionBar({
             <button
               type="button"
               onClick={() => onSelectingChange(false)}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
+              className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
             >
+              <CloseIcon className="h-4 w-4 text-danger" />
               Cancel
             </button>
           </div>
