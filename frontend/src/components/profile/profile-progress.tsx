@@ -11,6 +11,8 @@ import { COLOR_CARD, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 // borrows the shape of one item of the list.
 import type { ProfileItem } from "@/lib/profile";
+// borrows the small drawings of the buttons.
+import { SearchIcon, CheckIcon } from "@/components/ui/icons";
 
 // the ring is a circle of radius 34. this is the length of its edge.
 const RING_LENGTH = 2 * Math.PI * 34;
@@ -80,7 +82,7 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
             {/* screen readers hear only the real number, not every step of the counting. */}
             {isComplete ? (
               <>
-                Your profile is complete <span aria-hidden="true">✓</span>
+                Your profile is complete <CheckIcon className="inline h-5 w-5 text-accent" />
               </>
             ) : (
               <>
@@ -95,7 +97,8 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
         </div>
         {isComplete ? (
           // "self-center" keeps the button as wide as its words.
-          <Link href="/groups" className={`${buttonStyles()} self-center`}>
+          <Link href="/groups" className={`${buttonStyles()} self-center rounded-md!`}>
+            <SearchIcon className="h-4 w-4" />
             Find study groups
           </Link>
         ) : (
@@ -107,7 +110,7 @@ export function ProfileProgress({ items, onPick }: ProfileProgressProps) {
                   <button
                     type="button"
                     onClick={() => onPick(item.key)}
-                    className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm font-medium transition hover:border-accent hover:text-accent"
+                    className="rounded-md border border-line bg-surface px-3 py-2 text-left text-sm font-medium transition hover:border-accent hover:text-accent"
                   >
                     <span aria-hidden="true" className="mr-2 font-bold text-accent">+</span>
                     {item.label}

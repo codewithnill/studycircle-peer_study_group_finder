@@ -8,7 +8,7 @@ import Link from "next/link";
 // borrows the card look, the icons, and the section heading of the study hub.
 import { CARD_HOVER, COLOR_CARD, HubIcon, SectionHeading, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the shared API client.
 import { api } from "@/lib/api";
 // borrows the call that lists every group of the person.
@@ -17,6 +17,8 @@ import { listAllMyGroups } from "@/lib/dashboard";
 import { getProfileError } from "@/lib/profile";
 // borrows the shapes of a group and of a member.
 import type { GroupDetails, GroupMember } from "@/types/group";
+// borrows the small drawings of the buttons.
+import { RetryIcon, SearchIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 // how many member lists are asked for at the same time, to be gentle with the server.
 const AT_ONCE = 5;
@@ -96,15 +98,17 @@ export function SharedGroups({ userId }: { userId: number }) {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);
             }}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Try again
           </button>
         </div>
       ) : state.groups.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface/70 p-6 text-center">
           <p className="text-sm text-muted">You are not in any group together yet.</p>
-          <Link href="/groups" className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <Link href="/groups" className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <SearchIcon className="h-4 w-4 text-accent" />
             Find study groups
           </Link>
         </div>
@@ -129,9 +133,7 @@ export function SharedGroups({ userId }: { userId: number }) {
                   </span>
                 </span>
                 {/* the arrow is decoration only. */}
-                <span aria-hidden="true" className="text-2xl text-muted">
-                  ›
-                </span>
+                <ChevronRightIcon className="h-5 w-5 text-muted" />
               </Link>
             </li>
           ))}

@@ -6,11 +6,11 @@ import { useRef, useState, type FormEvent } from "react";
 // borrows the next.js link, for the "log in" line.
 import Link from "next/link";
 // borrows the shared button classes.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the shared text box and long text box.
 import { FormField, TextAreaField } from "@/components/ui/form-field";
 // borrows the small drawings of the result cards, the error box, and the account badge.
-import { CheckIcon, ClockIcon, LockIcon, RetryIcon, SendIcon, WarningIcon } from "@/components/ui/icons";
+import { BackIcon, CheckIcon, ClockIcon, LockIcon, PencilIcon, RetryIcon, SendIcon, WarningIcon } from "@/components/ui/icons";
 // borrows the small label, and the hook that tells if a text is cut with "...".
 import { Tooltip } from "@/components/ui/tooltip";
 import { useIsCut } from "@/hooks/use-is-cut";
@@ -131,7 +131,9 @@ export function ContactForm({ member }: ContactFormProps) {
             ? "The team got it. The reply will come to your email."
             : "Too many messages were sent. Try again in a few minutes."}
         </p>
-        <button type="button" onClick={() => setView("form")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+        <button type="button" onClick={() => setView("form")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+          {/* a pencil for writing again, and the back arrow for going back. */}
+          {sent ? <PencilIcon className="h-4 w-4 text-accent" /> : <BackIcon className="h-4 w-4 text-accent" />}
           {sent ? "Write another message" : "Back to the form"}
         </button>
       </div>

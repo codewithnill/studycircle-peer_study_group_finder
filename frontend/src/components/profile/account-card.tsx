@@ -8,10 +8,10 @@ import Link from "next/link";
 // borrows the shared logout button, so there is only one logout logic in the app.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the shared button look and the logout drawing.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the colors of the study hub.
 import { STAT_COLORS, tint } from "@/components/dashboard/hub-look";
-import { LogoutIcon } from "@/components/ui/icons";
+import { LogoutIcon, ChevronRightIcon } from "@/components/ui/icons";
 // borrows the helper that writes a date as words.
 import { formatDay } from "@/lib/admin";
 // borrows the shape of the own profile.
@@ -103,7 +103,7 @@ export function AccountCard({ profile }: { profile: OwnProfile }) {
             <p className="text-sm font-semibold wrap-anywhere">{profile.email}</p>
             <p className="text-sm text-muted">The email used to log in</p>
           </div>
-          <button type="button" onClick={copyEmail} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={copyEmail} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
             {/* two sheets before a press, and a tick after a good copy. */}
             <Icon path={copy === "copied" ? "M5 12.500l4.500 4.500L19 7.500" : "M9 9h11v11H9zM5 15H4V4h11v1"} />
             {copy === "copied" ? "Copied" : copy === "failed" ? "Could not copy" : "Copy email"}
@@ -126,7 +126,7 @@ export function AccountCard({ profile }: { profile: OwnProfile }) {
               <span className="block text-sm text-muted">Use a different email to log in</span>
             </span>
             {/* the arrow is only decoration. */}
-            <span aria-hidden="true" className="text-2xl text-muted">›</span>
+            <ChevronRightIcon className="h-5 w-5 text-muted" />
           </Link>
         </li>
 
@@ -141,7 +141,7 @@ export function AccountCard({ profile }: { profile: OwnProfile }) {
               <span className="block text-sm font-semibold">Change password</span>
               <span className="block text-sm text-muted">Set a new one</span>
             </span>
-            <span aria-hidden="true" className="text-2xl text-muted">›</span>
+            <ChevronRightIcon className="h-5 w-5 text-muted" />
           </Link>
         </li>
 

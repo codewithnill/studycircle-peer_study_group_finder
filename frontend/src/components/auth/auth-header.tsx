@@ -3,7 +3,9 @@ import Link from "next/link";
 // borrows the next.js image component for the logo.
 import Image from "next/image";
 // borrows the shared button classes, so the back link looks like the other quiet buttons.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { BackIcon } from "@/components/ui/icons";
 
 /**
  * the slim header of the login and sign up screen: the logo on the left and one way back on the right.
@@ -43,9 +45,9 @@ export function AuthHeader({ backHref = "/", backLabel = "Back to home", backSho
         </Link>
 
         {/* the way back. the page decides where it goes and what it says. */}
-        <Link href={backHref} className={buttonStyles({ variant: "outline", size: "sm" })}>
+        <Link href={backHref} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
           {/* the arrow is only a picture, so screen readers skip it. */}
-          <span aria-hidden="true">←</span>
+          <BackIcon className="h-4 w-4 text-accent" />
           {/* the full words from 640px wide, a short word on phones, so the bar never crowds. */}
           <span className="hidden sm:inline">{backLabel}</span>
           <span className="sm:hidden">{backShort}</span>

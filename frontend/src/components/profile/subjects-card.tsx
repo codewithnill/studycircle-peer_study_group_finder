@@ -4,7 +4,9 @@
 // borrows useEffect (run after drawing) and useState (remember a value).
 import { useEffect, useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { PlusSignIcon, RetryIcon, CloseIcon } from "@/components/ui/icons";
 // borrows the card look, the icons, and the growing bar of the study hub.
 import { COLOR_CARD, GrowingBar, HubIcon, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the shared dropdown.
@@ -139,7 +141,7 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
                 aria-label={`Remove ${subject.name}`}
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-background hover:text-foreground disabled:opacity-50"
               >
-                <span aria-hidden="true">✕</span>
+                <CloseIcon className="h-3.5 w-3.5 text-danger" />
               </button>
             </li>
           ))}
@@ -160,8 +162,9 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
               setChoices({ status: "loading" });
               setAttempt((value) => value + 1);
             }}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Try again
           </button>
         </div>
@@ -180,6 +183,7 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
             />
           </div>
           <button type="button" onClick={add} disabled={isFull || isBusy || picked === ""} className={buttonStyles()}>
+            <PlusSignIcon className="h-4.5 w-4.5" />
             Add
           </button>
         </div>

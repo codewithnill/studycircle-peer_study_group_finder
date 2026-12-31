@@ -17,7 +17,7 @@ import { YouAndThem } from "@/components/profile/you-and-them";
 // borrows the "report" button and its popup.
 import { ReportButton } from "@/components/reports/report-button";
 // borrows the shared pieces.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -29,6 +29,8 @@ import { getErrorStatus } from "@/lib/api-error";
 import { getOwnProfile, getProfileError, getPublicProfile } from "@/lib/profile";
 // borrows the shape of a public profile.
 import type { OwnProfile, PublicProfile } from "@/types/profile";
+// borrows the small drawings of the buttons.
+import { RetryIcon, SearchIcon, CheckIcon } from "@/components/ui/icons";
 
 type State =
   | { status: "loading" }
@@ -128,7 +130,7 @@ function StudentProfileView({ userId }: { userId: string }) {
         <EmptyState
           title="This profile does not exist"
           message="The address may be wrong, or the account is not available."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       </div>
     );
@@ -172,8 +174,9 @@ function StudentProfileView({ userId }: { userId: string }) {
               setOwnError("");
               setOwnAttempt((value) => value + 1);
             }}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Try again
           </button>
         </div>
@@ -210,7 +213,7 @@ function StudentProfileView({ userId }: { userId: string }) {
                   }`}
                 >
                   {/* a tick as well as a color, so the mark does not depend on color alone. */}
-                  {isShared && <span aria-hidden="true">✓ </span>}
+                  {isShared && <CheckIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />}
                   {subject.name}
                   {isShared && <span className="sr-only"> (you have this too)</span>}
                 </li>

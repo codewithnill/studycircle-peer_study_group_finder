@@ -38,6 +38,8 @@ import {
 import { DEPARTMENTS, OTHER_DEPARTMENT } from "@/lib/departments";
 // borrows the helper that keeps the "come back to" page on the links and on the move to the login form.
 import { addNextParam } from "@/lib/safe-redirect";
+// borrows the drawing of the sign up button.
+import { PersonAddIcon, CheckIcon } from "@/components/ui/icons";
 
 // the id of each box, by the field name the server uses in its "errors" list.
 // "academic_year" is the server's name for the year dropdown.
@@ -427,8 +429,8 @@ export function RegisterForm({ isActive, email, onEmailChange, next }: RegisterF
         {/* the cyan "match" line. it is a picture of the state, so screen readers skip it,
             and the hidden line below tells them the same thing politely. */}
         {passwordsMatch && (
-          <p aria-hidden="true" className="text-xs font-medium text-accent">
-            ✓ Passwords match
+          <p aria-hidden="true" className="flex items-center gap-1 text-xs font-medium text-accent">
+            <CheckIcon className="h-3.5 w-3.5" /> Passwords match
           </p>
         )}
         {/* a live region must stay on the page to be read out, so this hidden line is always there and only its words change. */}
@@ -491,6 +493,7 @@ export function RegisterForm({ isActive, email, onEmailChange, next }: RegisterF
       )}
 
       <button type="submit" disabled={isBusy} className={`${buttonStyles()} w-full`}>
+        <PersonAddIcon className="h-4 w-4" />
         {buttonText}
       </button>
 

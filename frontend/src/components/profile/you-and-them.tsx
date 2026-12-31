@@ -13,6 +13,8 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 import { usePhoto } from "@/hooks/use-photo";
 // borrows the shapes of the two profiles.
 import type { OwnProfile, PublicProfile } from "@/types/profile";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon } from "@/components/ui/icons";
 
 // how many shared subject names are written in the small box.
 const NAMES_SHOWN = 3;
@@ -42,7 +44,7 @@ function compare(mine: string | null, theirs: string | null, name: string): Fact
   if (!mine) return { isMatch: false, value: addYours, note: `${name}: ${theirs}` };
   // capital letters and outer spaces do not count.
   if (mine.trim().toLowerCase() === theirs.trim().toLowerCase()) {
-    return { isMatch: true, value: "Same ✓", note: `Both in ${theirs}` };
+    return { isMatch: true, value: "Same", note: `Both in ${theirs}` };
   }
   return { isMatch: false, value: "Different", note: `You: ${mine} · ${name}: ${theirs}` };
 }
@@ -89,7 +91,11 @@ function Box({ icon, label, fact }: { icon: keyof typeof ICONS; label: string; f
       {/* "dl" is a list of names and values, a good fit for a label with its answer. */}
       <dl className="min-w-0 wrap-break-word">
         <dt className="text-xs text-muted">{label}</dt>
-        <dd className={`text-lg font-semibold ${fact.isMatch ? "text-[rgb(var(--c))]" : ""}`}>{fact.value}</dd>
+        <dd className={`text-lg font-semibold ${fact.isMatch ? "text-[rgb(var(--c))]" : ""}`}>
+          {fact.value}
+          {/* a drawn tick after "Same". */}
+          {fact.value === "Same" && <CheckIcon className="ml-1 inline h-4 w-4" />}
+        </dd>
         <dd className="text-xs text-muted">{fact.note}</dd>
       </dl>
     </div>

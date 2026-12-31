@@ -4,6 +4,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import type { ReactNode } from "react";
 // borrows the shared label, messages, classes, and aria helper, so the password box matches the other fields.
 import { describedBy, FieldLabel, FieldMessages, inputClasses } from "@/components/ui/form-field";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 
 // note: no "use client" line. this file has no hooks, and only the two client forms import it.
 
@@ -26,58 +28,6 @@ type PasswordFieldProps = {
   children?: ReactNode;
   childrenId?: string;
 };
-
-/**
- * the "eye" icon: an open eye, shown while the password is hidden, meaning "click to show".
- * it is a small svg drawing on a 24 x 24 grid, written in the code, so no icon package is needed (design system, part 5).
- * aria-hidden hides it from screen readers, because the button already has a readable name.
- */
-function EyeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      {/* the outline of the eye. */}
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      {/* the round pupil in the middle. */}
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-/**
- * the "eye off" icon: a crossed-out eye, shown while the password is visible, meaning "click to hide".
- */
-function EyeOffIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      {/* the upper part of the eye, broken where the line crosses it. */}
-      <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2" />
-      {/* the lower part of the eye. */}
-      <path d="M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-      {/* a piece of the pupil. */}
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-      {/* the line across the whole eye. */}
-      <path d="M3 3l18 18" />
-    </svg>
-  );
-}
 
 /**
  * a labelled password box with an eye button inside it, and the error lines under it.

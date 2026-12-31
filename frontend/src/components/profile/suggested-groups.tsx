@@ -8,7 +8,9 @@ import Link from "next/link";
 // borrows the group card of the search page, so both places look the same.
 import { GroupCard } from "@/components/groups/group-card";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { RetryIcon, SearchIcon } from "@/components/ui/icons";
 // borrows the section heading with an icon, and the colors, of the study hub.
 import { SectionHeading, STAT_COLORS } from "@/components/dashboard/hub-look";
 // borrows the shared API client.
@@ -82,7 +84,8 @@ export function SuggestedGroups({ subjects }: { subjects: ProfileSubject[] }) {
     <section aria-labelledby="suggested-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionHeading id="suggested-title" color={STAT_COLORS.violet} icon="users" title="Groups for your subjects" />
-        <Link href="/groups" className={buttonStyles({ variant: "outline", size: "sm" })}>
+        <Link href="/groups" className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+          <SearchIcon className="h-4 w-4 text-accent" />
           Find more groups
         </Link>
       </div>
@@ -104,8 +107,9 @@ export function SuggestedGroups({ subjects }: { subjects: ProfileSubject[] }) {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);
             }}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Try again
           </button>
         </div>

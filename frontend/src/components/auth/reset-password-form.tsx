@@ -34,6 +34,8 @@ import { LinkCheckStatus } from "@/components/auth/link-check-status";
 import { useLinkCheck } from "@/hooks/use-link-check";
 // borrows the three steps shown beside the form.
 import { ResetSteps } from "@/components/auth/reset-steps";
+// borrows the small drawings of the buttons.
+import { BackIcon, KeyIcon, SendIcon } from "@/components/ui/icons";
 
 // the ids of the two boxes and of the rules card.
 const PASSWORD_ID = "reset-password";
@@ -183,9 +185,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
             </h1>
             <p className="text-sm text-muted">It may be more than 30 minutes old, or already used, or not copied in full.</p>
             <Link href="/forgot-password" className={`${buttonStyles()} w-full`}>
+              <SendIcon className="h-4 w-4" />
               Send a new link
             </Link>
             <Link href="/login" className={`${buttonStyles({ variant: "outline" })} w-full`}>
+              <BackIcon className="h-4 w-4 text-accent" />
               Back to log in
             </Link>
           </>
@@ -239,6 +243,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
             />
 
             <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>
+              <KeyIcon className="h-4 w-4" />
               {isSending ? "Saving..." : "Set new password"}
             </button>
           </form>

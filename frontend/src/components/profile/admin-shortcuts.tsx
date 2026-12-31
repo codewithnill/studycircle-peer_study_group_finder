@@ -10,6 +10,8 @@ import { STAT_COLORS } from "@/components/admin/stat-card";
 import { useAdminData } from "@/lib/admin";
 // borrows the shape of the four numbers.
 import type { DashboardNumbers } from "@/types/admin";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronRightIcon } from "@/components/ui/icons";
 
 // the four admin pages. "note" writes the small colored line from the numbers, once they arrive.
 const SHORTCUTS = [
@@ -83,7 +85,7 @@ export function AdminShortcuts() {
                 <span className="block text-sm text-muted">{item.text}</span>
               </span>
               <span className="text-xs font-semibold" style={{ color: `rgb(${item.color})` }}>
-                {item.note(data?.data)} <span aria-hidden="true">→</span>
+                {item.note(data?.data)} <ChevronRightIcon className="inline h-3.5 w-3.5 align-[-2px]" />
               </span>
             </Link>
           </li>

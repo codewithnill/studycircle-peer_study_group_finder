@@ -3,6 +3,8 @@
 
 // borrows the shared button classes.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { RetryIcon } from "@/components/ui/icons";
 
 // the settings: the server's sentence when the check failed (or null while checking), and what "Try again" does.
 type LinkCheckStatusProps = {
@@ -32,6 +34,7 @@ export function LinkCheckStatus({ message, onRetry }: LinkCheckStatusProps) {
         {message}
       </p>
       <button type="button" onClick={onRetry} className={`${buttonStyles()} w-full`}>
+        <RetryIcon className="h-4 w-4" />
         Try again
       </button>
     </>
