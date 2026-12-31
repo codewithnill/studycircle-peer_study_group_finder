@@ -1,8 +1,8 @@
 // "use client" must be the very first line. the growing bar and the counting number run in the browser.
 "use client";
 
-// borrows the shared flat button classes, for the picture of the "ask to join" button.
-import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the shared button classes, for the picture of the "ask to join" button.
+import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the small coloured letter square of the group cards.
 import { Tile } from "@/components/admin/table-parts";
 // borrows the same pieces that the real group card on "find groups" is made of, so both look the same.
@@ -125,7 +125,7 @@ export function GroupDemoCard() {
 
       {/* the join button is only a picture of a button (a <span>, not a <button>), so pressing it does nothing.
           "select-none" stops its words from being selected like normal text. */}
-      <span className={`${flatButtonStyles({ variant: "primary" })} w-full cursor-default select-none`}>
+      <span className={`${buttonStyles({ variant: "primary" })} w-full cursor-default select-none`}>
         {/* a person with a plus sign: someone asking to join. */}
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
           <circle cx="9" cy="7" r="4" />

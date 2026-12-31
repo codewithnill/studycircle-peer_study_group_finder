@@ -20,7 +20,7 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the name of the "profile photo changed" event.
 import { PHOTO_CHANGED_EVENT } from "@/lib/profile";
 // borrows the shared button classes.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the bell, and the hook that counts the unread notifications.
 import { BellLink } from "@/components/notifications/bell-link";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
@@ -29,7 +29,7 @@ import { MessagesButton } from "@/components/messages/messages-button";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { ClockIcon, FlagIcon, GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
+import { ClockIcon, FlagIcon, GroupsIcon, LoginIcon, LogoutIcon, PersonAddIcon, PlusIcon, RequestsIcon, SearchIcon, CloseIcon, MenuLinesIcon } from "@/components/ui/icons";
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
@@ -119,10 +119,13 @@ export function HeaderNav() {
           ))}
         </nav>
 
-        <Link href="/login" className={buttonStyles({ variant: "outline", size: "sm" })}>
+        {/* less space inside on phones, and "whitespace-nowrap" keeps each button on one line. */}
+        <Link href="/login" className={`${flatButtonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap max-sm:gap-1! max-sm:px-2!`}>
+          <LoginIcon className="h-4 w-4 shrink-0 text-accent" />
           Log in
         </Link>
-        <Link href="/register" className={buttonStyles({ variant: "primary", size: "sm" })}>
+        <Link href="/register" className={`${flatButtonStyles({ variant: "primary", size: "sm" })} whitespace-nowrap max-sm:gap-1! max-sm:px-2!`}>
+          <PersonAddIcon className="h-4 w-4 shrink-0" />
           Sign up
         </Link>
       </div>
@@ -186,7 +189,7 @@ export function HeaderNav() {
         </Tooltip>
 
         {/* the logout button, a quiet ghost button after the name chip. */}
-        <LogoutButton className="ml-1" />
+        <LogoutButton className="ml-1 rounded-md! border border-line bg-surface/60 whitespace-nowrap text-foreground! hover:border-primary" icon={<LogoutIcon className="h-4 w-4 text-danger" />} />
       </nav>
 
       {/* the menu version, shown only while the wide version is hidden. */}
@@ -194,7 +197,7 @@ export function HeaderNav() {
         {/* on small screens the two buttons stay outside the menu, so news is seen at once. */}
         {isStudent && <MessagesButton onClick={() => setIsMenuOpen(false)} />}
         {isStudent && <BellLink count={unread} isCurrent={isCurrent("/notifications")} onClick={() => setIsMenuOpen(false)} />}
-        {/* the ☰ button. it shows ✕ while the menu is open. */}
+        {/* the menu button: three lines, and a red cross while the menu is open. */}
         <button
           type="button"
           aria-expanded={isMenuOpen}
@@ -204,7 +207,7 @@ export function HeaderNav() {
           onClick={() => setIsMenuOpen((open) => !open)}
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-lg text-foreground transition hover:border-primary"
         >
-          <span aria-hidden="true">{isMenuOpen ? "✕" : "☰"}</span>
+          {isMenuOpen ? <CloseIcon className="h-5 w-5 text-danger" /> : <MenuLinesIcon className="h-5 w-5" />}
         </button>
 
         {/* the menu panel, drawn only while it is open, right below the sticky header. */}

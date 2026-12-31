@@ -10,6 +10,8 @@ import { api } from "@/lib/api";
 import { buttonStyles } from "@/components/ui/button-styles";
 // borrows the one message box of the app, for the "log out?" question.
 import { MessagePopup } from "@/components/ui/message-popup";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronRightIcon } from "@/components/ui/icons";
 
 // the props of the button.
 type LogoutButtonProps = {
@@ -83,9 +85,7 @@ export function LogoutButton({ className = "", icon, detail, onLoggedOut }: Logo
                 {detail}
               </span>
             </span>
-            <span aria-hidden="true" className="text-2xl font-normal text-muted">
-              ›
-            </span>
+            <ChevronRightIcon className="h-5 w-5 text-muted" />
           </>
         ) : (
           label

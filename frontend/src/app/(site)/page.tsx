@@ -19,6 +19,8 @@ import {
   type CardPattern,
   type CardTone,
 } from "@/components/landing/pattern-card";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon, ChevronDownIcon } from "@/components/ui/icons";
 
 // the tab title for the home page.
 // "absolute" skips the "%s · StudyCircle" template from the root layout, because the name is already in this title.
@@ -402,7 +404,7 @@ export default function HomePage() {
                 <li key={benefit} className="flex items-start gap-3">
                   {/* the check mark in a small cyan circle. decoration only, so aria-hidden tells screen readers to skip it. */}
                   <span aria-hidden="true" className={CHECK_CLASSES}>
-                    ✓
+                    <CheckIcon className="h-3 w-3" />
                   </span>
                   <span className="text-foreground">{benefit}</span>
                 </li>
@@ -505,7 +507,7 @@ export default function HomePage() {
               {LEADER_TOOLS.map((tool) => (
                 <li key={tool} className="flex items-start gap-3">
                   <span aria-hidden="true" className={CHECK_CLASSES}>
-                    ✓
+                    <CheckIcon className="h-3 w-3" />
                   </span>
                   <span className="text-foreground">{tool}</span>
                 </li>
@@ -665,7 +667,7 @@ export default function HomePage() {
                     aria-hidden="true"
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-raised text-sm text-muted transition duration-200 group-open:rotate-180 group-open:text-accent"
                   >
-                    ▾
+                    <ChevronDownIcon className="h-4 w-4" />
                   </span>
                 </summary>
                 {/* the answer shows only while the box is open. */}

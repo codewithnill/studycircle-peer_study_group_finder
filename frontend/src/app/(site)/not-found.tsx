@@ -1,5 +1,7 @@
 // borrows the shared card for "nothing here", so this screen matches the other missing-page screens.
 import { EmptyState } from "@/components/ui/empty-state";
+// borrows the small drawings of the buttons.
+import { HomeIcon } from "@/components/ui/icons";
 
 /**
  * the "page not found" screen for pages inside the "(site)" folder.
@@ -14,7 +16,7 @@ export default function SiteNotFound() {
         isPageTitle
         title="Page not found"
         message="Error 404. This page does not exist, or the address is wrong."
-        action={{ label: "Go to the home page", href: "/" }}
+        action={{ icon: <HomeIcon className="h-4 w-4" />, label: "Go to the home page", href: "/" }}
       />
     </div>
   );
