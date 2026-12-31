@@ -48,7 +48,7 @@ export function SessionText({ title, topic, description }: SessionTextProps) {
         {/* "line-clamp" stops after that many lines and adds "...". */}
         <h3 className={`font-display text-lg font-semibold wrap-anywhere ${isOpen ? "" : "line-clamp-2"}`}>{title}</h3>
         {/* "truncate" keeps the topic on one line. */}
-        {topic && <p className={`text-sm font-semibold ${isOpen ? "wrap-anywhere" : "truncate"}`}>{topic}</p>}
+        {topic && <p className={`text-sm font-semibold text-indigo-300 ${isOpen ? "wrap-anywhere" : "truncate"}`}>{topic}</p>}
         {description && (
           <p className={`text-sm wrap-anywhere whitespace-pre-line text-muted ${isOpen ? "" : "line-clamp-2"}`}>
             {description}
