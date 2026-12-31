@@ -63,7 +63,9 @@ export function Tooltip({ label, className, children }: { label: ReactNode; clas
       onBlur={close}
     >
       {children}
+      {/* an empty label draws nothing. */}
       {root &&
+        label &&
         createPortal(
           // "aria-hidden", because each thing already has its own words for screen readers.
           <span

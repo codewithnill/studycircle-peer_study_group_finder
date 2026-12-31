@@ -50,6 +50,100 @@ export function GroupsIcon({ className }: IconProps) {
   );
 }
 
+/** a door with an arrow going in, for "Log in". */
+export function LoginIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="m10 8 4 4-4 4" />
+      <path d="M14 12H4" />
+    </Icon>
+  );
+}
+
+/** one person with a plus sign, for "Sign up". */
+export function PersonAddIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M19 8v6M16 11h6" />
+    </Icon>
+  );
+}
+
+/** four boxes, for the admin "Dashboard". */
+export function DashboardIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="4" y="4" width="7" height="9" rx="1.5" />
+      <rect x="13" y="4" width="7" height="5" rx="1.5" />
+      <rect x="13" y="11" width="7" height="9" rx="1.5" />
+      <rect x="4" y="15" width="7" height="5" rx="1.5" />
+    </Icon>
+  );
+}
+
+/** four squares, for the "Features" link. */
+export function GridIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+    </Icon>
+  );
+}
+
+/** a play button in a circle, for the "How it works" link. */
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8.5 6 3.5-6 3.5Z" />
+    </Icon>
+  );
+}
+
+/** a question mark in a circle, for the "FAQ" link. */
+export function HelpIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7" />
+      <path d="M12 17h.01" />
+    </Icon>
+  );
+}
+
+/** the letter "i" in a circle, for the "About" link. */
+export function InfoIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6M12 7.5h.01" />
+    </Icon>
+  );
+}
+
+/** an envelope, for the contact link and the team email. */
+export function MailIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m4 7 8 6 8-6" />
+    </Icon>
+  );
+}
+
+/** one person, for the "My profile" link. */
+export function PersonIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20a8 8 0 0 1 16 0" />
+    </Icon>
+  );
+}
+
 /** a door with an arrow going out, for "Log out". */
 export function LogoutIcon({ className }: IconProps) {
   return (
