@@ -2,17 +2,17 @@
 
 **What this file is for:** study groups, search, join requests, members, sessions, posts, and notifications.
 
-**Last change (29 December 2026):** added Step 136 (mark a notification as unread, delete it, and the student of a join request). Before that (29 December 2026), the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the retry helper of Step 63 now also retries a collision from a raw query, and the table of setup files lists the admin and reviews files. Before that (26 December 2026), this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (1 January 2027):** added Step 142 (member counts, the viewer's day, and the update retry). Before that (29 December 2026): added Step 136 (mark a notification as unread, delete it, and the student of a join request). Before that (29 December 2026), the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the retry helper of Step 63 now also retries a collision from a raw query, and the table of setup files lists the admin and reviews files. Before that (26 December 2026), this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` (this file) | 59 to 85, 136 |
+| `nestjs_setup_3_groups.md` (this file) | 59 to 85, 136, 142 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134, 137 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
@@ -195,7 +195,7 @@ The service has no unit test of its own for create, view, and edit. Its real wor
 |---|---|
 | Removing a group is not built | `removed` is set only by the admin, which comes in week 9. |
 | A closed group can still be edited by its leader | An archived group is refused since Part 23. A closed group can be reopened, so its details stay editable. |
-| "Today" means the server's UTC date | Late at night in Bangladesh (UTC+6), UTC can still be yesterday, so the check is a little kind and never unfair. |
+| "Today" is the viewer's own day | The frontend sends it as `today` (Step 142). Without it, the server uses its UTC date. |
 | The leader's name is shown to every logged-in user | Only the name and id, the same as a public profile. The email is never sent. |
 | The admin cannot open a removed group yet | Admin views come in week 9. |
 | Members come in only through approved join requests | Part 14 added approve, and Part 15 added leaving, removing, handing over, and the auto-promote. Some e2e tests still add members straight in the test database. |
@@ -310,7 +310,7 @@ The e2e search tests make their groups straight in the test database with a smal
 | No search index | `contains` with `insensitive` scans the rows. That is fine for a few hundred groups. Add a PostgreSQL text index (for example `pg_trgm`) if the table grows large. |
 | `%` and `_` in the search text act as wildcards | They are passed to PostgreSQL as part of a `LIKE` pattern. The value is still sent separately from the SQL, so it is safe. At worst, the search matches more groups. |
 | No filter for "only groups with free seats" | Full groups are shown on purpose. Add a filter later if students ask for it. |
-| "Today" means the server's UTC date | Late at night in Bangladesh, a group whose exam was "yesterday" in Dhaka can still show for a few hours. |
+| "Today" means the server's UTC date | The search takes `today` from the viewer (Step 142). Without it, the UTC date is used. |
 | No match score | Sorting by how many filters match is a Stretch item in the plan. |
 
 ---
@@ -366,7 +366,7 @@ Three more tests were added on 28 December 2026, so the file now has 12.
 
 **Why the whole work runs again:** every count and check inside it reads fresh data on each try. A second try never reuses a number from the first try, so the group can never go over its size.
 
-**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service still uses its own Serializable transaction without a retry. Part 15 uses the helper for leave, remove, and handover, and adds a row lock (`SELECT ... FOR UPDATE`) in one small raw query, because the schema asks for it (Section 3, safety rule 2). The lock and the Serializable level work together there (Step 70).
+**Where it is used:** approve and reject (Step 66). `updateGroup` in the groups service uses it too (Step 142). Part 15 uses the helper for leave, remove, and handover, and adds a row lock (`SELECT ... FOR UPDATE`) in one small raw query, because the schema asks for it (Section 3, safety rule 2). The lock and the Serializable level work together there (Step 70).
 
 ## Step 64 — The Notification Service
 
@@ -989,6 +989,22 @@ A `join_request_received` row in the list now has `actor_id`, the student who as
 Safety: every route looks for the id together with the logged-in user, so another person's notification gives the same `404` as an unknown id.
 
 No migration. Changed (in `backend/src/notifications/`): `notifications.controller.ts`, `notifications.service.ts`.
+
+---
+
+## Step 142 — Member Counts, the Viewer's Day, and the Update Retry
+
+**What problem this solves:** the number of members and the free seats on a group are right, and a student far from UTC can use today's date.
+
+| Change | Rule |
+|---|---|
+| Who counts as a member | An active member row, and an account that is active and not deleted. One rule, `VISIBLE_MEMBER_WHERE` in `src/groups/visible-member.ts`, used by every count: group page, search, my groups, the "full" check, the size check, and the admin table |
+| "Today" for exam dates | `resolveToday()` in `src/common/utils/viewer-today.ts`. Create, update, and search take an optional `today` (`YYYY-MM-DD`). It is used only when it is at most one day from the UTC day |
+| `updateGroup` | Uses `runSerializable`, so a collision is tried again |
+
+**Known limit:** a suspended member keeps the place in the group. A group can be over its size after the account is restored. `seats_left` then shows 0.
+
+No migration and no new package.
 
 ---
 

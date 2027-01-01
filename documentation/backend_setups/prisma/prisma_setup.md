@@ -2,17 +2,17 @@
 
 **What this file is for:** installing Prisma, making the environment files, writing the schema, running migrations, and checking the database.
 
-**Last change (29 December 2026):** added the three migrations of password reset, the inbox, and "remember me" (Step 13), and the new table and migration counts (Step 15). Before that (29 December 2026), added the `join_questions` migration and its two tables (Step 13), and the new table and migration counts (Step 15). Before that (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (1 January 2027):** added Step 140 (which seed to run). Before that (29 December 2026): added the three migrations of password reset, the inbox, and "remember me" (Step 13), and the new table and migration counts (Step 15). Before that (29 December 2026), added the `join_questions` migration and its two tables (Step 13), and the new table and migration counts (Step 15). Before that (26 December 2026):** the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` (this file) | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` (this file) | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 142 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
@@ -267,6 +267,44 @@ SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at;
 This should list seven migrations, all with a `finished_at` date.
 
 - `git status` does not show `.env`, `node_modules/`, `dist/`, or anything in `src/generated/`.
+
+---
+
+## Step 140 — Which Seed to Run
+
+**What problem this solves:** anyone who clones the project can fill an empty database and try finding and joining a study group.
+
+There are two seeds. Run both from the `backend/` folder.
+
+| Command | Files | In Git | What it does |
+|---|---|---|---|
+| `npm run seed:small` | `prisma/seed-small.ts` | Yes | Adds 3 levels, 4 subjects, 1 admin, 2 students, and 1 demo group with a session and 2 posts. **It never deletes anything.** Running it again adds nothing twice |
+| `npm run seed` | `prisma/seed.ts` and `prisma/seed/` | No | **Deletes every row**, then fills the database with the large demo data. A fresh clone does not have these files |
+
+**The small seed on a fresh clone:**
+
+1. Run `npm ci`.
+2. Create `backend/.env` (Step 10).
+3. Add these lines to `backend/.env`, with your own values. Each password needs 8 characters or more.
+
+```env
+SEED_ADMIN_1_NAME="..."
+SEED_ADMIN_1_EMAIL="..."
+SEED_ADMIN_1_PASSWORD="..."
+SEED_STUDENT_1_NAME="..."
+SEED_STUDENT_1_EMAIL="..."
+SEED_STUDENT_1_PASSWORD="..."
+SEED_STUDENT_2_NAME="..."
+SEED_STUDENT_2_EMAIL="..."
+SEED_STUDENT_2_PASSWORD="..."
+```
+
+4. Run `npx prisma migrate deploy`, then `npx prisma generate`.
+5. Run `npm run seed:small`.
+
+The first student leads the demo group and the second one is a member. An account that already exists is left as it is, so its password does not change.
+
+Safety: the small seed refuses to run when `NODE_ENV` is `production`, or when the database is not on this computer. Never commit `.env`.
 
 ---
 

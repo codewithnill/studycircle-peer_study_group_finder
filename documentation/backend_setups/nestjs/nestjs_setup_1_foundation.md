@@ -2,17 +2,17 @@
 
 **What this file is for:** starting the backend: the project, the database connection in NestJS, the shared API layer, the seed script, the tests, and the dependency audit. It also holds the tool versions and the old change log.
 
-**Last change (29 December 2026):** the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (26 December 2026), the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, the links to the API shape file were changed to `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (1 January 2027):** added Step 141 (reply headers, the small seed, and the package warnings). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (26 December 2026), the link to the schema file now uses its new name, `studycircle_database_schema_mvp.md`. Before that, the links to the API shape file were changed to `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` (this file) | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` (this file) | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 142 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
@@ -1161,6 +1161,35 @@ backend/
 ├── package.json                      (CHANGED: @nestjs/mau removed from devDependencies)
 └── package-lock.json                 (CHANGED: unused packages removed, safe updates inside the allowed ranges)
 ```
+
+## Step 141 — Reply Headers, the Small Seed, and Package Warnings
+
+**What problem this solves:** private study group data is not left behind in a shared computer's browser.
+
+**Two reply headers**, both set in `configureApp()` (`src/app.setup.ts`), so the real server and the e2e tests share them:
+
+| Change | Why |
+|---|---|
+| `X-Powered-By` is turned off | It told strangers which server tool is used |
+| `Cache-Control: private, no-store` on every API reply | The browser keeps no copy of private data, such as `GET /auth/me` |
+
+**Check it:** open `http://localhost:3000/api/v1` and read the reply headers. The e2e tests in `test/app.e2e-spec.ts` and `test/auth.e2e-spec.ts` check both.
+
+**The small seed:** `npm run seed:small` fills a fresh clone. Step 140 in `prisma_setup.md` says how to run each seed.
+
+**Package warnings (checked on 1 January 2027):**
+
+| Project | Result |
+|---|---|
+| `frontend` | `npm audit` shows 0 warnings |
+| `backend` | 26 warnings: 19 moderate, 7 high, 0 critical. They are in the test and build tools or in Prisma's command tool. Some need a major version change |
+
+- `cross-spawn` was updated with `npm update cross-spawn`.
+- A full `npm audit fix` in `backend/` broke 64 unit test suites, so it was undone. Run `npm test` and `npm run test:e2e` after any package update. To go back, run `git restore package.json package-lock.json`, then `npm ci`.
+- Never use `--force`.
+- The Jest warning "A worker process has failed to exit gracefully" could not be reproduced, also with `--detectOpenHandles`. No code changed.
+
+---
 
 ## Troubleshooting
 

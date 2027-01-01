@@ -2,14 +2,14 @@
 
 **What this file is for:** the admin-only pages: the guard, the dashboard with its graphs, the users and groups tables, the student view, subjects and levels, the reports queue, moderation actions, impact numbers, and the activity log.
 
-**Last change (1 January 2027):** added the search box of the groups table and the fixed buttons of the join questions popup (Decision 67, Step 55). Before that (30 December 2026): added the sort list of the reports queue, icons in the row menus, and the new popup style. Before that (29 December 2026): added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
+**Last change (1 January 2027):** the table of setup files now lists Steps 140 to 144. Before that (1 January 2027): added the search box of the groups table and the fixed buttons of the join questions popup (Decision 67, Step 55). Before that (30 December 2026): added the sort list of the reports queue, icons in the row menus, and the new popup style. Before that (29 December 2026): added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` | 6 to 21, 64 | 1 to 22, 52 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62, 65 | 23 to 30, 43 to 44, 50, 53 |
+| `nextjs_setup_1_foundation.md` | 6 to 21, 64, 68 | 1 to 22, 52, 143 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62, 65, 69 | 23 to 30, 43 to 44, 50, 53, 144 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
 | `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61, 63, 67 | 36 to 42, 46 to 49, 51, 55 |
 

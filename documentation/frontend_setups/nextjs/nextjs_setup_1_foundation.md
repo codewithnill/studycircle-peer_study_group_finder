@@ -2,14 +2,14 @@
 
 **What this file is for:** starting the frontend and building its shared frame: versions, project setup, Axios, the env files, layouts, login and sign up, the automatic refresh, and the protected pages. It also holds the traps, folder tree, commands, troubleshooting, notes, rules, and old change log of the whole frontend.
 
-**Last change (1 January 2027):** added the shared button and icon rules, the header name chip line, and the landing page changes (Decision 64, Step 52). Before that (30 December 2026): logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
+**Last change (1 January 2027):** added the top progress bar, the tab icon, and the clean-ups (Decision 68, Step 143). Before that (1 January 2027): added the shared button and icon rules, the header name chip line, and the landing page changes (Decision 64, Step 52). Before that (30 December 2026): logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` (this file) | 6 to 21, 64 | 1 to 22, 52 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65 | 23 to 30, 43 to 44, 53 |
+| `nextjs_setup_1_foundation.md` (this file) | 6 to 21, 64, 68 | 1 to 22, 52, 143 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65, 69 | 23 to 30, 43 to 44, 53, 144 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
 | `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 67 | 36 to 42, 46 to 49, 55 |
 
@@ -98,7 +98,7 @@ A Decision, Step, or Part named in the text may be in another file. Use the tabl
 | `typescript` | `^5` | Separate from the backend, which uses TypeScript 6. |
 | `eslint` | `^9` (installed `9.39.5`) | npm warns that this version is no longer supported. Next.js chose it. See Part 9. |
 | `eslint-config-next` | `16.4.6` | The Next.js lint rules. |
-| `axios` | `1.21.1` (exact, no `^`) | The HTTP client. See Step 8. |
+| `axios` | `1.23.0` (exact, no `^`) | The HTTP client. See Step 8. |
 | `socket.io-client` | `4.8.4` (exact, no `^`) | The live chat connection. Added on 23 December 2026. See Step 23. |
 | npm | `12.0.2` | npm 12 blocks install scripts unless they are approved. No frontend package needed one. |
 
@@ -778,7 +778,7 @@ studycircle-peer_study_group_finder/
     │   │   │       └── states/
     │   │   │           ├── page.tsx
     │   │   │           └── states-preview.tsx
-    │   │   ├── favicon.ico
+    │   │   ├── icon.svg
     │   │   ├── globals.css
     │   │   ├── layout.tsx                       (CHANGED: fonts, skip link, AuthProvider only)
     │   │   └── not-found.tsx                    (NEW: the 404 page with the full header and footer)
@@ -867,7 +867,7 @@ studycircle-peer_study_group_finder/
     ├── AGENTS.md
     ├── eslint.config.mjs
     ├── next.config.ts                           (CHANGED: images.qualities)
-    ├── package.json                             (port 3001, axios 1.21.1, socket.io-client 4.8.4)
+    ├── package.json                             (port 3001, axios 1.23.0, socket.io-client 4.8.4)
     ├── package-lock.json
     ├── README.md
     └── tsconfig.json
@@ -918,7 +918,7 @@ studycircle-peer_study_group_finder/
 | `F12` turns on airplane mode | A laptop function key. | Use `Ctrl + Shift + I`, `Fn + F12`, or right-click and Inspect. |
 | `Ctrl + Shift + P` opens Print | The page had focus, not DevTools. | Click inside DevTools first, or use the `+` in the DevTools top bar to open a panel. |
 | `Slow filesystem detected` in the dev output | Usually Windows antivirus scanning the D: drive, or a hard disk. | Harmless. Adding the project folder to the antivirus exclusions can help. |
-| `LF will be replaced by CRLF` warning | Windows line endings. The backend has a `.gitattributes` file, the frontend does not yet. | Harmless. See Part 9. |
+| `LF will be replaced by CRLF` warning | Windows line endings. | `frontend/.gitattributes` and `backend/.gitattributes` set LF (Step 143). |
 | `/dev/cookie-test` or `/dev/states` shows `404` | The app runs as a production build (`npm run start`). | Correct. Use `npm run dev`. |
 | `Hydration failed because the server rendered HTML didn't match the client` | Old JavaScript in the browser after a file change, or a browser extension that changes pages. | `Ctrl + Shift + R`. Then delete `.next` and restart. Then try an InPrivate window. |
 | The page looks pure black, not navy | The scaffold's dark-mode rule is still in `globals.css`. | Use the v2 `globals.css`. |
@@ -940,20 +940,20 @@ studycircle-peer_study_group_finder/
 3. **Protected pages (done, 19 December 2026).** Built with the `(protected)` route group (Decision 21, Step 22).
 4. **The dashboard (done, 25 December 2026).** Built as the study hub (Decision 32, Step 31).
 5. **Password reset.** Planned as its own piece: on the backend, email sending, a reset token table (hashed, about 30 minutes), `POST /auth/forgot-password` (always the same answer, so nobody learns which emails exist) and `POST /auth/reset-password` (the same password rules as register, and every refresh token cancelled); on the frontend, a "Forgot password?" link under the login password and two small pages in the `(auth)` group. No link is shown until it works.
-6. **ESLint 9 warning.** npm says `eslint@9.39.5` is no longer supported. It came from the Next.js scaffold. Check again when `eslint-config-next` supports a newer ESLint. The scaffold's dev tools (`eslint`, `typescript`, `@types/...`) also use `^` ranges. Every new package is pinned exactly.
-7. **`X-Powered-By: Express`.** The API's replies show this header, which tells strangers what server is used. A small backend task.
-8. **`Cache-Control: no-store` on private replies.** `GET /auth/me` and other private replies are saved in the browser's cache today (the `304` in Part 5). A small backend task. The automatic refresh does not depend on it.
-9. **Root `.gitignore`.** It has the line `.next-env.d.ts` (with a leading dot), which matches nothing. The real file `next-env.d.ts` is already ignored by `frontend/.gitignore`, so nothing leaks. The root line can be fixed or removed in a small chore commit.
-10. **Line endings.** The frontend has no `.gitattributes` file. Consider copying the backend's rule so every teammate gets the same line endings.
+6. **ESLint 9 warning.** npm says `eslint@9.39.5` is no longer supported. Checked again on 1 January 2027: it stays, because some plugins of `eslint-config-next` do not support ESLint 10 yet.
+7. **`X-Powered-By: Express` (done, 1 January 2027).** The header is turned off (Step 141).
+8. **`Cache-Control: no-store` (done, 1 January 2027).** Every API reply sends `private, no-store` (Step 141).
+9. **Root `.gitignore` (done, 1 January 2027).** The line that matched nothing was removed.
+10. **Line endings (done, 1 January 2027).** See Step 143.
 11. **Telemetry.** Next.js collects anonymous usage data. Turn it off with `npx next telemetry disable` if the team prefers.
 12. **Network address.** `npm run dev` also listens on the laptop's Wi-Fi address (for example `192.168.x.x:3001`). Other devices on the same Wi-Fi could open it. The API's CORS still allows only `http://localhost:3001`, so cookies would not work from there. Such a page is also not secure, so the Web Lock between tabs would not run there.
 13. **Cache Components and React Compiler** are off. Turn them on later only on purpose, and record it in this file.
 14. **The Features card "Group chat and files"** is now true: both are built.
-15. **Unused scaffold files.** `public/next.svg`, `public/vercel.svg`, and the other scaffold SVG files are no longer used. They can be removed in a small chore commit.
+15. **Unused scaffold files (done, 1 January 2027).** They were deleted (Step 143).
 16. **Commit message rule (done, 26 December 2026).** The first line of a commit message ends with a period. `git_commit_guide.md` and the project instructions now say the same.
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
 18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
-19. **npm audit (23 December 2026).** Two warnings: `cross-spawn` (critical) and `minimatch` under `@typescript-eslint/typescript-estree` (low). Neither comes from `socket.io-client`. Check them in a separate task, and do not run `npm audit fix` without reading what it changes.
+19. **npm audit (done, 1 January 2027).** `frontend` shows 0 warnings.
 20. **The message for a closed group (done, 26 December 2026).** Approving a request in a group that is not active now answers `409` "This group is not open". A group that is really full still gives "This group is full". The frontend also turns "Approve" off first.
 21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
 22. **Edits to archived groups (done, 26 December 2026).** `PATCH /groups/:id` now refuses an archived group with `409` "An archived group cannot be edited". The frontend also hides the form.
@@ -1008,6 +1008,25 @@ studycircle-peer_study_group_finder/
 | Landing page | The text was matched to the built features. "How it works" and the features use `components/landing/pattern-card.tsx`. The example cards are `group-demo-card.tsx` and `demo-cards.tsx`. The footer was redrawn |
 
 **Check it:** move the mouse over the name chip, then open `/profile`. With animations turned off on the computer, the chip shows a still ring. Run `npm run lint` and `npm run build` in `frontend/`.
+
+---
+
+## Decision 68 and Step 143 — The progress bar, the tab icon, and clean-ups (1 January 2027)
+
+**What problem this solves:** a student sees at once that the next page is loading, and finds the StudyCircle tab among many.
+
+| Part | Rule |
+|---|---|
+| Top progress bar | `components/ui/top-progress-bar.tsx`, added once in `app/layout.tsx`. A thin violet bar on every page. It never blocks a click |
+| When it starts | `src/instrumentation-client.ts` (a file name fixed by Next.js) sends the signal when the path changes |
+| Tab icon | `src/app/icon.svg`. Next.js links it by itself. `favicon.ico` was deleted |
+| Unused files | The five scaffold SVG files in `public/` were deleted |
+| Line endings | `frontend/.gitattributes` saves text files with LF |
+| Axios | `1.23.0` (exact). Install with `npm install axios@1.23.0 --save-exact` |
+
+**ESLint:** it stays on version 9, because the React, import, and accessibility plugins of `eslint-config-next` do not support version 10 yet.
+
+**Check it:** click between pages and watch the top of the window, then look at the tab icon. Run `npm run lint` and `npm run build` in `frontend/`.
 
 ---
 

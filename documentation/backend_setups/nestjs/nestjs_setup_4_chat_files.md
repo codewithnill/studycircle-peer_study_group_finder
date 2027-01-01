@@ -2,17 +2,17 @@
 
 **What this file is for:** the UTC database connection, password rules, real-time chat, group files and photos, and closing groups.
 
-**Last change (29 December 2026):** added the chat list tools (Step 137). Before that (29 December 2026), added the messages inbox (Step 134). Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (1 January 2027):** the table of setup files now lists Steps 140 to 144. Before that (29 December 2026): added the chat list tools (Step 137). Before that (29 December 2026), added the messages inbox (Step 134). Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85, 136 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 136, 142 |
 | `nestjs_setup_4_chat_files.md` (this file) | 86 to 101, 134, 137 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |

@@ -2,7 +2,7 @@
 
 **What this file is for:** the look of the frontend (colors, fonts, parts, and page rules). Read it before building or styling any page.
 
-**Last change (1 January 2027):** button, icon, menu, and popup rules, plain subject chips, the name chip line, and the new group, search, profile, and admin looks (Part 34, and Parts 3, 5, 12, 14, 16, 18, 19, 21, 22, 24, and 30). The group top card no longer has member circles (Parts 5, 14, and 29). Before that (30 December 2026): one popup style for every question (Part 30), icons in menus and member actions, the sort list of the reports table, and the report notice. Before that (29 December 2026), added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
+**Last change (1 January 2027):** added the top progress bar and the tab icon (Part 35), and times show in the viewer's own zone (Parts 12, 15, and 23). Before that (1 January 2027): button, icon, menu, and popup rules, plain subject chips, the name chip line, and the new group, search, profile, and admin looks (Part 34, and Parts 3, 5, 12, 14, 16, 18, 19, 21, 22, 24, and 30). The group top card no longer has member circles (Parts 5, 14, and 29). Before that (30 December 2026): one popup style for every question (Part 30), icons in menus and member actions, the sort list of the reports table, and the report notice. Before that (29 December 2026), added the tooltip, the confirm popup, the messages list, the notifications page, and the account pages (Parts 29 to 33), and updated the chat window (Part 15) and the sessions (Part 23). Before that (29 December 2026), added the contact section (Part 28). Before that (29 December 2026), added message cards (Part 25), the admin moderation and activity parts (Part 26), session reviews (Part 27), and the new chat design (Part 15). Before that (26 December 2026), this file was renamed from `studycircle_design_system_v1.md` and stopped using version numbers. The text below that names v1 is history.
 
 **Written:** 18 December 2026 (v1). Edited on 19 December 2026 (no rule changed, the version stays v1): the form parts (Part 12), the auth screen (Part 13), the auth photos (Part 9), and the slide and fade motions (Part 7) were added. Edited on 23 December 2026 (the version stays v1): two letter name circles, the menu and chat icons, the footer rule, the group page card (Part 14), and the chat window (Part 15) were added. Edited on 25 December 2026 (the version stays v1): the group files parts (Part 21) were added. Edited on 24 December 2026 (the version stays v1): the custom date field (Part 12), the search page (Part 16), and the create group form parts (Parts 4 and 12) were added. Edited on 24 December 2026 (the version stays v1): join requests (Part 17) were added. Edited on 24 December 2026 (the version stays v1): the confirm box, the member actions, and the edit group parts (Part 18) were added. Edited on 25 December 2026 (the version stays v1): the study hub page (Part 19), the shared pagination (Part 20), the second button of the empty state, and the plus icon were added. Edited on 25 December 2026 (the version stays v1): the profile pages (Part 22) were added. Edited on 26 December 2026 (the version stays v1): the shared tick box (Part 12), the sessions parts (Part 23), and the posts parts (Part 24) were added.
 **Scope:** The look and feel of the StudyCircle frontend: colors, fonts, buttons, cards, chips, glows, motion, images, form fields, and the rules that keep every page the same. Read this before building or styling any page.
@@ -375,7 +375,7 @@ Every form uses the shared pieces in `src/components/ui/`, never its own input s
 | Closed box | The same look as a text box, with a cyan calendar picture on the right. "Any day" in grey while nothing is chosen, otherwise the day like "5 January 2027". |
 | Calendar | `rounded-2xl border border-primary/50 bg-surface shadow-glow`, 304px wide, drawn at the end of `<body>`. Under the box, or above it when there is no room, and always inside the window. |
 | Top row | Previous year, previous month, the month title, next month, next year |
-| Days | 6 weeks from Sunday. The chosen day has the violet to blue gradient, today (Bangladesh time) has a cyan border, and days of other months are faded. |
+| Days | 6 weeks from Sunday. The chosen day has the violet to blue gradient, today (the viewer's own day) has a cyan border, and days of other months are faded. |
 | Bottom row | "Clear" and "Today" |
 | Settings | `optional` shows "(optional)" on the label. `placeholder` changes the grey words (default "Any day"). `min` blocks earlier days: they are crossed out and cannot be picked. |
 | Keyboard | Arrows move by day and week, Home and End go to the start and end of the week, Page Up and Page Down move by month (with Shift, by year), Enter picks, Escape closes. Tab stays inside the calendar. |
@@ -462,7 +462,7 @@ The top card of `/groups/[id]` (`components/groups/group-header-card.tsx`).
 | Own messages | On the right, a violet to blue gradient with white text |
 | Other messages | On the left, `border-line bg-surface-raised` |
 | Writers | The name (opens the profile) above the first bubble of a run, and the photo or two letters (also opens the profile) beside the last one |
-| Days and time | A small day chip between days. Bangladesh time, small and `text-muted`, above each run |
+| Days and time | A small day chip between days. The viewer's own time with the zone name, small and `text-muted`, above each run |
 | Text | Plain text only, line breaks kept, long words cut |
 | Actions | A small round arrow on the bubble, seen on hover, tap, or keyboard focus. It opens "Report" and "Delete" under the message |
 | Delete | The red message popup (Part 30): "Delete this message?", "This cannot be undone.", then "Keep it" and "Yes, delete" |
@@ -638,7 +638,7 @@ Both pages are `max-w-7xl` wide and share the same top card, so a person looks t
 |---|---|
 | Small switches | "Upcoming / Past" and "12-hour / 24-hour": `h-9 rounded-lg border`, the chosen one cyan (`border-accent/40 bg-accent/10 text-accent`) |
 | Card | `rounded-2xl border border-l-4`, the left edge shows the state: violet for coming, cyan for happening or completed, grey for not marked, red for cancelled |
-| Card top | The start time in `font-display text-2xl font-bold`, then the day and length, then the status chip, the mode chip, and "Manage" |
+| Card top | The start time, with its zone name like "GMT+6", in `font-display text-2xl font-bold`, then the day and length, then the status chip, the mode chip, and "Manage" |
 | Long text | Title and description cut to 2 lines, topic to 1, with "Show more" |
 | Attendee names | Rounded pills with a violet border on hover, no underline, in a box that scrolls. A long name wraps to a second line. No tooltip, because the name is already shown |
 | Menu | A rounded button that opens `rounded-2xl border border-line bg-surface-raised p-1.5 shadow-glow`. Each row has an icon square, a name, and one line of help. A dangerous row is red. |
@@ -783,6 +783,16 @@ These rules apply to every page. Where an older Part says something else, this P
 
 ---
 
+## Part 35. The Top Progress Bar and the Tab Icon
+
+| Part | Rule |
+|---|---|
+| Progress bar | 3px, `bg-primary` (violet), across the top of every page while the next page loads. Above the header and popups. It never blocks a click |
+| Only the bar | No skeleton cards and no busy buttons are added for page moves |
+| Tab icon | `src/app/icon.svg`: the mark of the header logo on a navy rounded square, with a cyan member at the top |
+
+---
+
 ## Change Log
 
 | Version | Date | Change |
@@ -805,3 +815,4 @@ These rules apply to every page. Where an older Part says something else, this P
 | (none) | 30 December 2026 | One message popup for every question, menu and action icons, the reports sort list, and the report notice. |
 | (none) | 1 January 2027 | Part 34 (buttons, icons, menus, and labels), the new group top card, search card, and profile looks, and the gray popup cross. |
 | (none) | 1 January 2027 | Removed the member circles from the group top card (Parts 5, 14, and 29). |
+| (none) | 1 January 2027 | Part 35 (the top progress bar and the tab icon), and the viewer's own time zone (Parts 12, 15, and 23). |
