@@ -1,0 +1,5 @@
+# line endings of the frontend files.
+# windows ends a line with two hidden characters (CRLF). linux and mac use one (LF).
+# "text=auto" lets git find out which files are text. pictures and icons are left as they are.
+# "eol=lf" saves every text file with LF on every computer, so git stops warning about the change.
+* text=auto eol=lf
