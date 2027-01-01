@@ -2,7 +2,7 @@
 
 **What this file is for:** the group features: the group page, the chat, the search page, the create and edit forms, join requests, and members.
 
-**Last change (1 January 2027):** added the new look of the group pages and the close, archive, and reopen buttons (Decision 65, Step 53). Before that (30 December 2026): confirm questions are now popups, the report form has the new popup style, and member actions have icons. Before that (29 December 2026): added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (1 January 2027):** added the new look of the group pages and the close, archive, and reopen buttons (Decision 65, Step 53). The member circles were then removed from the group top card. Before that (30 December 2026): confirm questions are now popups, the report form has the new popup style, and member actions have icons. Before that (29 December 2026): added the join questions (Decision 62, Step 50). Decision 62 replaces the message box of Decision 28. Before that (29 December 2026):** added the report form and its message cards (Decisions 54 and 55, Step 43) and the new chat design (Decision 56, Step 44). Decision 56 replaces parts of Decision 23. Before that (26 December 2026), the row about approving in a group that is not open now shows the new server message. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
@@ -61,7 +61,7 @@ It helps a student check a group (topic, exam date, free seats, people) in one p
 | Days to the exam | Worked out in the browser in Bangladesh time (`src/lib/exam-date.ts`) | Decided on 22 November 2026 |
 | Tabs | "Overview", then "Posts", "Sessions", and "Files" for members, and "Requests" for the leader | No empty tabs are shown. On a narrow phone the tab bar scrolls sideways by itself. |
 | Leader actions | Join requests (Decision 29), managing members (Decision 30), and editing the group (Decision 31) | Everything a leader needs is on the group page |
-| The top card | Chips, title, leader line, exam and members boxes, member circles, created date, and "Open chat" | See the design system, Part 14 |
+| The top card | Chips, title, leader line, exam and members boxes, created date, and "Open chat" | See the design system, Part 14 |
 
 ### Decision 23 — the group chat (23 December 2026)
 
@@ -153,7 +153,7 @@ A leader sees everyone who is waiting in one place and answers them.
 | Full or not active group | "Approve" is turned off and a note says why. "Reject" still works. | The backend says "This group is not open" for a closed or archived group, and "This group is full" for a full one |
 | An old screen | A clear message ("already answered", or full), then the list loads again | The student may cancel, or the last seat may fill |
 | More than 10 | "Show more" | Keeps the first view short |
-| After an answer | The list, the count, the member count, and the member circles update | No reload needed |
+| After an answer | The list, the count, and the member count update | No reload needed |
 | Real protection | The server checks the leader on every call | Hiding the tab only changes what the browser shows |
 
 ### Decision 30 — leave, remove, and hand over (24 December 2026)
@@ -266,7 +266,7 @@ Expected: one added line, `"socket.io-client": "4.8.4"`.
 |---|---|
 | `app/(site)/(protected)/groups/[id]/page.tsx` | Reads the id, and wraps the view in `Suspense` (the view reads `?chat=open`) |
 | `components/groups/group-view.tsx` | Loads the group, its states, the tab bar, and opens the chat |
-| `components/groups/group-header-card.tsx`, `group-members-card.tsx`, `member-avatars.tsx` | The top card, the members list, and the name circles |
+| `components/groups/group-header-card.tsx`, `group-members-card.tsx` | The top card and the members list |
 | `components/groups/chat-drawer.tsx`, `chat-panel.tsx`, `chat-message-item.tsx`, `chat-composer.tsx` | The chat window, the message list, one message, and the message box |
 | `hooks/use-group-chat.ts` | History, live messages, sending, deleting, and reconnecting |
 | `lib/chat-socket.ts`, `lib/exam-date.ts`, `lib/initials.ts` | The socket, the exam day count, and the two letter initials |
@@ -420,7 +420,7 @@ This replaces "asks in place" wherever an older decision says it. No package was
 | Join requests | New request cards. On a wide screen the list can be made wider by pulling its line (`components/join-requests/resize-handle.tsx`). The width is saved in the browser |
 | Close, Archive, Reopen | `group-status-buttons.tsx`, for the leader, at the right of the strip. An open group has "Close group" and "Archive". A closed group has "Reopen" and "Archive". An archived group has none |
 | Asking first | The shared message popup. "Archive" is red, because it cannot be undone |
-| Member circles | The leader of an open or closed group does not see them in the strip, so the buttons fit in one row |
+| Member circles | Removed from the top card for everyone, so the strip fits in one row. `member-avatars.tsx` is deleted. The members card shows the people. Older steps above that mention the circles are history |
 | Routes used | `POST /groups/:id/close`, `/archive`, and `/reopen` (`lib/group-status.ts`) |
 
 **Check it:** log in as a leader of a test group. Close it, then reopen it. Closing also rejects waiting requests and cancels coming sessions, and reopening does not bring them back. Archive cannot be undone, so use a group that is not needed.

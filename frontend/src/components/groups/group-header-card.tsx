@@ -9,8 +9,6 @@ import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 import { HubIcon, STAT_COLORS, Tag, tint } from "@/components/dashboard/hub-look";
 // borrows the button that copies the address of the group.
 import { CopyLinkButton } from "@/components/groups/copy-link-button";
-// borrows the row of member circles.
-import { MemberAvatars } from "@/components/groups/member-avatars";
 // borrows the shared round avatar, so a person has the same color on every page.
 import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the "report" button and its popup.
@@ -69,7 +67,7 @@ export function GroupHeaderCard({ group, action, manage }: GroupHeaderCardProps)
   const leaderPhoto = usePhoto(`/api/v1/users/${group.leader.id}/avatar`);
 
   return (
-    // no "overflow-hidden" here, so the names shown over the member circles are never cut off.
+    // no "overflow-hidden" here, so the profile card over the name of the leader is never cut off.
     <div style={tint(color)} className="relative rounded-2xl border border-line bg-surface shadow-[0_18px_40px_-22px_rgba(var(--c),0.75)]">
       {/* the color line on top. it is decoration only. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
@@ -158,25 +156,16 @@ export function GroupHeaderCard({ group, action, manage }: GroupHeaderCardProps)
             "No exam date"
           )}
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="flex items-center gap-2">
-            <span className="text-emerald-400"><HubIcon name="users" /></span>
-            <span>
-              <span className="font-semibold text-foreground">
-                {group.member_count} of {group.max_size}
-              </span>{" "}
-              members
-            </span>
-          </p>
-          {/* safety: only members get the circles. the leader of an open or closed group does not get them here,
-              so the leader's buttons fit in the same row. the members card below shows the same people. */}
-          {group.my_role !== null && !(group.my_role === "leader" && group.status !== "archived") && (
-            <div className="*:mt-0">
-              {/* a new "key" loads the circles again after a change of the count or of the leader. */}
-              <MemberAvatars key={`${group.member_count}-${group.leader.id}`} groupId={group.id} />
-            </div>
-          )}
-        </div>
+        {/* the member count. the members card below shows who the people are. */}
+        <p className="flex items-center gap-2">
+          <span className="text-emerald-400"><HubIcon name="users" /></span>
+          <span>
+            <span className="font-semibold text-foreground">
+              {group.member_count} of {group.max_size}
+            </span>{" "}
+            members
+          </span>
+        </p>
         <div className="ml-auto flex flex-wrap gap-2">
           {/* the close, archive, or reopen buttons. only the page of the leader hands them in. */}
           {manage}
