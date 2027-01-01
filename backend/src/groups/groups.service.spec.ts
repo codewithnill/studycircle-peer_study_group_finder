@@ -5,7 +5,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { SearchGroupsDto } from './dto/search-groups.dto';
 // import: the fixed words from the generated client (group status, member status, mode, and the search case word),
 // so the expected queries use exactly the same words as the service.
-import { GroupMemberStatus, GroupStatus, Mode, Prisma } from '../generated/prisma/client';
+import { GroupStatus, Mode, Prisma } from '../generated/prisma/client';
 // import: the box a list reply comes in. the response interceptor looks for it to add "meta".
 import { PaginatedResult } from '../common/pagination/pagination';
 // import: the group messages the tests check.
@@ -17,6 +17,8 @@ import {
 } from './groups.constants';
 // import: the service under test and its card select list, so the test can check the exact query.
 import { GROUP_CARD_SELECT, GroupsService } from './groups.service';
+// borrows the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from './visible-member';
 
 // one group row, the same shape the database gives back for the card query.
 // the exam date is a Date at midnight utc, the same way prisma gives back a date-only column.
@@ -317,7 +319,7 @@ describe('GroupsService.searchGroups', () => {
   it('sends the leader without an email and counts only active members', () => {
     expect(GROUP_CARD_SELECT.leader).toEqual({ select: { id: true, name: true } });
     expect(GROUP_CARD_SELECT._count).toEqual({
-      select: { members: { where: { status: GroupMemberStatus.active } } },
+      select: { members: { where: VISIBLE_MEMBER_WHERE } },
     });
   });
 });

@@ -39,6 +39,10 @@ import {
   LOCATION_REQUIRED_MESSAGE,
   SIZE_BELOW_MEMBERS_MESSAGE,
 } from './groups.constants';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from './visible-member';
+// import: the helper that works out which day is "today" for the viewer.
+import { resolveToday } from '../common/utils/viewer-today';
 
 // the fields of a group page, as one database query.
 // safety: is_flagged, institution_id, deleted_at, and the leader's email are left out. a new field must be added here by hand.
@@ -59,7 +63,7 @@ export const GROUP_DETAILS_SELECT = {
   level: { select: { id: true, name: true } },
   // safety: only the leader's id and name. the email is never sent to other people.
   leader: { select: { id: true, name: true } },
-  _count: { select: { members: { where: { status: GroupMemberStatus.active } } } },
+  _count: { select: { members: { where: VISIBLE_MEMBER_WHERE } } },
 } satisfies Prisma.GroupSelect;
 
 // the type of one row from the query above. it is built from the select, so the two can never disagree.
@@ -85,7 +89,7 @@ export const GROUP_CARD_SELECT = {
   level: { select: { id: true, name: true } },
   // safety: only the leader's id and name, the same as on the group page.
   leader: { select: { id: true, name: true } },
-  _count: { select: { members: { where: { status: GroupMemberStatus.active } } } },
+  _count: { select: { members: { where: VISIBLE_MEMBER_WHERE } } },
 } satisfies Prisma.GroupSelect;
 
 // the type of one row from the card query. it is built from the select, so the two can never disagree.
@@ -157,12 +161,6 @@ function toDateOnly(date: Date | null): string | null {
   return date ? date.toISOString().slice(0, 10) : null;
 }
 
-// gives today's date as "YYYY-MM-DD" by the server clock (utc).
-// late at night in bangladesh (utc+6), utc can still be yesterday, so the check is a little kind and never unfair.
-function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 // turns a database row and the viewer's role into the reply shape.
 // every field is written out by hand, so a field added to the query later never reaches the reply by accident.
 function toGroupDetails(row: GroupDetailsRow, myRole: GroupMemberRole | null): GroupDetails {
@@ -229,7 +227,7 @@ export class GroupsService {
     // the two rules that the dto cannot check alone. they run before any database work.
     this.assertLocationRule(dto.mode, location);
     if (examDate !== null) {
-      this.assertExamDateNotPast(examDate);
+      this.assertExamDateNotPast(examDate, dto.today);
     }
 
     // one transaction: the checks, the group row, and the leader's member row succeed together, or none of them happen.
@@ -320,7 +318,7 @@ export class GroupsService {
     const conditions: Prisma.GroupWhereInput[] = [
       // hide groups whose exam has passed. a group with no exam date (a skill group) always stays visible.
       // this is done inside the query, as the plan says, so no timed job is needed.
-      { OR: [{ examDate: null }, { examDate: { gte: fromDateOnly(todayUtc()) } }] },
+      { OR: [{ examDate: null }, { examDate: { gte: fromDateOnly(resolveToday(dto.today)) } }] },
     ];
 
     // the main search text: look in the title or the topic.
@@ -465,7 +463,7 @@ export class GroupsService {
         // the exam date is checked only when it really changes.
         // so a leader who resends an old past date with the rest of the form is not refused.
         if (dto.examDate != null && dto.examDate !== toDateOnly(group.examDate)) {
-          this.assertExamDateNotPast(dto.examDate);
+          this.assertExamDateNotPast(dto.examDate, dto.today);
         }
 
         // the same idea for the subject and the level: they are checked only when they change.
@@ -480,7 +478,7 @@ export class GroupsService {
         // the new size must still hold every active member. the leader counts as a member.
         if (dto.maxSize !== undefined) {
           const activeMembers = await tx.groupMember.count({
-            where: { groupId, status: GroupMemberStatus.active },
+            where: { groupId, ...VISIBLE_MEMBER_WHERE },
           });
           if (dto.maxSize < activeMembers) {
             throw new ConflictException(SIZE_BELOW_MEMBERS_MESSAGE);
@@ -522,8 +520,9 @@ export class GroupsService {
   }
 
   // refuses an exam date before today. "YYYY-MM-DD" texts sort like dates, so a plain text compare is enough.
-  private assertExamDateNotPast(examDate: string): void {
-    if (examDate < todayUtc()) {
+  private assertExamDateNotPast(examDate: string, viewerToday?: string): void {
+    // "today" is the viewer's own day, so a student far from utc can still pick today.
+    if (examDate < resolveToday(viewerToday)) {
       throw new BadRequestException(EXAM_DATE_IN_PAST_MESSAGE);
     }
   }

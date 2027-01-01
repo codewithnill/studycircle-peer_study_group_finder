@@ -130,4 +130,12 @@ export class CreateGroupDto {
   @MinLength(JOIN_QUESTION_MIN_LENGTH, { each: true })
   @MaxLength(JOIN_QUESTION_MAX_LENGTH, { each: true })
   questions?: string[];
+
+  // the viewer's own day, as "YYYY-MM-DD". it is only used to decide which exam dates have passed.
+  // it is never saved.
+  @IsOptional()
+  @IsString()
+  @Matches(DATE_ONLY_PATTERN, { message: 'today must look like YYYY-MM-DD' })
+  @IsISO8601({ strict: true })
+  today?: string;
 }

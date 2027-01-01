@@ -46,6 +46,8 @@ import {
   JOIN_REQUEST_NOT_FOUND_MESSAGE,
   REQUEST_ALREADY_ANSWERED_MESSAGE,
 } from './join-requests.constants';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from '../groups/visible-member';
 
 // the answers inside a request, in the order of the questions.
 const ANSWERS_SELECT = {
@@ -639,7 +641,7 @@ export class JoinRequestsService {
 
   // counts the active members of a group. the leader counts as a member.
   private countActiveMembers(client: Prisma.TransactionClient, groupId: number): Promise<number> {
-    return client.groupMember.count({ where: { groupId, status: GroupMemberStatus.active } });
+    return client.groupMember.count({ where: { groupId, ...VISIBLE_MEMBER_WHERE } });
   }
 
   // reads one request in the student's shape, after a transaction has finished.
