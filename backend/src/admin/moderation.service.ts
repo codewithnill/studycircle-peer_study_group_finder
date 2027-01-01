@@ -19,6 +19,8 @@ import { ADMIN_ACTIONS } from '../common/constants/admin-actions';
 import { NOTIFICATION_TYPES } from '../common/constants/notification-types';
 // imports the helper that runs database work in one safe transaction.
 import { runSerializable } from '../common/database/run-serializable';
+// imports the rule for "who counts as a member", so a full group means the same thing everywhere.
+import { VISIBLE_MEMBER_WHERE } from '../groups/visible-member';
 // imports the sentences for a missing group or person.
 import { GROUP_NOT_FOUND_MESSAGE } from '../groups/groups.constants';
 import { PROFILE_NOT_FOUND_MESSAGE } from '../users/users.constants';
@@ -39,6 +41,7 @@ import {
   NOT_FLAGGED_MESSAGE,
   NOT_REMOVED_MESSAGE,
   NOT_SUSPENDED_MESSAGE,
+  restoreBlockedMessage,
 } from './moderation.constants';
 
 // the chat work that must happen after a transaction was saved.
@@ -113,6 +116,9 @@ export class ModerationService {
       if (user.status !== UserStatus.suspended) {
         throw new ConflictException(NOT_SUSPENDED_MESSAGE);
       }
+      // safety: a suspended person does not count as a member, so another student may have taken the place.
+      // the check and the change share one serializable transaction, so a join approval cannot slip in between.
+      await this.assertSeatsForReturn(tx, userId);
       await tx.user.update({ where: { id: userId }, data: { status: UserStatus.active } });
       await logAdminAction(tx, adminId, ADMIN_ACTIONS.UNSUSPENDED_USER, userId);
     });
@@ -280,6 +286,38 @@ export class ModerationService {
       await logAdminAction(tx, adminId, ADMIN_ACTIONS.REMOVED_FILE, id, { reason });
     }
     return {};
+  }
+
+  // refuses the return of a person when any of their groups has no free place.
+  private async assertSeatsForReturn(tx: Prisma.TransactionClient, userId: number): Promise<void> {
+    // every group where this person still has a seat. archived groups are history, so they are left alone.
+    // removed groups are checked too, because an admin can bring them back.
+    const memberships = await tx.groupMember.findMany({
+      where: {
+        userId,
+        status: GroupMemberStatus.active,
+        group: { deletedAt: null, status: { not: GroupStatus.archived } },
+      },
+      // "_count" asks the database to count the members who are visible now. this person is not one of them yet.
+      select: {
+        group: {
+          select: {
+            title: true,
+            maxSize: true,
+            _count: { select: { members: { where: VISIBLE_MEMBER_WHERE } } },
+          },
+        },
+      },
+      orderBy: { groupId: 'asc' },
+    });
+    // keep only the names of the full groups.
+    const full = memberships
+      .filter(({ group }) => group._count.members >= group.maxSize)
+      .map(({ group }) => group.title);
+    // the error stops the transaction, so the account stays suspended and nothing is logged.
+    if (full.length > 0) {
+      throw new ConflictException(restoreBlockedMessage(full));
+    }
   }
 
   // finds a live student account, or throws.
