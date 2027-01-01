@@ -43,6 +43,9 @@ export function pointDatabaseUrlToTestDatabase(): void {
   // a value that is already set here wins over the one in .env.
   process.env['MAIL_USER'] = '';
   process.env['MAIL_APP_PASSWORD'] = '';
+  process.env['MAIL_SCRIPT_URL'] = '';
+  // safety: test files stay on this computer, never in the online storage.
+  process.env['STORAGE_DRIVER'] = '';
 }
 
 // runs the function as soon as this file is loaded.

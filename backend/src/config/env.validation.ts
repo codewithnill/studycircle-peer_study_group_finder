@@ -27,6 +27,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const APP_PASSWORD_PATTERN = /^[a-z]{16}$/i;
 // the biggest port number a computer has.
 const MAX_PORT = 65535;
+// the shortest allowed secret of the mail script.
+const MIN_SCRIPT_SECRET_LENGTH = 32;
 
 // turns a text into a parsed link, or gives "null" when the text is not a link.
 function parseUrl(value: string): URL | null {
@@ -107,13 +109,60 @@ function checkOptional(env: Env, errors: string[]): void {
     errors.push('SWAGGER_ENABLED must be empty, true or false.');
   }
   const uploadDir = env['UPLOAD_DIR'];
+  const proxyCount = env['TRUST_PROXY'];
+  // the number of helper servers in front of this one. a big number would let visitors fake their address.
+  if (proxyCount && !/^[0-5]$/.test(proxyCount)) {
+    errors.push('TRUST_PROXY must be a whole number from 0 to 5, or not written at all.');
+  }
   // an empty value is fine (the default folder is used). a value of only spaces is a mistake.
   if (uploadDir && uploadDir.trim() === '') errors.push('UPLOAD_DIR holds only spaces.');
+}
+
+// checks the settings of the google mail script.
+function checkMailScript(env: Env, errors: string[]): void {
+  const url = parseUrl(env['MAIL_SCRIPT_URL'] ?? '');
+  // safety: the mail text and the secret are sent to this address, so only google's script host is accepted.
+  if (url?.protocol !== 'https:' || url.hostname !== 'script.google.com') {
+    errors.push('MAIL_SCRIPT_URL must be an https://script.google.com address.');
+  }
+  // safety: a short secret can be guessed, and then a stranger could send mail from the team address.
+  if ((env['MAIL_SCRIPT_SECRET'] ?? '').length < MIN_SCRIPT_SECRET_LENGTH) {
+    errors.push(`MAIL_SCRIPT_SECRET is missing or shorter than ${MIN_SCRIPT_SECRET_LENGTH} characters.`);
+  }
+  // the team address is still needed, because contact messages are sent to it.
+  if (!EMAIL_PATTERN.test(env['MAIL_USER'] ?? '')) {
+    errors.push('MAIL_USER is missing or not a real email address.');
+  }
+}
+
+// checks where uploaded files are kept.
+function checkStorage(env: Env, isLive: boolean, result: EnvCheckResult): void {
+  const driver = env['STORAGE_DRIVER'] ?? '';
+  if (driver !== '' && driver !== 'local' && driver !== 'supabase') {
+    result.errors.push('STORAGE_DRIVER must be empty, local or supabase.');
+    return;
+  }
+  if (driver !== 'supabase') {
+    // a note only, because a server with a lasting disk may keep files there.
+    if (isLive) result.warnings.push('files are kept on the disk of this server. some hosts wipe it on restart.');
+    return;
+  }
+  // safety: the key opens every file, so it travels over https only.
+  if (parseUrl(env['SUPABASE_URL'] ?? '')?.protocol !== 'https:') {
+    result.errors.push('SUPABASE_URL must be an https address.');
+  }
+  if (!env['SUPABASE_SERVICE_KEY']) result.errors.push('SUPABASE_SERVICE_KEY is missing.');
+  if (!env['SUPABASE_BUCKET']) result.errors.push('SUPABASE_BUCKET is missing.');
 }
 
 // checks the mail settings.
 // on the live site both are required. on a developer computer both may be empty, and mail is then off.
 function checkMail(env: Env, isLive: boolean, result: EnvCheckResult): void {
+  // with the google script, no app password is needed.
+  if (env['MAIL_SCRIPT_URL']) {
+    checkMailScript(env, result.errors);
+    return;
+  }
   // "?? ''" turns a missing value into an empty text.
   const user = env['MAIL_USER'] ?? '';
   // google shows the app password in groups with spaces, so the spaces are removed first.
@@ -155,5 +204,6 @@ export function checkEnv(env: Env): EnvCheckResult {
   checkFrontendUrl(env, isLive, result.errors);
   checkOptional(env, result.errors);
   checkMail(env, isLive, result);
+  checkStorage(env, isLive, result);
   return result;
 }

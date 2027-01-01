@@ -3,6 +3,21 @@ import type { NextConfig } from "next";
 
 // the settings of the next.js app.
 const nextConfig: NextConfig = {
+  // on the live site, the browser calls this frontend, and next.js passes the call on to the api.
+  // the browser then sees one address only, so the login cookies keep working.
+  // without BACKEND_URL (a developer computer) nothing is passed on.
+  async rewrites() {
+    // removes any slash at the end.
+    const backend = process.env.BACKEND_URL?.replace(/\/+$/, "");
+    if (!backend) return [];
+    return [
+      // every api route.
+      { source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` },
+      // the live chat. the api expects the slash at the end.
+      { source: "/socket.io", destination: `${backend}/socket.io/` },
+    ];
+  },
+
   // the turbopack setting from the scaffold (turbopack is the tool that builds the app).
   // it sends every .css file through the tailwind css plugin, which turns the tailwind classes into real css.
   // without it, no tailwind class would work, so it must stay.

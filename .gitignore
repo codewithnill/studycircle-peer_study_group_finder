@@ -115,3 +115,6 @@ documentation/backend_setups/studycircle_progress_tracker.md
 backend/prisma/seed.ts
 backend/prisma/seed/
 documentation/backend_setups/seed_data_guide.md
+
+# ---------- deployment record (kept only on this computer) ----------
+documentation/deployment/

@@ -1,7 +1,7 @@
 // borrows the errors (400, 404), the logger and the "Injectable" mark.
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 // borrows the type of a file stream.
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 // borrows the account status words and the database types.
 import { Prisma, UserStatus } from '../../generated/prisma/client';
 // borrows the helper that runs a transaction safely.
@@ -66,7 +66,7 @@ export class PhotosService {
   }
 
   // opens a person's photo for viewing by any logged-in user.
-  async openPhoto(userId: number, kind: PhotoKind): Promise<{ stream: ReadStream; size: number }> {
+  async openPhoto(userId: number, kind: PhotoKind): Promise<{ stream: Readable; size: number }> {
     // safety: a suspended or deleted account is not found, so its photos are never sent.
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null, status: UserStatus.active },

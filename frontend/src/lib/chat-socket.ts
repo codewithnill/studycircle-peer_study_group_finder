@@ -9,8 +9,23 @@ import { api } from "@/lib/api";
  * httponly login cookie by itself, and page code never sees it.
  */
 export function createChatSocket(): Socket {
+  const address = api.defaults.baseURL as string;
+
+  // on the live site the address is only a path ("/api/v1"), and next.js passes the calls on to the api.
+  if (address.startsWith("/")) {
+    return io("/chat", {
+      withCredentials: true,
+      autoConnect: false,
+      // the passing on works with normal requests ("polling"), so no websocket is tried.
+      transports: ["polling"],
+      upgrade: false,
+      // next.js removes a slash at the end of a path, so none is sent.
+      addTrailingSlash: false,
+    });
+  }
+
   // ".origin" keeps only "http://localhost:3000" and drops "/api/v1", because the chat is not a rest route.
-  const origin = new URL(api.defaults.baseURL as string).origin;
+  const origin = new URL(address).origin;
 
   return io(`${origin}/chat`, {
     withCredentials: true,

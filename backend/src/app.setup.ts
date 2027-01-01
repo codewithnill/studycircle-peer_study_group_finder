@@ -46,6 +46,14 @@ export function configureApp(app: INestApplication): void {
   // safety: the header tells a stranger which server tool is used, which helps an attacker pick known weak spots.
   app.getHttpAdapter().getInstance().disable('x-powered-by');
 
+  // a live host puts helper servers (proxies) in front of this one. TRUST_PROXY says how many there are,
+  // so the rate limits see the real visitor address and not the address of a helper.
+  // safety: it stays off unless the setting is written, because a visitor can fake the header that carries the address.
+  const proxyCount = Number(config.get<string>('TRUST_PROXY') || 0);
+  if (proxyCount > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', proxyCount);
+  }
+
   // these two run first, so that every request has an id and a log line, also a refused or broken one.
   // the id comes before the logger, because the logger writes it.
   app.use(requestId);

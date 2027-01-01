@@ -66,6 +66,33 @@ describe('checkEnv', () => {
     expect(result.warnings).toHaveLength(1);
   });
 
+  it('accepts the mail script instead of the app password, and online storage', () => {
+    const result = checkEnv({
+      ...GOOD,
+      MAIL_APP_PASSWORD: '',
+      MAIL_SCRIPT_URL: 'https://script.google.com/macros/s/demo/exec',
+      MAIL_SCRIPT_SECRET: 's'.repeat(32),
+      STORAGE_DRIVER: 'supabase',
+      SUPABASE_URL: 'https://demo.supabase.co',
+      SUPABASE_SERVICE_KEY: 'made-up-key',
+      SUPABASE_BUCKET: 'uploads',
+      TRUST_PROXY: '3',
+    });
+    expect(result).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('names every missing part of the script and storage settings', () => {
+    const { errors } = checkEnv({
+      ...GOOD,
+      MAIL_SCRIPT_URL: 'http://example.com',
+      STORAGE_DRIVER: 'supabase',
+      TRUST_PROXY: 'all',
+    });
+    for (const name of ['MAIL_SCRIPT_URL', 'MAIL_SCRIPT_SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'SUPABASE_BUCKET', 'TRUST_PROXY']) {
+      expect(errors.join(' ')).toContain(name);
+    }
+  });
+
   // the live site needs mail and https.
   it('requires mail and https on the live site', () => {
     const { errors } = checkEnv({ ...GOOD, NODE_ENV: 'production', MAIL_USER: '', MAIL_APP_PASSWORD: '' });

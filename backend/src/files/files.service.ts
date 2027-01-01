@@ -9,7 +9,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 // borrows the type of a file stream.
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 // borrows the fixed words and database types from the generated prisma client.
 import { GroupMemberStatus, GroupStatus, Prisma, UserStatus } from '../generated/prisma/client';
 // borrows the helper that runs a transaction safely and retries after a clash.
@@ -85,7 +85,7 @@ export interface FileView {
 
 // what the controller needs to send a file to the browser.
 export interface FileDownload {
-  stream: ReadStream;
+  stream: Readable;
   size: number;
   fileName: string;
   mimeType: string;

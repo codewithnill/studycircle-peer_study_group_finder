@@ -32,7 +32,11 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
     // "writableFinished" is false when the caller left before the whole reply was sent.
     const left = res.writableFinished ? '' : ' (caller left early)';
     const id = (req as RequestWithId).requestId ?? '-';
-    const line = `${req.method} ${path} ${res.statusCode} ${milliseconds.toFixed(1)}ms id=${id}${left}`;
+    // only for a short test after going live, to choose the right TRUST_PROXY number.
+    // safety: a visitor address is personal data, so LOG_CLIENT_IP is removed again after the test.
+    const from =
+      process.env['LOG_CLIENT_IP'] === 'true' ? ` ip=${req.ip} chain=${String(req.headers['x-forwarded-for'] ?? '-')}` : '';
+    const line = `${req.method} ${path} ${res.statusCode} ${milliseconds.toFixed(1)}ms id=${id}${left}${from}`;
     // server problems (500 and above) are shown as errors. everything else is a normal line.
     if (res.statusCode >= 500) {
       logger.error(line);

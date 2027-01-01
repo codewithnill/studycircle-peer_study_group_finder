@@ -21,6 +21,17 @@ export function isAllowedOrigin(origin: string | string[] | undefined, allowedOr
   return origin.replace(/\/+$/, '') === allowedOrigin;
 }
 
+// tells whether one connection request may pass.
+// a browser leaves "Origin" out when a page reads from its own address, which happens on the live site
+// because the frontend passes the chat on to this server. it then sends "Sec-Fetch-Site: same-origin".
+// safety: the browser writes that header by itself, and page javascript cannot change it.
+export function isAllowedHandshake(headers: IncomingMessage['headers'], allowedOrigin: string): boolean {
+  if (headers.origin === undefined) {
+    return headers['sec-fetch-site'] === 'same-origin';
+  }
+  return isAllowedOrigin(headers.origin, allowedOrigin);
+}
+
 // the socket.io adapter of studycircle.
 // an "adapter" is the piece that nestjs uses to build the socket.io server behind every gateway.
 // this one adds three rules on top of the standard one:
@@ -50,7 +61,7 @@ export class ChatIoAdapter extends IoAdapter {
       // safety: cors alone does not stop a script outside a browser, so every handshake is also checked here.
       // "allowRequest" runs before a connection is accepted. calling back with false gives a 403 and no connection.
       allowRequest: (req: IncomingMessage, callback: (err: string | null | undefined, success: boolean) => void) => {
-        callback(null, isAllowedOrigin(req.headers.origin, this.allowedOrigin));
+        callback(null, isAllowedHandshake(req.headers, this.allowedOrigin));
       },
       // the frontend gets the client from npm (socket.io-client), so the server does not need to hand out a script file.
       serveClient: false,
