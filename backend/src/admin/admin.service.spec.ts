@@ -40,8 +40,8 @@ describe('AdminService', () => {
       where: {
         status: { in: ['scheduled', 'completed'] },
         scheduledAt: {
-          gte: new Date('2026-12-19T18:00:00.000Z'),
-          lt: new Date('2026-12-26T18:00:00.000Z'),
+          gte: new Date('2026-12-20T00:00:00.000Z'),
+          lt: new Date('2026-12-27T00:00:00.000Z'),
         },
         group: { deletedAt: null, status: { not: 'removed' } },
       },

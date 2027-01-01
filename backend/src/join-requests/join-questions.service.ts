@@ -8,6 +8,8 @@ import { GroupMemberStatus, GroupStatus, JoinRequestStatus, Prisma } from '../ge
 import { GROUP_NOT_FOUND_MESSAGE, LEADER_ONLY_MESSAGE } from '../groups/groups.constants';
 // imports the join request messages that already exist.
 import { DUPLICATE_PENDING_MESSAGE, GROUP_FULL_MESSAGE } from './join-requests.constants';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from '../groups/visible-member';
 
 // one question in a reply.
 export interface JoinQuestionView {
@@ -75,7 +77,7 @@ export class JoinQuestionsService {
     }
     // a full group takes no requests.
     const members = await this.prisma.groupMember.count({
-      where: { groupId, status: GroupMemberStatus.active },
+      where: { groupId, ...VISIBLE_MEMBER_WHERE },
     });
     if (members >= group.maxSize) {
       throw new ConflictException(GROUP_FULL_MESSAGE);

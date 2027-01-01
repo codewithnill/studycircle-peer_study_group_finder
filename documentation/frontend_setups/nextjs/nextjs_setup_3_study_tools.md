@@ -2,14 +2,14 @@
 
 **What this file is for:** the study tools: the study hub, group files, the profile pages, sessions, attendance, and posts.
 
-**Last change (1 January 2027):** added the new look of the study hub, files, sessions, posts, reviews, and profile pages (Decision 66, Step 54). Before that (30 December 2026): confirm questions are now popups, and the photo menu has icons. Before that (29 December 2026): added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (1 January 2027):** times show in the viewer's own zone (Step 144). Before that (1 January 2027): added the new look of the study hub, files, sessions, posts, reviews, and profile pages (Decision 66, Step 54). Before that (30 December 2026): confirm questions are now popups, and the photo menu has icons. Before that (29 December 2026): added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` | 6 to 21, 64 | 1 to 22, 52 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65 | 23 to 30, 43 to 44, 53 |
+| `nextjs_setup_1_foundation.md` | 6 to 21, 64, 68 | 1 to 22, 52, 143 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65, 69 | 23 to 30, 43 to 44, 53, 144 |
 | `nextjs_setup_3_study_tools.md` (this file) | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
 | `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 67 | 36 to 42, 46 to 49, 55 |
 
@@ -55,7 +55,7 @@ A student sees every group and the next study times in one place.
 | Sessions | 3 first, then "Show all". Filters: When (all, today, next 7 days) and Mode. | The list stays short |
 | Groups | 12 per page. A name search, and filters for Role and Mode. | A student finds one group fast |
 | Filters | Run in the browser. They reset on reload. The stat boxes and the countdown keep the full totals. | No backend change |
-| Times | Bangladesh time, for example "Today, 7:00 PM" (`lib/session-time.ts`) | The database stores UTC |
+| Times | The viewer's own time zone, for example "Today, 7:00 PM GMT+6" (`lib/session-time.ts`, Step 144) | The database stores UTC |
 | Refresh | Loads again when the person returns to the tab | Old times do not stay on screen |
 | No group | "Find groups" and "Create a group" | A clear way forward |
 
@@ -162,7 +162,7 @@ It helps a group agree on study times and see who is coming, without searching o
 | Who sees it | Active members only, as `?tab=sessions` | The server gives sessions to members only |
 | Lists | "Upcoming" and "Past" (`&when=past`), 5 per page | The list stays short |
 | Past sessions | Never deleted. An ended session moves to "Past", and a cancelled one is kept. | The history and the attendance stay |
-| Time format | A "12-hour" and "24-hour" switch, saved in `localStorage` as `studycircle-time-format` | Each person reads time in the usual way. All times are Bangladesh time. |
+| Time format | A "12-hour" and "24-hour" switch, saved in `localStorage` as `studycircle-time-format` | Each person reads time in the usual way. All times are in the viewer's own zone (Step 144). |
 | Card | A big start time, day and length, a status chip (days left, "Happening now", "Not marked yet", "Completed", "Cancelled"), and the mode chip | The most needed facts come first |
 | Long text | The description shows 2 lines, then "Show more" | One long session does not fill the screen |
 | Replies | "I will attend" and "Take back" before the start. "Show who" lists the names, and each name opens that profile. | Members see who is coming |

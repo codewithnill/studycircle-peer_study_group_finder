@@ -6,6 +6,8 @@ import { Inter, Sora } from "next/font/google";
 import "./globals.css";
 // borrows the "who is logged in" provider, which shares the login state with the whole app.
 import { AuthProvider } from "@/components/auth-provider";
+// borrows the thin bar that shows while the next page loads.
+import { TopProgressBar } from "@/components/ui/top-progress-bar";
 
 // inter: the normal text font. display "swap" shows text at once in a backup font while inter loads.
 const inter = Inter({
@@ -62,6 +64,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to main content
         </a>
+
+        {/* it sits here, so every page of students and admins gets it. */}
+        <TopProgressBar />
 
         {/* the provider asks GET /auth/me once and shares the answer with everything inside it.
             it draws no box of its own, so the header, main, and footer of each group sit straight inside <body>. */}

@@ -392,6 +392,19 @@ describe('auth routes (e2e)', () => {
       expect(res.body.data).not.toHaveProperty('password_hash');
     });
 
+    // safety: this reply holds private data, so the browser must keep no copy of it.
+    it('tells the browser to store no copy of the reply', async () => {
+      await registerStudent();
+      const { accessValue } = await loginStudent();
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Cookie', `${ACCESS_COOKIE}=${accessValue}`)
+        .expect(200);
+
+      expect(res.headers['cache-control']).toBe('private, no-store');
+    });
+
     // without a cookie, the global login guard refuses the request.
     it('gives 401 without a cookie', async () => {
       const res = await request(app.getHttpServer())

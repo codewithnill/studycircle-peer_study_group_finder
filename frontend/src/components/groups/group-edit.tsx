@@ -23,6 +23,8 @@ import { listJoinQuestions } from "@/lib/join-requests";
 import type { GroupDetails, LookupOption } from "@/types/group";
 // borrows the small drawings of the buttons.
 import { SearchIcon, CheckIcon } from "@/components/ui/icons";
+// borrows the helper that gives the viewer's own day.
+import { todayLocal } from "@/lib/exam-date";
 
 // the four situations of the page.
 type EditState =
@@ -103,7 +105,8 @@ export function GroupEdit({ groupId }: { groupId: string }) {
   // sends the changes. the form shows any error that is thrown from here.
   async function saveGroup(values: GroupFormValues) {
     try {
-      await api.patch(`/groups/${groupId}`, toGroupUpdateBody(values));
+      // "today" is the viewer's own day. the server uses it only to check the exam date.
+      await api.patch(`/groups/${groupId}`, { ...toGroupUpdateBody(values), today: todayLocal(new Date()) });
     } catch (error) {
       // 403 or 404 means the role or the group changed, so the page checks again.
       const status = getErrorStatus(error);

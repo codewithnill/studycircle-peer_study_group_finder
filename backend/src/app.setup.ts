@@ -7,6 +7,10 @@ import type { INestApplication } from '@nestjs/common';
 // without it, the server cannot see the login cookies that the browser sends.
 // the default import style works because "esModuleInterop" is on in tsconfig.json.
 import cookieParser from 'cookie-parser';
+// the types of the three things every express middleware gets: the request, the reply, and "next".
+// a middleware is a small step that runs on a request before the route does.
+// "import type" is used because only the types are needed here, not any running code.
+import type { NextFunction, Request, Response } from 'express';
 
 // the four shared pieces from src/common. together they enforce the api shape rules.
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -15,6 +19,9 @@ import { SnakeToCamelPipe } from './common/pipes/snake-to-camel.pipe';
 import { createValidationPipe } from './common/pipes/validation-pipe.factory';
 // the socket.io adapter of the chat. it lets only the frontend address open a live connection.
 import { ChatIoAdapter } from './chat/chat-io.adapter';
+// the two own middlewares: one gives each request an id, and one writes a log line for it.
+import { REQUEST_ID_HEADER, requestId } from './common/middleware/request-id.middleware';
+import { requestLogger } from './common/middleware/request-logger.middleware';
 
 // sets up a built app the same way every time: cookies, cors, the /api/v1 prefix, the pipes, the reply wrapper and the error filter.
 // main.ts calls it for the real server, and the e2e tests call it for the test app.
@@ -34,6 +41,26 @@ export function configureApp(app: INestApplication): void {
       'FRONTEND_URL is missing. add it to backend/.env (see backend/.env.example).',
     );
   }
+
+  // express adds an "X-Powered-By: Express" header to every reply on its own. this line turns it off.
+  // safety: the header tells a stranger which server tool is used, which helps an attacker pick known weak spots.
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+
+  // these two run first, so that every request has an id and a log line, also a refused or broken one.
+  // the id comes before the logger, because the logger writes it.
+  app.use(requestId);
+  app.use(requestLogger);
+
+  // tell the browser to keep no copy of any api reply.
+  // safety: many replies hold private data, such as GET /auth/me. without this header a copy can stay
+  // on the computer, and the next person who uses the same browser may be able to read it.
+  // "private" means that shared helpers between the browser and the server must not save the reply either.
+  // it runs before the routes, so error replies get the header too.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    // hand the request on to the next step. without this call the request would hang.
+    next();
+  });
 
   // start reading cookies on every request.
   // this runs before any route, so the guards can read the login cookies later.
@@ -57,6 +84,8 @@ export function configureApp(app: INestApplication): void {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     // allow only the request headers that the frontend needs.
     allowedHeaders: ['Content-Type', 'Accept'],
+    // a browser hides most reply headers from a page on another origin. this one may be read.
+    exposedHeaders: [REQUEST_ID_HEADER],
   });
 
   // the live chat (socket.io) uses its own adapter with the same origin rule as cors above.

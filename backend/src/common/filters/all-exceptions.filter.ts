@@ -176,8 +176,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // get the reply object, so the answer can be sent.
     const reply = host.switchToHttp().getResponse<ReplyLike>();
 
+    // read the id of the request, so a server error in the log can be matched with its request line.
+    // "?." means: only call it when it exists.
+    const request = host.switchToHttp().getRequest?.<{ requestId?: string } | undefined>();
+
     // work out the status and the body for this error.
-    const { status, body } = this.describe(exception);
+    const { status, body } = this.describe(exception, request?.requestId ?? '-');
 
     // send it. only the status and the body are set here, never a header,
     // so headers that a guard already put on the reply (like Retry-After) stay as they are.
@@ -185,14 +189,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 
   // turns any error into a safe status and body.
-  private describe(exception: unknown): { status: number; body: ErrorBody } {
+  private describe(exception: unknown, id: string): { status: number; body: ErrorBody } {
     // case 1: a nestjs error (NotFoundException, ConflictException, the validation error, ...).
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
 
       // server problems never show their own message to the client.
       if (status >= 500) {
-        this.logger.error(`${status} ${exception.message}`, exception.stack);
+        this.logger.error(`${status} ${exception.message} id=${id}`, exception.stack);
         return buildReply(status, GENERIC_SERVER_MESSAGE);
       }
 
@@ -232,7 +236,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // the details go to the server log only. the client gets the generic message.
     // safety: never put the real error text in the reply.
     this.logger.error(
-      exception instanceof Error ? exception.message : 'Unknown error',
+      `${exception instanceof Error ? exception.message : 'Unknown error'} id=${id}`,
       exception instanceof Error ? exception.stack : undefined,
     );
     return buildReply(500, GENERIC_SERVER_MESSAGE);

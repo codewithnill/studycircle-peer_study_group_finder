@@ -78,6 +78,7 @@ describe('ChatGateway', () => {
   let to: jest.Mock;
   let roomEmit: jest.Mock;
   let tryConsume: jest.Mock;
+  let tryConsumeRoomEvent: jest.Mock;
   // the fake "/chat" namespace.
   let namespace: Namespace;
   // the gateway under test.
@@ -102,12 +103,13 @@ describe('ChatGateway', () => {
     namespace = { use, to } as unknown as Namespace;
     // the rate limit lets every message go, unless a test says otherwise.
     tryConsume = jest.fn().mockReturnValue(true);
+    tryConsumeRoomEvent = jest.fn().mockReturnValue(true);
 
     gateway = new ChatGateway(
       { authenticate, isAccountActive } as unknown as ChatAuthService,
       { findReadableGroup, createMessage } as unknown as MessagesService,
       { attach } as unknown as ChatRoomsService,
-      { tryConsume } as unknown as ChatRateLimiter,
+      { tryConsume, tryConsumeRoomEvent } as unknown as ChatRateLimiter,
       // a fake inbox. the inbox has its own tests.
       { announceNewMessage: jest.fn() } as unknown as InboxService,
     );
@@ -355,8 +357,8 @@ describe('ChatGateway', () => {
       gateway.handleDisconnect(socket as never);
     });
 
-    // joining and leaving a room are not counted, so a person can always open and close a group chat.
-    it('does not count join and leave', async () => {
+    // joining and leaving have their own count, so they never use up messages.
+    it('counts join and leave as room events, not as messages', async () => {
       const socket = fakeSocket(freshSession());
       gateway.handleConnection(socket as never);
 
@@ -364,6 +366,23 @@ describe('ChatGateway', () => {
       await sendEvent(socket, 'leave_group', { group_id: GROUP_ID });
 
       expect(tryConsume).not.toHaveBeenCalled();
+      expect(tryConsumeRoomEvent).toHaveBeenCalledTimes(2);
+      gateway.handleDisconnect(socket as never);
+    });
+
+    // safety: over the room limit, both events get 429 before any database work.
+    it('refuses join and leave with 429 over the room limit', async () => {
+      tryConsumeRoomEvent.mockReturnValue(false);
+      const socket = fakeSocket(freshSession());
+      gateway.handleConnection(socket as never);
+      const refused = { status_code: 429, message: 'Too many requests. Please try again later', errors: [] };
+
+      await expect(sendEvent(socket, 'join_group', { group_id: GROUP_ID })).resolves.toEqual(refused);
+      await expect(sendEvent(socket, 'leave_group', { group_id: GROUP_ID })).resolves.toEqual(refused);
+
+      expect(isAccountActive).not.toHaveBeenCalled();
+      expect(findReadableGroup).not.toHaveBeenCalled();
+      expect(socket.leave).not.toHaveBeenCalled();
       gateway.handleDisconnect(socket as never);
     });
   });

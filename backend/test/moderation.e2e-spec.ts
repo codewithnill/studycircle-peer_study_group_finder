@@ -312,6 +312,22 @@ describe('reports and moderation (e2e)', () => {
     await call('post', '/auth/login', null, { email: LEADER.email, password: PASSWORD }).expect(200);
   });
 
+  it('refuses to restore a member when the group has filled up, and allows it after a place is free', async () => {
+    // the group holds two. the member is suspended, and an outsider takes the place.
+    await prisma.group.update({ where: { id: groupId }, data: { maxSize: 2 } });
+    await call('post', `/admin/users/${member.id}/suspend`, admin, { reason: 'spam' }).expect(200);
+    await prisma.groupMember.create({ data: { groupId, userId: outsider.id, role: GroupMemberRole.member } });
+
+    const refused = await call('post', `/admin/users/${member.id}/unsuspend`, admin).expect(409);
+    expect(refused.body.message).toContain('"Graph Club"');
+    const still = await prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+    expect(still.status).toBe('suspended');
+
+    // the place becomes free again.
+    await prisma.groupMember.deleteMany({ where: { groupId, userId: outsider.id } });
+    await call('post', `/admin/users/${member.id}/unsuspend`, admin).expect(200);
+  });
+
   it('protects the admin account and needs a reason', async () => {
     // a reason of only spaces counts as empty.
     await call('post', `/admin/users/${admin.id}/suspend`, admin, { reason: 'x' }).expect(403);

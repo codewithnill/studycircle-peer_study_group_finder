@@ -1,22 +1,17 @@
 // small date helpers for the exam date. no import is needed, because the browser's own date tools are enough.
 
-// the time zone of the students. "today" is decided by this zone, not by the clock setting of the computer.
-const BANGLADESH_TIME_ZONE = "Asia/Dhaka";
-
 // the number of milliseconds in one day.
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * gives today's date in bangladesh as text like "2026-12-22".
+ * gives today's date, as the viewer's own computer sees it, as text like "2026-12-22".
  */
-export function todayInBangladesh(now: Date): string {
-  // the "en-CA" format writes a date as year-month-day, which is the same shape the api uses.
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: BANGLADESH_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+export function todayLocal(now: Date): string {
+  // "getFullYear", "getMonth" and "getDate" read the date in the time zone of the computer.
+  // the month starts at 0, so 1 is added. "padStart" writes 5 as "05".
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /**
@@ -38,8 +33,8 @@ export function getExamCountdown(examDate: string | null, now: Date = new Date()
   // a group may have no exam date at all.
   if (examDate === null) return "No exam date";
 
-  // the whole days from today (in bangladesh) to the exam day.
-  const days = Math.round((toUtcMidnight(examDate) - toUtcMidnight(todayInBangladesh(now))) / MS_PER_DAY);
+  // the whole days from the viewer's today to the exam day.
+  const days = Math.round((toUtcMidnight(examDate) - toUtcMidnight(todayLocal(now))) / MS_PER_DAY);
 
   // a negative number means the exam day is already over.
   if (days < 0) return "Exam date passed";

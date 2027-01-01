@@ -19,6 +19,8 @@ import { PrismaService } from '../prisma/prisma.service';
 // import: the small { id, name } pair that the group page and the search card use too.
 // "import type" is used because only the type is needed, not any running code.
 import type { IdName } from './groups.service';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from './visible-member';
 
 // the fields of one membership row and its group, as one database query.
 // safety: only the same safe group fields as the search card. no email, no is_flagged, no institution_id, no deleted_at.
@@ -36,7 +38,7 @@ const MY_GROUP_SELECT = {
       maxSize: true,
       subject: { select: { id: true, name: true } },
       level: { select: { id: true, name: true } },
-      _count: { select: { members: { where: { status: GroupMemberStatus.active } } } },
+      _count: { select: { members: { where: VISIBLE_MEMBER_WHERE } } },
     },
   },
 } satisfies Prisma.GroupMemberSelect;

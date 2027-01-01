@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (1 January 2027):** added tests 271 to 275 for the group search of the admin. They are written but not done yet. Before that (30 December 2026): added tests 264 to 270 for report notices, report sorting, and freed emails. They are written but not done yet. Before that (29 December 2026): added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
+**Last change (1 January 2027):** added tests 287 to 298 for request ids, the chat room limit, restoring a member, the dashboard week, and the API docs page. They are written but not done yet. Before that (1 January 2027), added tests 276 to 286 for reply headers, member counts, and the viewer's day. They are written but not done yet. Before that (1 January 2027), added tests 271 to 275 for the group search of the admin. They are written but not done yet. Before that (30 December 2026): added tests 264 to 270 for report notices, report sorting, and freed emails. They are written but not done yet. Before that (29 December 2026): added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -21,6 +21,8 @@
 | 17 | Not done yet | 239 to 263 | Account security, remember me, and the messages inbox. Written on 29 December 2026 from the code, and not run in Postman yet. Test 263 removes Rafi from the round 17 group. |
 | 18 | Not done yet | 264 to 270 | Report notices, report sorting, and freed emails. Written on 30 December 2026 from the code, and not run in Postman yet. |
 | 19 | Not done yet | 271 to 275 | The group search of the admin. Written on 1 January 2027 from the code, and not run in Postman yet. |
+| 20 | Not done yet | 276 to 286 | Reply headers, member counts, and the viewer's day. Written on 1 January 2027 from the code, and not run in Postman yet. |
+| 21 | Not done yet | 287 to 298 | Request ids, the chat room limit, restoring a member, the dashboard week in UTC, and the API docs page. Written on 1 January 2027 from the code, and not run in Postman yet. |
 
 ## 7. Test Details
 
@@ -1360,3 +1362,430 @@ GET http://localhost:3000/api/v1/admin/groups?q=LONG_TEXT
 ```
 
 **Expected:** status `400`, with a `q` field error.
+
+---
+
+**Round 20 setup.** These steps have no number and need no image.
+
+1. Log in as Anika (`student01`). `GET http://localhost:3000/api/v1/subjects` and pick one `id` as **SUBJECT_ID**.
+2. `POST http://localhost:3000/api/v1/groups` with `{ "title": "Count Test Group", "subject_id": SUBJECT_ID, "description": "For the count tests.", "mode": "online", "max_size": 2 }`. Write the id down as **G**.
+3. Log in as Rafi (`student02`), then `POST http://localhost:3000/api/v1/groups/G/join-requests` with `{}`. Write the request id down.
+4. Log in as Anika, then `POST http://localhost:3000/api/v1/join-requests/REQUEST_ID/approve`.
+
+For tests 282 to 285, the dates depend on the day of the run. **U** is today's date in UTC. In Bangladesh, from 12 AM to 6 AM, it is still the day before. This SQL shows U, U1 (one day before), and U3 (three days before):
+
+```sql
+SELECT (now() AT TIME ZONE 'UTC')::date AS u,
+       (now() AT TIME ZONE 'UTC')::date - 1 AS u1,
+       (now() AT TIME ZONE 'UTC')::date - 3 AS u3;
+```
+
+Replace `G`, `R`, `U1`, `U3`, `SUBJECT_ID`, and `GROUP_ID` with the real values.
+
+---
+
+### Test 276 — No server tool name in the reply
+
+**What it is for:** the server does not say which tool it runs on.
+
+**Before:** start the backend. No login is needed.
+
+```text
+GET http://localhost:3000/api/v1
+```
+
+**Expected:** status `200`, and `data` is `"Hello World!"`. In the **Headers** tab of the reply there is no `X-Powered-By`, and `Cache-Control` is `private, no-store`.
+
+---
+
+### Test 277 — A private reply is not stored
+
+**What it is for:** the browser is told to keep no copy of private data.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+GET http://localhost:3000/api/v1/auth/me
+```
+
+**Expected:** status `200` with the person's own data. The **Headers** tab shows `Cache-Control: private, no-store`. Send it a second time: the status is `200` again, not `304`.
+
+---
+
+### Test 278 — A suspended member is not counted
+
+**What it is for:** the member count matches the member list.
+
+**Before:** finish the round 20 setup. Log in as Anika. Suspend Rafi with this SQL:
+
+```sql
+UPDATE users SET status = 'suspended' WHERE email = 'student02@studycircle.test';
+```
+
+```text
+GET http://localhost:3000/api/v1/groups/G
+```
+
+**Expected:** status `200`, `member_count` is `1`, and `seats_left` is `1`. `GET http://localhost:3000/api/v1/groups/G/members` lists only Anika.
+
+---
+
+### Test 279 — The admin table shows the same count
+
+**What it is for:** the admin groups table leaves the suspended account out too.
+
+**Before:** Rafi is still suspended. Log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=Count%20Test
+```
+
+**Expected:** status `200`. The row of group G has `member_count` `1`.
+
+---
+
+### Test 280 — The seat of a suspended member is free
+
+**What it is for:** a hidden account does not make a group full.
+
+**Before:** Rafi is still suspended. Log in as `postman01@studycircle.test` (register it first if it does not exist). Send `POST http://localhost:3000/api/v1/groups/G/join-requests` with `{}` and write the request id down as **R**. Then log in as Anika.
+
+```text
+POST http://localhost:3000/api/v1/join-requests/R/approve
+```
+
+**Expected:** the join request gives `201`, and the approval gives `200` with `status` `approved`. There is no "This group is full" error.
+
+---
+
+### Test 281 — A restored member counts again
+
+**What it is for:** a group can be over its size after a suspended member comes back, and no seat is offered.
+
+**Before:** log in as Anika. Restore Rafi:
+
+```sql
+UPDATE users SET status = 'active' WHERE email = 'student02@studycircle.test';
+```
+
+```text
+GET http://localhost:3000/api/v1/groups/G
+```
+
+**Expected:** status `200`, `member_count` is `3`, `max_size` is `2`, and `seats_left` is `0` (never below zero).
+
+**Note:** this works only because the SQL skips the server. The admin restore route refuses to restore a member into a full group (test 291).
+
+---
+
+### Test 282 — The viewer's own day is accepted
+
+**What it is for:** an exam date of "today" for the viewer works, even when the UTC day is one day ahead.
+
+**Before:** log in as Anika (`student01`). Work out **U** and **U1** (see the round 20 setup).
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Date Test Group", "subject_id": SUBJECT_ID, "description": "For a manual test.", "mode": "online", "max_size": 5, "exam_date": "U1", "today": "U1" }
+```
+
+**Expected:** status `201 Created`, and `exam_date` is the U1 date.
+
+---
+
+### Test 283 — Without "today" the UTC day is used
+
+**What it is for:** an older request without the field works as before.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Date Test Refused", "subject_id": SUBJECT_ID, "description": "For a manual test.", "mode": "online", "max_size": 5, "exam_date": "U1" }
+```
+
+**Expected:** status `400` with the message `The exam date cannot be in the past`. No group is made.
+
+---
+
+### Test 284 — A day that is too far is ignored
+
+**What it is for:** nobody can send an old "today" to save an old exam date.
+
+**Before:** log in as Anika (`student01`). Work out **U3**.
+
+```text
+POST http://localhost:3000/api/v1/groups
+```
+
+```json
+{ "title": "Date Test Refused", "subject_id": SUBJECT_ID, "description": "For a manual test.", "mode": "online", "max_size": 5, "exam_date": "U3", "today": "U3" }
+```
+
+**Expected:** status `400` with the message `The exam date cannot be in the past`. No group is made.
+
+---
+
+### Test 285 — The search uses the viewer's day
+
+**What it is for:** an exam that is today for the viewer still shows in the search.
+
+**Before:** test 282 made "Date Test Group". Log in as Rafi.
+
+```text
+GET http://localhost:3000/api/v1/groups?q=Date%20Test&today=U1
+```
+
+**Expected:** status `200`, and "Date Test Group" is in the list. Then send `GET http://localhost:3000/api/v1/groups?q=Date%20Test` without `today`: the group is not in the list.
+
+---
+
+### Test 286 — A bad "today" is refused
+
+**What it is for:** only a real date is accepted.
+
+**Before:** log in as Anika (`student01`).
+
+```text
+GET http://localhost:3000/api/v1/groups?today=tomorrow
+```
+
+**Expected:** status `400`, with a `today` field error.
+
+**Cleanup:** archive the two round 20 groups, or leave them as demo history. To archive, log in as Anika and send `POST http://localhost:3000/api/v1/groups/GROUP_ID/archive` for each one.
+
+---
+
+**Round 21** (tests 287 to 298): request ids and the request log, the live chat room limit, restoring a member into a full group, the dashboard week in UTC, and the API docs page. The limits for join requests, file uploads, and photo uploads already have tests (60, 128, and 138).
+
+**Round 21 setup for tests 291 to 293.** These steps have no number and need no image. They use their own accounts and group, so the demo data is not touched.
+
+1. Register two accounts with `POST http://localhost:3000/api/v1/auth/register`, bodies `{ "name": "Restore One", "email": "restore.one@example.com", "password": "Correct-horse-9" }` and `{ "name": "Restore Two", "email": "restore.two@example.com", "password": "Correct-horse-9" }`. Write the two ids down as **U1** and **U2**.
+2. Log in as Anika (`student01`). `GET http://localhost:3000/api/v1/subjects` and pick one `id` as **SUBJECT_ID**.
+3. `POST http://localhost:3000/api/v1/groups` with `{ "title": "Restore Test Group", "subject_id": SUBJECT_ID, "description": "For the restore tests.", "mode": "online", "max_size": 2 }`. Write the id down as **G**.
+4. Log in as `restore.one@example.com`, then `POST http://localhost:3000/api/v1/groups/G/join-requests` with `{}`. Write the request id down.
+5. Log in as Anika, then `POST http://localhost:3000/api/v1/join-requests/REQUEST_ID/approve`.
+6. Log in as the admin, then `POST http://localhost:3000/api/v1/admin/users/U1/suspend` with `{ "reason": "For a manual test." }`.
+7. Log in as `restore.two@example.com` and send a join request for G. Log in as Anika and approve it. The group is now full again.
+
+Replace `G`, `U1`, `U2`, `SUBJECT_ID`, `REQUEST_ID`, and `SESSION_ID` with the real values. Login and register allow 5 calls per minute, so wait a minute after a `429`.
+
+---
+
+### Test 287 — Every reply has a request id
+
+**What it is for:** one problem can be found in the server log by its id.
+
+**Before:** nothing. Do not log in (or clear the cookies).
+
+```text
+GET http://localhost:3000/api/v1/auth/me
+```
+
+**Manual steps:** open the **Headers** tab of the reply. Then look at the backend terminal.
+
+**Expected:** status `401`. The reply has an `X-Request-Id` header. The terminal has one line with `GET /api/v1/auth/me 401`, the time taken, and `id=` with the same value.
+
+---
+
+### Test 288 — The server makes its own id
+
+**What it is for:** a caller cannot choose the id that goes into the log.
+
+**Before:** nothing.
+
+```text
+GET http://localhost:3000/api/v1/auth/me
+```
+
+**Manual steps:** in the **Headers** tab of the request, add `X-Request-Id` with the value `my-own-id`. Send twice. Remove the header afterwards.
+
+**Expected:** status `401` both times. Each reply has a different `X-Request-Id`, and neither is `my-own-id`.
+
+---
+
+### Test 289 — The log leaves out the query string
+
+**What it is for:** tokens in an address never reach the log.
+
+**Before:** nothing.
+
+```text
+GET http://localhost:3000/api/v1/auth/me?token=made-up-value
+```
+
+**Manual steps:** look at the backend terminal.
+
+**Expected:** status `401`. The log line shows `/api/v1/auth/me` only. The words `token` and `made-up-value` are not in it.
+
+---
+
+### Test 290 — The 31st room event in 10 seconds
+
+**What it is for:** one person cannot flood the chat with join and leave calls.
+
+**Before:** log in as Anika (`student01`) and connect the `Anika chat` tab (see the round 9 notes). Wait 10 seconds.
+
+Event `leave_group`, with **Ack**:
+
+```json
+{ "group_id": 26 }
+```
+
+**Manual step:** click **Send** 31 times within 10 seconds (about three clicks each second).
+
+**Expected:** the first 30 replies are `{ "data": { "group_id": 26 } }`. The next reply is below, and the tab still says **Connected**. If all replies succeed, the clicks were too slow: wait 10 seconds and try again.
+
+```json
+{ "status_code": 429, "message": "Too many requests. Please try again later", "errors": [] }
+```
+
+---
+
+### Test 291 — A member cannot be restored into a full group
+
+**What it is for:** a group never goes over its size.
+
+**Before:** finish the round 21 setup. Log in as the admin.
+
+```text
+POST http://localhost:3000/api/v1/admin/users/U1/unsuspend
+```
+
+Body: none.
+
+**Expected:** status `409`.
+
+```json
+{ "status_code": 409, "message": "This account cannot be restored yet, because these groups are full: \"Restore Test Group\". Each one needs a free place first", "errors": [] }
+```
+
+---
+
+### Test 292 — The refused account stays suspended
+
+**What it is for:** a refused restore changes nothing.
+
+**Before:** test 291.
+
+```text
+POST http://localhost:3000/api/v1/auth/login
+```
+
+```json
+{ "email": "restore.one@example.com", "password": "Correct-horse-9" }
+```
+
+**Expected:** status `401`, with the same message as test 05.
+
+---
+
+### Test 293 — The restore works after a place is free
+
+**What it is for:** the admin has a clear way forward.
+
+**Before:** log in as Anika and send `DELETE http://localhost:3000/api/v1/groups/G/members/U2`. Then log in as the admin.
+
+```text
+POST http://localhost:3000/api/v1/admin/users/U1/unsuspend
+```
+
+**Expected:** status `200`, `{ "data": { "id": U1, "status": "active" } }`. `GET http://localhost:3000/api/v1/groups/G` (as Anika) shows `member_count` `2` and `seats_left` `0`.
+
+**Cleanup:** as Anika, `POST http://localhost:3000/api/v1/groups/G/archive`.
+
+---
+
+### Test 294 — The dashboard week is counted in UTC
+
+**What it is for:** the week starts on Sunday at 00:00 UTC, not on Bangladesh time.
+
+**Before:** as Anika, make a group with the title "Week Test Group" (any subject), and one session in it with `POST http://localhost:3000/api/v1/groups/GROUP_ID/sessions`, body `{ "title": "Week session", "scheduled_at": "2027-12-01T10:00:00Z", "duration_minutes": 60, "mode": "online", "meeting_link": "https://meet.example.com/study" }` (use a date next week if this one does not fit). Write the session id down. Log in as the admin.
+
+Step 1. In DBeaver (`studycircle`), put the session one hour **after** the start of this UTC week:
+
+```sql
+UPDATE study_sessions SET scheduled_at = (date_trunc('day', now() AT TIME ZONE 'UTC') - EXTRACT(DOW FROM now() AT TIME ZONE 'UTC')::int * interval '1 day' + interval '1 hour') AT TIME ZONE 'UTC', updated_at = now() WHERE id = SESSION_ID;
+```
+
+```text
+GET http://localhost:3000/api/v1/admin/dashboard
+```
+
+Write `sessions_this_week` down as **N**.
+
+Step 2. Move the session one hour **before** the start of the week, and send the same request again:
+
+```sql
+UPDATE study_sessions SET scheduled_at = scheduled_at - interval '2 hours', updated_at = now() WHERE id = SESSION_ID;
+```
+
+**Expected:** status `200` both times. The second reply has `sessions_this_week` `N - 1`. (On Bangladesh time, this moment would still be inside the week.)
+
+**Cleanup:** as Anika, `POST http://localhost:3000/api/v1/groups/GROUP_ID/archive`. Then take the session out of the numbers:
+
+```sql
+UPDATE study_sessions SET status = 'cancelled', updated_at = now() WHERE id = SESSION_ID;
+```
+
+---
+
+### Test 295 — The API docs page opens
+
+**What it is for:** every route is described in one place.
+
+**Before:** `backend/.env` has `SWAGGER_ENABLED="true"`, and the backend was started after that. Use a browser.
+
+```text
+http://localhost:3000/api/docs
+```
+
+**Expected:** the page "StudyCircle API" opens. The routes are grouped. Opening `POST /api/v1/auth/login` shows its body and its `429` reply.
+
+---
+
+### Test 296 — The docs as data
+
+**What it is for:** other tools can read the route list.
+
+**Before:** the same as test 295.
+
+```text
+GET http://localhost:3000/api/docs-json
+```
+
+**Expected:** status `200`. The reply has `openapi`, `info`, and `paths`, and `paths` has `/api/v1/auth/login`. No path holds `/dev`.
+
+---
+
+### Test 297 — Login works on the docs page
+
+**What it is for:** the cookie login can be tried without pasting a token.
+
+**Before:** the docs page of test 295 is open.
+
+**Manual steps:** open `POST /api/v1/auth/login`, click **Try it out**, enter Anika's email and password, and click **Execute**. Then open `GET /api/v1/auth/me`, click **Try it out**, and **Execute**. Take no image of the login body.
+
+**Expected:** both give `200`. The second reply shows Anika's data.
+
+---
+
+### Test 298 — The docs are off when not enabled
+
+**What it is for:** the live site does not show the docs.
+
+**Before:** remove the `SWAGGER_ENABLED` line from `backend/.env` and restart the backend.
+
+```text
+GET http://localhost:3000/api/docs
+```
+
+**Expected:** status `404`. `GET http://localhost:3000/api/docs-json` gives `404` too.
+
+**Cleanup:** put `SWAGGER_ENABLED="true"` back and restart the backend.

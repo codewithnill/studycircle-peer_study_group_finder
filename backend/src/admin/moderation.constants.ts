@@ -23,6 +23,13 @@ export const ALREADY_FLAGGED_MESSAGE = 'This group is already flagged';
 export const NOT_FLAGGED_MESSAGE = 'This group is not flagged';
 export const REPORT_CLOSED_MESSAGE = 'This report is already closed';
 
+// 409: letting a person back would push a group over its size. the group names tell the admin where to look.
+export function restoreBlockedMessage(titles: string[]): string {
+  // each name is put in quotes, and the names are split by commas.
+  const names = titles.map((title) => `"${title}"`).join(', ');
+  return `This account cannot be restored yet, because these groups are full: ${names}. Each one needs a free place first`;
+}
+
 // 400: the chosen action does not fit the kind of thing that was reported.
 export const ACTION_NOT_ALLOWED_MESSAGE = 'This action cannot be used on this kind of report';
 

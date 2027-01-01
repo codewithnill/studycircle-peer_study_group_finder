@@ -3,17 +3,17 @@ import { getBucketPlan } from './dashboard-range';
 
 // tests for cutting a range into points.
 describe('getBucketPlan', () => {
-  // 20:00 utc on 27 december is already 28 december in bangladesh.
+  // 20:00 utc on 27 december. it is already 28 december in bangladesh, but the server counts utc.
   const now = new Date('2026-12-27T20:00:00.000Z');
 
-  // one month gives single days that end with today in dhaka.
+  // one month gives single days that end with today in utc.
   it('gives 30 days for one month', () => {
     const plan = getBucketPlan('1m', now);
     expect(plan.size).toBe('day');
     expect(plan.buckets).toHaveLength(30);
-    expect(plan.buckets[29].start).toBe('2026-12-28');
-    // dhaka midnight is 18:00 utc of the day before.
-    expect(plan.buckets[29].from.toISOString()).toBe('2026-12-27T18:00:00.000Z');
+    expect(plan.buckets[29].start).toBe('2026-12-27');
+    // each day starts at utc midnight.
+    expect(plan.buckets[29].from.toISOString()).toBe('2026-12-27T00:00:00.000Z');
   });
 
   // three months give weeks with no gap between them.

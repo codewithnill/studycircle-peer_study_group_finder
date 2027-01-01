@@ -7,9 +7,8 @@ import { GroupPanel, IconBox } from "@/components/groups/group-panel";
 // borrows the shape of a group. "import type" loads no running code.
 import type { GroupDetails } from "@/types/group";
 
-// writes the day a group was made in bangladesh time, for example "22 December 2026".
+// writes the day a group was made in the viewer's own time zone, for example "22 December 2026".
 const CREATED_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Dhaka",
   day: "numeric",
   month: "long",
   year: "numeric",

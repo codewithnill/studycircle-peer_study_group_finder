@@ -2,22 +2,23 @@
 
 **What this file is for:** the admin-only routes: access rules, dashboard numbers, the users and groups tables, subjects and levels, reports, moderation, the activity log, and impact numbers. The report route for students is here too, because the admin handles what it saves.
 
-**Last change (1 January 2027):** added Step 139 (the search of the groups table). Before that (30 December 2026): added Step 136 (report notices, report sorting, and freed emails). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
+**Last change (1 January 2027):** dashboard days are now counted in UTC, and restoring an account is refused while one of its groups is full (Step 115). Before that (1 January 2027): the table of setup files now lists Steps 140 to 144. Before that (1 January 2027): added Step 139 (the search of the groups table). Before that (30 December 2026): added Step 136 (report notices, report sorting, and freed emails). Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), added the admin route that shows a group's join questions, and a note on the retry of a commit conflict (Step 121). Before that (29 December 2026):** added Step 126 (changes for the admin pages). Before that (28 December 2026), added Part 26 (reports, moderation, and the activity log) and Part 27 (impact numbers and the retry fix). Before that (28 December 2026), added Part 25 (dashboard graph numbers, the student routes, the subject search, and the course code rules).
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 142 |
 | `nestjs_setup_4_chat_files.md` | 86 to 101, 134 |
 | `nestjs_setup_5_admin.md` (this file) | 102 to 122, 126, 136, 139 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 | `nestjs_setup_7_join_questions.md` | 127 to 130 |
 | `nestjs_setup_9_account_security.md` | 131 to 133, 135 |
+| `nestjs_setup_10_production_readiness.md` | 145 to 148 |
 
 A Step or Part named in the text may be in another file. Use the table above.
 
@@ -70,7 +71,7 @@ No package, no migration, and no schema change. The `admin_actions` and `reports
 | 2 | Who may call | Only the `admin` role. Logged out gives `401`, a student gets `403` |
 | 3 | Total users | Students only. Suspended are counted, deleted are not |
 | 4 | Active groups | Status `active` and not deleted |
-| 5 | Sessions this week | Sunday to Saturday, Bangladesh time. Cancelled sessions and sessions of removed or deleted groups are left out |
+| 5 | Sessions this week | Sunday to Saturday, UTC. Cancelled sessions and sessions of removed or deleted groups are left out |
 | 6 | Open reports | Real `reports` rows with status `open` |
 | 7 | Emails | The admin users table shows them. No other route shows another person's email |
 | 8 | Users filters | `role`, `status`, and `q` (name or email). Newest first |
@@ -103,7 +104,7 @@ No new guard was needed. The global login guard and `RolesGuard` already exist (
 | File | What it does |
 |---|---|
 | `src/admin/admin.service.ts` (+ spec) | The counts and the two lists. A select list names every field that may leave the server |
-| `src/admin/dashboard-week.ts` (+ spec) | Works out the start and end of the Bangladesh week (UTC+6, Sunday first) |
+| `src/admin/dashboard-week.ts` (+ spec) | Works out the start and end of the UTC week (Sunday first) |
 | `src/admin/dto/list-users.dto.ts`, `list-groups.dto.ts` | The allowed query keys. Both extend `PaginationQueryDto` |
 | `src/admin/dto/query-transforms.ts` | An empty filter means "no filter", and plain digits become a number |
 | `src/admin/admin.constants.ts` | The rate limits, field limits, and messages |
@@ -177,7 +178,7 @@ No migration and no schema change.
 | `3m` | 13 weeks |
 | `12m` (default) | 12 calendar months |
 
-All days are Bangladesh days. Any other word gives `400`. `group_status` and `top_subjects` (the 5 subjects with most groups) count all time.
+All days, weeks, and months are counted in UTC, like the rest of the server. Any other word gives `400`. `group_status` and `top_subjects` (the 5 subjects with most groups) count all time.
 
 | File | What it does |
 |---|---|
@@ -332,6 +333,7 @@ A `note` has 1 to 500 characters. The action and the closing of the reports happ
 - A group that the person leads passes on by the same rule as "the leader leaves". Unsuspending does not give it back.
 - An admin account gives `403`, `An admin account cannot be suspended or deleted`.
 - `409`: `This account is already suspended` or `This account is not suspended`.
+- Restoring is refused with `409` while a group of this person is full. The message names the groups, and the account stays suspended. The check and the change run in one transaction (all steps succeed or none), so a group never goes over its size. The leader or the student must free a place first.
 
 The rules are in `src/admin/moderation.service.ts` (+ spec). It uses `LeadershipService` from the groups code, so there is only one auto-promote rule.
 
@@ -538,7 +540,7 @@ It is view only. A removed group can be read. A deleted or unknown group gives `
 | No e2e tests for Part 25 | The new routes have unit tests only |
 | A deleted account cannot come back | There is no restore route. The same email can make a new, empty account |
 | No warning to a user | The admin can only suspend, delete, or remove content |
-| The week is fixed to Bangladesh time | Another country would need a setting |
+| The week is counted in UTC | In Bangladesh the new week starts on Sunday at 6 AM |
 
 ## Folder Structure (After the Admin Routes)
 

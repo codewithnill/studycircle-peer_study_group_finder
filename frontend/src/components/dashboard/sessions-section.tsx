@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 // borrows how many sessions show before "show all".
 import { SESSIONS_PREVIEW } from "@/lib/dashboard";
 // borrows the helper that gives a day in bangladesh time.
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the shapes of a session and of the two ways to meet. "import type" loads no running code.
 import type { UpcomingSession } from "@/types/dashboard";
 import type { GroupMode } from "@/types/group";
@@ -54,7 +54,7 @@ export function SessionsSection({ sessions, now }: SessionsSectionProps) {
     if (mode !== "all" && session.mode !== mode) return false;
     const start = new Date(session.scheduled_at);
     // "today" also keeps a session that started before midnight and is still running.
-    if (when === "today") return todayInBangladesh(start) <= todayInBangladesh(now);
+    if (when === "today") return todayLocal(start) <= todayLocal(now);
     if (when === "week") return start.getTime() <= now.getTime() + SEVEN_DAYS;
     return true;
   });

@@ -4,7 +4,6 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 // imports the prisma type tools and the fixed words from the schema.
 import {
-  GroupMemberStatus,
   GroupStatus,
   Prisma,
   ReportStatus,
@@ -14,10 +13,12 @@ import {
 // imports the paging helpers. they clean "page" and "limit" and build the meta block.
 import { getPaginationParams, paginated, PaginatedResult } from '../common/pagination/pagination';
 // imports the week rule for "sessions this week".
-import { getDhakaWeekRange } from './dashboard-week';
+import { getUtcWeekRange } from './dashboard-week';
 // imports the two input shapes.
 import { ListGroupsDto } from './dto/list-groups.dto';
 import { ListUsersDto } from './dto/list-users.dto';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from '../groups/visible-member';
 
 // the fields of one row in the users table.
 // safety: password_hash, photo file names and tokens are left out. a new field must be added here by hand.
@@ -47,7 +48,7 @@ export const ADMIN_GROUP_SELECT = {
   // safety: only the leader's id and name.
   leader: { select: { id: true, name: true } },
   // "_count" asks the database to count the active members.
-  _count: { select: { members: { where: { status: GroupMemberStatus.active } } } },
+  _count: { select: { members: { where: VISIBLE_MEMBER_WHERE } } },
 } satisfies Prisma.GroupSelect;
 
 // one row of the users table. the type is built from the select, so the two can never disagree.
@@ -91,8 +92,8 @@ export class AdminService {
 
   // counts the four dashboard numbers. "now" can be set by a test.
   async getDashboard(now: Date = new Date()): Promise<DashboardNumbers> {
-    // the current sunday to saturday week in bangladesh time.
-    const week = getDhakaWeekRange(now);
+    // the current sunday to saturday week in utc.
+    const week = getUtcWeekRange(now);
 
     // the four counts run at the same time, so the reply is faster.
     const [totalUsers, activeGroups, sessionsThisWeek, openReports] = await Promise.all([

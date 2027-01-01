@@ -454,6 +454,26 @@ describe('chat gateway (e2e)', () => {
       // the connection stays open. the person only has to wait a few seconds.
       expect(socket.connected).toBe(true);
     });
+
+    // safety: 30 room events are fine, and the 31st gets 429.
+    it('allows 30 join and leave events and refuses the 31st with 429', async () => {
+      const leader = await registerAndLogin(app, LEADER);
+      const groupId = await seedGroup(leader.id);
+      const socket = await connectAs(leader);
+
+      for (let i = 1; i <= 15; i += 1) {
+        await expect(ask(socket, 'join_group', { group_id: groupId })).resolves.toEqual({
+          data: { group_id: groupId },
+        });
+        await expect(ask(socket, 'leave_group', { group_id: groupId })).resolves.toEqual({
+          data: { group_id: groupId },
+        });
+      }
+      await expect(ask(socket, 'join_group', { group_id: groupId })).resolves.toEqual(
+        errorBody(429, RATE_LIMIT_MESSAGE),
+      );
+      expect(socket.connected).toBe(true);
+    });
   });
 
   describe('GET /api/v1/groups/:id/messages (history)', () => {

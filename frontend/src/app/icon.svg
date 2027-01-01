@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- the tab icon: the mark of the header logo on a navy rounded square. -->
+  <rect width="1024" height="1024" rx="224" fill="#0b1020"/>
+  <!-- the circle of the study group. -->
+  <circle cx="512.0" cy="568.8" r="295.0" fill="none" stroke="#e6e9f5" stroke-width="106.9"/>
+  <!-- two members at the bottom. -->
+  <circle cx="210.4" cy="737.9" r="108.0" fill="#e6e9f5"/>
+  <circle cx="813.6" cy="737.9" r="108.0" fill="#e6e9f5"/>
+  <!-- the member at the top, in the accent color. -->
+  <circle cx="512.0" cy="217.0" r="108.0" fill="#22d3ee"/>
+</svg>

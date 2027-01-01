@@ -32,6 +32,15 @@ describe('app setup (e2e)', () => {
     expect(res.body).toEqual({ data: 'Hello World!' });
   });
 
+  // safety: the server must not say which tool it runs on, and the browser must keep no copy of a reply.
+  it('sends no X-Powered-By header and tells the browser to store nothing', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1').expect(200);
+
+    // header names are all lowercase in the test reply.
+    expect(res.headers).not.toHaveProperty('x-powered-by');
+    expect(res.headers['cache-control']).toBe('private, no-store');
+  });
+
   // proves the error filter. an unknown address must give the three-key error shape, not the default nestjs shape.
   it('an unknown route gives the three-key error shape', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/nothing-here').expect(404);

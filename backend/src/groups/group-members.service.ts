@@ -36,6 +36,8 @@ import {
 } from './groups.constants';
 // import: the shared leadership rules: the row lock, the leader change, and the auto-promote.
 import { LeadershipService, LockedGroup, PromotionResult } from './leadership.service';
+// import: the one rule for who counts as a member.
+import { VISIBLE_MEMBER_WHERE } from './visible-member';
 
 // the fields of one person in the member list.
 // safety: only the same safe fields as the public profile (id, name, department, year). never the email.
@@ -142,11 +144,7 @@ export class GroupMembersService {
     // safety: a suspended or deleted account stays hidden from every view (api shape rules, section 7).
     // "role: asc" puts the leader first, because postgres sorts an enum in the order it was written (leader, member).
     const rows = await this.prisma.groupMember.findMany({
-      where: {
-        groupId,
-        status: GroupMemberStatus.active,
-        user: { status: UserStatus.active, deletedAt: null },
-      },
+      where: { groupId, ...VISIBLE_MEMBER_WHERE },
       orderBy: [
         { role: Prisma.SortOrder.asc },
         { joinedAt: Prisma.SortOrder.asc },

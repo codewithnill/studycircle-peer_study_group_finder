@@ -25,9 +25,9 @@ import { FormField } from "@/components/ui/form-field";
 // borrows the status code reader.
 import { getErrorStatus } from "@/lib/api-error";
 // borrows today's date in bangladesh, for the countdown words.
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the time helpers.
-import { formatClock, toBangladeshParts, type TimeFormat } from "@/lib/session-time";
+import { formatClock, toLocalParts, zoneName, type TimeFormat } from "@/lib/session-time";
 // borrows the session calls.
 import * as sessions from "@/lib/sessions";
 // borrows the shapes. "import type" loads no running code.
@@ -42,7 +42,7 @@ const RED = `${CHIP} border-danger/45 bg-danger/10 text-danger`;
 const GREY = `${CHIP} border-line bg-surface-raised text-muted`;
 
 // writes a day such as "Mon, 28 Dec", as seen in bangladesh.
-const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "short", day: "numeric", month: "short" });
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 // writes how far away a day is, for example "Today" or "In 2 days".
 function countdownWords(sessionDate: string, today: string): string {
   // both texts are plain days, so the difference is a whole number of days (86400000 milliseconds each).
@@ -90,9 +90,11 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, is
   // safety: only an https address becomes a link, so a "javascript:" address can never run.
   const joinLink = isScheduled && !hasEnded && session.meeting_link?.startsWith("https://") ? session.meeting_link : null;
 
-  // the start, split into a day and a clock in bangladesh time.
-  const { date, time } = toBangladeshParts(session.scheduled_at);
-  const today = todayInBangladesh(now);
+  // the start, split into a day and a clock in the viewer's own time zone.
+  const { date, time } = toLocalParts(session.scheduled_at);
+  // the short name of that zone, for example "GMT+6".
+  const zone = zoneName(new Date(session.scheduled_at));
+  const today = todayLocal(now);
   // the year is written only when it is not this year.
   const dayWords = `${DAY.format(new Date(session.scheduled_at))}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
 
@@ -164,6 +166,7 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, is
       {/* the time column. on a phone there is no room, so the time moves into the card. */}
       <div className="hidden w-24 shrink-0 pt-4 text-right sm:block">
         <p className="font-display text-xl font-bold">{clock}</p>
+        <p className="text-xs text-muted">{zone}</p>
         <p className="text-xs text-muted">{length}</p>
       </div>
 
@@ -180,7 +183,7 @@ export function SessionCard({ session, now, timeFormat, isLeader, isArchived, is
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-display text-xl font-bold sm:hidden">
-              {clock} <span className="text-xs font-normal text-muted">{length}</span>
+              {clock} <span className="text-xs font-normal text-muted">{zone} · {length}</span>
             </p>
             <p className="text-xs font-bold text-violet-300">
               {dayWords}

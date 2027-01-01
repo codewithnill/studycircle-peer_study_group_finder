@@ -73,6 +73,12 @@ export const MESSAGE_DELETE_NOT_ALLOWED_MESSAGE = 'Only the author or the group 
 export const CHAT_MESSAGE_LIMIT = 10;
 export const CHAT_MESSAGE_WINDOW_MS = 10_000;
 
+// one person may open or leave chat rooms at most 30 times in any 10 seconds (join_group and leave_group together).
+// normal use is far below this, also with several tabs open.
+// safety: each join reads the database several times, so a script must not repeat it without end.
+export const CHAT_ROOM_EVENT_LIMIT = 30;
+export const CHAT_ROOM_EVENT_WINDOW_MS = 10_000;
+
 // 429: the same plain sentence as every http 429 reply.
 export const CHAT_RATE_LIMIT_MESSAGE = 'Too many requests. Please try again later';
 

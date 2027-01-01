@@ -17,9 +17,9 @@ import { TimeClock } from "@/components/sessions/time-clock";
 // borrows the reader of the server's field errors.
 import { getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
 // borrows today's date in bangladesh.
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the time helpers.
-import { toBangladeshParts, type TimeFormat } from "@/lib/session-time";
+import { toLocalParts, zoneName, type TimeFormat } from "@/lib/session-time";
 // borrows the limits, the request body shape, and the error words.
 import * as rules from "@/lib/sessions";
 // borrows the shapes. "import type" loads no running code.
@@ -61,7 +61,7 @@ type SessionFormProps = {
 /** the form for a new session or a changed one. */
 export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCancel }: SessionFormProps) {
   // the saved day and clock, when editing.
-  const saved = session ? toBangladeshParts(session.scheduled_at) : null;
+  const saved = session ? toLocalParts(session.scheduled_at) : null;
 
   // one piece of memory for each box. useState keeps a value between redraws.
   const [title, setTitle] = useState(session?.title ?? "");
@@ -104,8 +104,8 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
     if (!date) found.date = ["Choose a day"];
     // an unchanged old time is allowed on an edit, the same as on the server.
     if (date && timeChanged) {
-      // "+06:00" says the clock is bangladesh time.
-      const start = new Date(`${date}T${time}:00+06:00`).getTime();
+      // text without a zone is read in the time zone of the computer.
+      const start = new Date(`${date}T${time}:00`).getTime();
       if (start <= Date.now()) found.time = ["The session must start in the future"];
       if (start > Date.now() + rules.MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000) {
         found.date = ["The session must start within one year"];
@@ -137,7 +137,8 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
         topic: topic.trim() || null,
         description: description.trim() || null,
         // the time is left out when an edit did not change it.
-        ...(timeChanged && { scheduled_at: `${date}T${time}:00+06:00` }),
+        // "toISOString" turns the viewer's clock time into utc, which the server stores.
+        ...(timeChanged && { scheduled_at: new Date(`${date}T${time}:00`).toISOString() }),
         duration_minutes: length,
         mode,
         // the server refuses a link on an in person session, and a place on an online one.
@@ -179,13 +180,15 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
 
       <div className="grid gap-4 sm:grid-cols-2">
         <DatePicker id="session-date" label="Date" value={date} onChange={setDate} placeholder="Choose a day"
-          min={todayInBangladesh(new Date())} errors={errors.date ?? errors.scheduled_at} />
+          min={todayLocal(new Date())} errors={errors.date ?? errors.scheduled_at} />
         <Select id="session-mode" label="Mode" value={mode} onChange={(value) => setMode(value as GroupMode)}
           options={[{ value: "online", label: "Online" }, { value: "in_person", label: "In person" }]} />
       </div>
 
       <TimeClock time={time} length={length} timeFormat={timeFormat} errors={errors.time ?? errors.duration_minutes}
         onTimeChange={setTime} onLengthChange={setLength} onProblem={setClockProblem} />
+      {/* tells the leader which clock the start time uses. */}
+      <p className="text-xs text-muted">Times are in your time zone ({zoneName(new Date(date ? `${date}T${time}:00` : openedAt))}).</p>
 
       {mode === "online" ? (
         <FormField id="session-link" label="Meeting link" type="url" value={link} maxLength={rules.LINK_MAX}

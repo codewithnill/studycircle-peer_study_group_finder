@@ -2,21 +2,22 @@
 
 **What this file is for:** the UTC database connection, password rules, real-time chat, group files and photos, and closing groups.
 
-**Last change (29 December 2026):** added the chat list tools (Step 137). Before that (29 December 2026), added the messages inbox (Step 134). Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (1 January 2027):** added the limit for `join_group` and `leave_group` (Known Limits), and the new setup file in the table. Before that (1 January 2027): the table of setup files now lists Steps 140 to 144. Before that (29 December 2026): added the chat list tools (Step 137). Before that (29 December 2026), added the messages inbox (Step 134). Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the table of setup files now lists `nestjs_setup_5_admin.md`. Before that (26 December 2026), the pointer to the API shape file in Part 20 no longer names a version. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
 | File | Steps |
 |---|---|
 | `postgresql_setup.md` | 8, 28 |
-| `prisma_setup.md` | 9 to 13, 15 |
-| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34 |
+| `prisma_setup.md` | 9 to 13, 15, 140 |
+| `nestjs_setup_1_foundation.md` | 1 to 7, 14, 16 to 27, 29 to 34, 141 |
 | `nestjs_setup_2_accounts.md` | 35 to 58 |
-| `nestjs_setup_3_groups.md` | 59 to 85, 136 |
+| `nestjs_setup_3_groups.md` | 59 to 85, 136, 142 |
 | `nestjs_setup_4_chat_files.md` (this file) | 86 to 101, 134, 137 |
 | `nestjs_setup_5_admin.md` | 102 to 122, 126 |
 | `nestjs_setup_6_reviews.md` | 123 to 125 |
 | `nestjs_setup_9_account_security.md` | 131 to 133, 135, 138 |
+| `nestjs_setup_10_production_readiness.md` | 145 to 148 |
 
 A Step or Part named in the text may be in another file. Use the table above. The words "the rules at the end" mean the "Rules to Never Forget" lists at the end of these files (the Prisma version rule is in `prisma_setup.md`). The words "the tree above" or "the trees above" can mean a folder tree in an earlier file, starting with `nestjs_setup_1_foundation.md`. The tool versions are under "Prerequisites" in `nestjs_setup_1_foundation.md`.
 
@@ -367,7 +368,7 @@ How a refused connection looks:
 |---|---|
 | One server only | The rooms and the rate limit counts live in the memory of one server. More servers would need a shared Socket.IO adapter (for example Redis) and a shared counter. |
 | A suspension does not close an open connection by itself | A suspended account is refused on its next event and closes then, and every connection closes when its 15-minute token runs out. The admin suspend route can call the chat rooms service later. |
-| `join_group` and `leave_group` have no rate limit | Only `send_message` is counted. Each join reads the database, so a flood of joins costs a little. A small limit can be added later. |
+| The limits are counted in memory | `send_message` allows 10 per person in any 10 seconds, and `join_group` and `leave_group` together allow 30. The rules are in `src/chat/chat-rate-limiter.ts` (+ spec). A restart clears the counts. |
 | No edit, reply, mention, or unread count | Planned for later (schema v4). |
 | No live typing or "who is online" | Not in the MVP. |
 | Deleted messages stay in the table | On purpose, for reports later. A clean-up job can come later. |

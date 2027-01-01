@@ -43,6 +43,8 @@ import { newGroupHref } from "@/lib/group-form";
 import type { GroupSearchReply, LookupOption } from "@/types/group";
 // borrows the small drawings of the buttons.
 import { AddGroupIcon, BackIcon, RetryIcon } from "@/components/ui/icons";
+// borrows the helper that gives the viewer's own day.
+import { todayLocal } from "@/lib/exam-date";
 
 // the two sort choices.
 const SORT_OPTIONS = [
@@ -133,6 +135,8 @@ export function GroupSearch() {
     // the api gets the same names as the address, plus the page size.
     const params = new URLSearchParams(query);
     params.set("limit", String(GROUPS_PER_PAGE));
+    // the viewer's own day, so a passed exam is judged by their calendar.
+    params.set("today", todayLocal(new Date()));
 
     api
       .get<GroupSearchReply>(`/groups?${params.toString()}`, {

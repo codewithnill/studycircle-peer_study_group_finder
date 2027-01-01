@@ -29,6 +29,8 @@ import {
 } from "@/lib/group-form";
 // borrows the shapes of the replies.
 import type { GroupDetails, LookupOption } from "@/types/group";
+// borrows the helper that gives the viewer's own day.
+import { todayLocal } from "@/lib/exam-date";
 
 // the state of the two dropdown lists: still loading, ready, or failed.
 type Lookups =
@@ -90,7 +92,11 @@ export function GroupCreate() {
   // sends the new group. an error is not caught here, so the form can show it.
   async function createGroup(values: GroupFormValues) {
     // safety: the body holds no leader id. the server takes the leader from the login cookie.
-    const reply = await api.post<{ data: GroupDetails }>("/groups", toGroupBody(values));
+    const reply = await api.post<{ data: GroupDetails }>("/groups", {
+        ...toGroupBody(values),
+        // the viewer's own day, so the server accepts an exam on "today" in any time zone.
+        today: todayLocal(new Date()),
+      });
     clearGroupDraft(userId);
     // replace() means that the back button does not return to the used form.
     router.replace(`/groups/${reply.data.data.id}`);

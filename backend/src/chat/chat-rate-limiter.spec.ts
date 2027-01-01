@@ -1,5 +1,10 @@
-// import: the limit and the window, so the tests follow the real numbers.
-import { CHAT_MESSAGE_LIMIT, CHAT_MESSAGE_WINDOW_MS } from './chat.constants';
+// import: the limits and the windows, so the tests follow the real numbers.
+import {
+  CHAT_MESSAGE_LIMIT,
+  CHAT_MESSAGE_WINDOW_MS,
+  CHAT_ROOM_EVENT_LIMIT,
+  CHAT_ROOM_EVENT_WINDOW_MS,
+} from './chat.constants';
 // import: the class under test.
 import { ChatRateLimiter } from './chat-rate-limiter';
 
@@ -42,6 +47,23 @@ describe('ChatRateLimiter', () => {
       limiter.tryConsume(1, START + 5_000);
     }
     expect(limiter.tryConsume(1, START + CHAT_MESSAGE_WINDOW_MS + 1)).toBe(true);
+  });
+
+  // the room limit: 30 pass, the 31st is refused, and it opens again after the window.
+  it('allows 30 room events in 10 seconds and refuses the 31st', () => {
+    for (let i = 0; i < CHAT_ROOM_EVENT_LIMIT; i += 1) {
+      expect(limiter.tryConsumeRoomEvent(1, START)).toBe(true);
+    }
+    expect(limiter.tryConsumeRoomEvent(1, START)).toBe(false);
+    expect(limiter.tryConsumeRoomEvent(1, START + CHAT_ROOM_EVENT_WINDOW_MS + 1)).toBe(true);
+  });
+
+  // the two limits are counted apart.
+  it('does not let room events use up messages', () => {
+    for (let i = 0; i < CHAT_ROOM_EVENT_LIMIT; i += 1) {
+      limiter.tryConsumeRoomEvent(1, START);
+    }
+    expect(limiter.tryConsume(1, START)).toBe(true);
   });
 
   // each person has their own count.

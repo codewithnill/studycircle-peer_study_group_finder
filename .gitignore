@@ -84,7 +84,6 @@ $RECYCLE.BIN/
 .tmp/
 .cache/
 .eslintcache
-.next-env.d.ts
 
 # ============================================================
 # SANITY CHECK — what should NEVER appear in `git status`:

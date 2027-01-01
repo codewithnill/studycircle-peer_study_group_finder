@@ -108,14 +108,13 @@ export async function updateLookup(path: "subjects" | "levels", id: number, body
 }
 
 /**
- * writes a moment like "26 Dec 2026", in bangladesh time.
+ * writes a moment like "26 Dec 2026", in the viewer's own time zone.
  */
 export function formatDay(utcText: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: "Asia/Dhaka",
   }).format(new Date(utcText));
 }
 

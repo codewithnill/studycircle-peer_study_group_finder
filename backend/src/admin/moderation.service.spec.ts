@@ -75,7 +75,24 @@ describe('ModerationService', () => {
   it('unsuspends only a suspended account', async () => {
     await expect(service.unsuspendUser(1, 5)).rejects.toThrow(ConflictException);
     tx.user.findFirst.mockResolvedValue({ role: 'student', status: 'suspended' });
+    // one group with a free place. "Once" means only the next call gets this answer.
+    tx.groupMember.findMany.mockResolvedValueOnce([
+      { group: { title: 'Club', maxSize: 5, _count: { members: 4 } } },
+    ]);
     await expect(service.unsuspendUser(1, 5)).resolves.toEqual({ id: 5, status: 'active' });
+  });
+
+  it('keeps the account suspended when one of its groups is full', async () => {
+    tx.user.findFirst.mockResolvedValue({ role: 'student', status: 'suspended' });
+    tx.groupMember.findMany.mockResolvedValueOnce([
+      { group: { title: 'Open', maxSize: 5, _count: { members: 2 } } },
+      { group: { title: 'Full', maxSize: 2, _count: { members: 2 } } },
+    ]);
+    // only the full group is named.
+    await expect(service.unsuspendUser(1, 5)).rejects.toThrow('these groups are full: "Full".');
+    // nothing is changed and nothing is logged.
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(tx.adminAction.create).not.toHaveBeenCalled();
   });
 
   it('soft deletes: frees seats and cancels waiting requests', async () => {

@@ -636,4 +636,25 @@ describe('group member routes (e2e)', () => {
       expect(notes[0].userId).toBe(group.leaderId);
     });
   });
+
+  // the count on the group page must match the member list.
+  it('leaves suspended and deleted accounts out of the member count', async () => {
+    const leader = await registerAndLogin(app, LEADER);
+    const member = await registerAndLogin(app, MEMBER);
+    const second = await registerAndLogin(app, SECOND);
+    const groupId = await seedGroup(leader.id);
+    await addMember(groupId, member.id);
+    await addMember(groupId, second.id);
+    // one account is suspended and one is deleted. both memberships stay "active".
+    await prisma.user.update({ where: { id: member.id }, data: { status: UserStatus.suspended } });
+    await prisma.user.update({ where: { id: second.id }, data: { deletedAt: new Date() } });
+
+    const list = await listMembers(leader, groupId);
+    const page = await request(app.getHttpServer()).get(`/api/v1/groups/${groupId}`).set('Cookie', leader.cookie);
+
+    // only the leader is left, in the list and in both numbers.
+    expect(list.body.data).toHaveLength(1);
+    expect(page.body.data.member_count).toBe(1);
+    expect(page.body.data.seats_left).toBe(4);
+  });
 });
