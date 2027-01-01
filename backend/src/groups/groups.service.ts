@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 // import: prismaservice is the one shared database connection. nestjs hands it in.
 import { PrismaService } from '../prisma/prisma.service';
+// import: the shared helper that runs a serializable transaction and tries again after a collision.
+import { runSerializable } from '../common/database/run-serializable';
 // import: "Prisma" gives the type tools, the transaction levels, and the search mode words.
 // the other four hold the fixed words from the schema.
 // safety: the fixed words come from the generated client and are never typed by hand, so a typo cannot create a wrong status.
@@ -416,85 +418,83 @@ export class GroupsService {
     }
 
     // one transaction at the serializable level. it makes postgres act as if two transactions ran one after the other.
-    // later, a join approval and a size change at the same moment cannot push the group over its size.
-    // if two transactions collide, prisma gives P2034, and the shared filter answers 409 "the server was busy".
-    await this.prisma.$transaction(
-      async (tx) => {
-        // the current state of the group. a removed or deleted group acts as if it does not exist.
-        const group = await tx.group.findFirst({
-          where: { id: groupId, deletedAt: null, status: { not: GroupStatus.removed } },
-          select: {
-            leaderId: true,
-            status: true,
-            subjectId: true,
-            levelId: true,
-            examDate: true,
-            mode: true,
-            location: true,
-          },
-        });
-        if (!group) {
+    // so a join approval and a size change at the same moment cannot push the group over its size.
+    // if two transactions collide, runSerializable runs the whole work again, up to 3 tries in total.
+    // only after the last try does the person get 409 "the server was busy".
+    await runSerializable(this.prisma, async (tx) => {
+      // the current state of the group. a removed or deleted group acts as if it does not exist.
+      const group = await tx.group.findFirst({
+        where: { id: groupId, deletedAt: null, status: { not: GroupStatus.removed } },
+        select: {
+          leaderId: true,
+          status: true,
+          subjectId: true,
+          levelId: true,
+          examDate: true,
+          mode: true,
+          location: true,
+        },
+      });
+      if (!group) {
+        throw new NotFoundException(GROUP_NOT_FOUND_MESSAGE);
+      }
+
+      // only the leader may change the group.
+      // safety: the leader is read from the database, never from the request.
+      if (group.leaderId !== userId) {
+        // someone who may not even see an archived group gets 404, the same as for a missing group.
+        if (group.status === GroupStatus.archived && !(await this.findActiveMembership(groupId, userId, tx))) {
           throw new NotFoundException(GROUP_NOT_FOUND_MESSAGE);
         }
+        // everyone else may see the group, so the honest answer is "not allowed".
+        throw new ForbiddenException(LEADER_ONLY_MESSAGE);
+      }
 
-        // only the leader may change the group.
-        // safety: the leader is read from the database, never from the request.
-        if (group.leaderId !== userId) {
-          // someone who may not even see an archived group gets 404, the same as for a missing group.
-          if (group.status === GroupStatus.archived && !(await this.findActiveMembership(groupId, userId, tx))) {
-            throw new NotFoundException(GROUP_NOT_FOUND_MESSAGE);
-          }
-          // everyone else may see the group, so the honest answer is "not allowed".
-          throw new ForbiddenException(LEADER_ONLY_MESSAGE);
+      // an archived group is kept only for history, so even the leader cannot edit it. a closed group may still be edited.
+      // safety: this check comes after the leader check, so a stranger never learns that the group is archived.
+      // hiding the button on the page is not enough, because the api can be called directly.
+      if (group.status === GroupStatus.archived) {
+        throw new ConflictException(GROUP_ARCHIVED_EDIT_MESSAGE);
+      }
+
+      // the location rule looks at the new value of each field, or the old value when the field was not sent.
+      const newMode = dto.mode ?? group.mode;
+      const newLocation = dto.location !== undefined ? dto.location : group.location;
+      this.assertLocationRule(newMode, newLocation);
+
+      // the exam date is checked only when it really changes.
+      // so a leader who resends an old past date with the rest of the form is not refused.
+      if (dto.examDate != null && dto.examDate !== toDateOnly(group.examDate)) {
+        this.assertExamDateNotPast(dto.examDate, dto.today);
+      }
+
+      // the same idea for the subject and the level: they are checked only when they change.
+      // a subject the admin hid later stays on old groups, but nobody can pick it again.
+      if (dto.subjectId !== undefined && dto.subjectId !== group.subjectId) {
+        await this.assertActiveSubject(tx, dto.subjectId);
+      }
+      if (dto.levelId != null && dto.levelId !== group.levelId) {
+        await this.assertActiveLevel(tx, dto.levelId);
+      }
+
+      // the new size must still hold every active member. the leader counts as a member.
+      if (dto.maxSize !== undefined) {
+        const activeMembers = await tx.groupMember.count({
+          where: { groupId, ...VISIBLE_MEMBER_WHERE },
+        });
+        if (dto.maxSize < activeMembers) {
+          throw new ConflictException(SIZE_BELOW_MEMBERS_MESSAGE);
         }
+      }
 
-        // an archived group is kept only for history, so even the leader cannot edit it. a closed group may still be edited.
-        // safety: this check comes after the leader check, so a stranger never learns that the group is archived.
-        // hiding the button on the page is not enough, because the api can be called directly.
-        if (group.status === GroupStatus.archived) {
-          throw new ConflictException(GROUP_ARCHIVED_EDIT_MESSAGE);
-        }
+      // every check passed, so the change is saved.
+      await tx.group.update({ where: { id: groupId }, data });
 
-        // the location rule looks at the new value of each field, or the old value when the field was not sent.
-        const newMode = dto.mode ?? group.mode;
-        const newLocation = dto.location !== undefined ? dto.location : group.location;
-        this.assertLocationRule(newMode, newLocation);
-
-        // the exam date is checked only when it really changes.
-        // so a leader who resends an old past date with the rest of the form is not refused.
-        if (dto.examDate != null && dto.examDate !== toDateOnly(group.examDate)) {
-          this.assertExamDateNotPast(dto.examDate, dto.today);
-        }
-
-        // the same idea for the subject and the level: they are checked only when they change.
-        // a subject the admin hid later stays on old groups, but nobody can pick it again.
-        if (dto.subjectId !== undefined && dto.subjectId !== group.subjectId) {
-          await this.assertActiveSubject(tx, dto.subjectId);
-        }
-        if (dto.levelId != null && dto.levelId !== group.levelId) {
-          await this.assertActiveLevel(tx, dto.levelId);
-        }
-
-        // the new size must still hold every active member. the leader counts as a member.
-        if (dto.maxSize !== undefined) {
-          const activeMembers = await tx.groupMember.count({
-            where: { groupId, ...VISIBLE_MEMBER_WHERE },
-          });
-          if (dto.maxSize < activeMembers) {
-            throw new ConflictException(SIZE_BELOW_MEMBERS_MESSAGE);
-          }
-        }
-
-        // every check passed, so the change is saved.
-        await tx.group.update({ where: { id: groupId }, data });
-
-        // the questions change only when the list was sent. an empty list removes them all.
-        if (dto.questions !== undefined) {
-          await this.replaceQuestions(tx, groupId, dto.questions);
-        }
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      // the questions change only when the list was sent. an empty list removes them all.
+      if (dto.questions !== undefined) {
+        await this.replaceQuestions(tx, groupId, dto.questions);
+      }
+    });
 
     // read the changed group back in the reply shape.
     return this.getGroup(groupId, userId);

@@ -401,6 +401,41 @@ describe('GroupsService.updateGroup in each group status', () => {
   });
 });
 
+describe('GroupsService.updateGroup after a transaction collision', () => {
+  // two changes at the same moment can collide. the service tries again, so the leader never sees it.
+  it('tries again and saves the change', async () => {
+    // a fake error with the same name and code as prisma's "transactions collided" error.
+    const conflict = Object.assign(new Error('write conflict'), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2034',
+    });
+    const update = jest.fn().mockResolvedValue({});
+    const prisma = {
+      group: {
+        findFirst: ({ select }: { select: { leaderId?: unknown } }) =>
+          Promise.resolve(
+            select.leaderId
+              ? { leaderId: LEADER_ID, status: GroupStatus.active, mode: Mode.online, location: null, examDate: null }
+              : { ...ROW, status: GroupStatus.active, membersCanPost: false },
+          ),
+        update,
+      },
+      groupMember: { findFirst: () => Promise.resolve({ role: 'leader' }) },
+      // the first call fails with the collision. every later call runs the work.
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(conflict)
+        .mockImplementation((work: (tx: unknown) => Promise<unknown>) => work(prisma)),
+    };
+    const service = new GroupsService(prisma as unknown as PrismaService);
+
+    await service.updateGroup(ROW.id, LEADER_ID, { title: 'New title' });
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('GroupsService.updateGroup with join questions', () => {
   // builds the edit fake, and adds the question table with the given saved questions.
   function makeQuestionService(saved: string[]) {
