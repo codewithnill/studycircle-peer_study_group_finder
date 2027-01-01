@@ -2,13 +2,13 @@
 
 **What this file is for:** starting the frontend and building its shared frame: versions, project setup, Axios, the env files, layouts, login and sign up, the automatic refresh, and the protected pages. It also holds the traps, folder tree, commands, troubleshooting, notes, rules, and old change log of the whole frontend.
 
-**Last change (1 January 2027):** added the top progress bar, the tab icon, and the clean-ups (Decision 68, Step 143). Before that (1 January 2027): added the shared button and icon rules, the header name chip line, and the landing page changes (Decision 64, Step 52). Before that (30 December 2026): logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
+**Last change (1 January 2027):** added the frontend tests and removed the dev-only pages (Decision 70, Step 149). Before that (1 January 2027): added the top progress bar, the tab icon, and the clean-ups (Decision 68, Step 143). Before that (1 January 2027): added the shared button and icon rules, the header name chip line, and the landing page changes (Decision 64, Step 52). Before that (30 December 2026): logout now asks first and opens a fresh login page, and a saved "next" page is used only when it fits the role. Before that (29 December 2026): the file table now lists the new decision and step numbers of the groups, study tools, and admin files. Before that (28 December 2026), the file table now lists `nextjs_setup_4_admin.md`. Before that (26 December 2026), note 16 in Part 9 is closed, because the commit period rule is settled. Before that, notes 20, 22, 25, 26, and 27 in Part 9 now match the built backend. Before that, the design system file is now named `studycircle_design_system.md`. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten. Only the lines that named the old file or asked for a new version number were changed.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` (this file) | 6 to 21, 64, 68 | 1 to 22, 52, 143 |
+| `nextjs_setup_1_foundation.md` (this file) | 6 to 21, 64, 68, 70 | 1 to 22, 52, 143, 149 |
 | `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65, 69 | 23 to 30, 43 to 44, 53, 144 |
 | `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
 | `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 67 | 36 to 42, 46 to 49, 55 |
@@ -131,7 +131,7 @@ Turbopack is no longer a question in `create-next-app` 16. It is on by default. 
 
 ### Decision 7 — the dev-only pages
 
-The cookie test page is **kept as a dev-only page** (option c). It lives at `src/app/(site)/dev/cookie-test/` and answers with `404` in a production build. Any teammate can run the cookie test again in one minute, for example when the deploy setup changes. v2 adds a second dev-only page, `src/app/(site)/dev/states/`, the same way, and a third one, `src/app/(site)/(protected)/dev/protected-test/`, tests the protected pages (Decision 21). Both moved into the `(site)` route group on 19 December 2026 (Decision 14). Their addresses did not change. **All three must be deleted before going live.**
+The cookie test page is **kept as a dev-only page** (option c). It lives at `src/app/(site)/dev/cookie-test/` and answers with `404` in a production build. Any teammate can run the cookie test again in one minute, for example when the deploy setup changes. v2 adds a second dev-only page, `src/app/(site)/dev/states/`, the same way, and a third one, `src/app/(site)/(protected)/dev/protected-test/`, tests the protected pages (Decision 21). Both moved into the `(site)` route group on 19 December 2026 (Decision 14). Their addresses did not change. **All three must be deleted before going live.** They were deleted on 1 January 2027 (Decision 70). The steps and tests below that use them are history.
 
 ### Decision 8 — where the frontend notes live
 
@@ -893,9 +893,8 @@ studycircle-peer_study_group_finder/
 | Make `.env.local` from the example | `frontend/` | `Copy-Item .env.example .env.local` |
 | Turn off Next.js telemetry (optional) | `frontend/` | `npx next telemetry disable` |
 | Check that nothing sticks out of the page | browser Console | `document.documentElement.scrollWidth - document.documentElement.clientWidth` (must be `0`) |
-| Open the cookie test | browser | `http://localhost:3001/dev/cookie-test` (API must run on 3000) |
-| Open the states preview | browser | `http://localhost:3001/dev/states` |
-| Open the protected test page | browser | `http://localhost:3001/dev/protected-test` (sends a logged-out person to `/login?next=...`) |
+| Run the frontend tests | `frontend/` | `npm run test` |
+| Check the packages of the live site | `frontend/` | `npm audit --omit=dev` |
 | Open the login and sign up screen | browser | `http://localhost:3001/login` and `http://localhost:3001/register` |
 
 ---
@@ -935,7 +934,7 @@ studycircle-peer_study_group_finder/
 
 ## Part 9. Notes for Later
 
-1. **Delete the dev-only pages before going live.** Remove the whole `src/app/(site)/dev/` folder (the cookie test and the states preview) and `src/app/(site)/(protected)/dev/` (the protected test page). Keep the `(protected)/layout.tsx` file.
+1. **Dev-only pages (done, 1 January 2027).** They were deleted (Decision 70). The `(protected)/layout.tsx` file stays.
 2. **Automatic refresh (done, 19 December 2026).** Built in `src/lib/api.ts` (Decision 20, Step 21).
 3. **Protected pages (done, 19 December 2026).** Built with the `(protected)` route group (Decision 21, Step 22).
 4. **The dashboard (done, 25 December 2026).** Built as the study hub (Decision 32, Step 31).
@@ -952,7 +951,7 @@ studycircle-peer_study_group_finder/
 15. **Unused scaffold files (done, 1 January 2027).** They were deleted (Step 143).
 16. **Commit message rule (done, 26 December 2026).** The first line of a commit message ends with a period. `git_commit_guide.md` and the project instructions now say the same.
 17. **The auth photos are PNG files.** Next.js serves smaller copies, but the files in the repository are large. They could be saved as JPG later, with a new name (Part 5).
-18. **Frontend tests.** The password rules in `auth-rules.ts`, the keyboard handling of `select.tsx`, the refresh logic in `api.ts` (one shared refresh, the no-refresh list, only a `401` ends the session), and the open redirect cases of `readSafeNext()` (for example `//evil.com`, `/\evil.com`, `/..//evil.com`, and a tab inside the value) are good first candidates for Jest tests, next to the auth hook.
+18. **Frontend tests (started, 1 January 2027).** See Decision 70. The keyboard handling of `select.tsx` and the auth hook have no tests yet.
 19. **npm audit (done, 1 January 2027).** `frontend` shows 0 warnings.
 20. **The message for a closed group (done, 26 December 2026).** Approving a request in a group that is not active now answers `409` "This group is not open". A group that is really full still gives "This group is full". The frontend also turns "Approve" off first.
 21. **Join request tests.** `use-group-requests.ts`, `use-join-request.ts`, and the request card are good candidates for Jest tests.
@@ -974,7 +973,7 @@ studycircle-peer_study_group_finder/
 - All API calls go through `src/lib/api.ts`. Never call the API with a hand-written address in a page.
 - Never make a second Axios client. The shared refresh works only when every request uses `api`.
 - Never add a request header in `src/lib/api.ts` or in a request. The API's CORS allows only `Content-Type` and `Accept`.
-- Never call `POST /auth/refresh` from a page. The shared client refreshes by itself. The cookie test page is the only exception.
+- Never call `POST /auth/refresh` from a page. The shared client refreshes by itself.
 - Every page that needs a login goes in `src/app/(site)/(protected)/`. Never write a login check inside a page.
 - Read `?next=` only through `readSafeNext()` or `getAfterAuthPath()` from `src/lib/safe-redirect.ts`. Never move to a raw `next` value.
 - Never read, store, or log a token in the frontend. Tokens live only in HttpOnly cookies. No `localStorage`, no JSON, no console, no screenshot.
@@ -1030,6 +1029,30 @@ studycircle-peer_study_group_finder/
 
 ---
 
+## Decision 70 and Step 149 — Frontend tests, and the dev-only pages removed (1 January 2027)
+
+**What problem this solves:** a change that breaks login or the group list pages is caught before a student sees it.
+
+| Question | Decision |
+|---|---|
+| Test tool | Jest with `next/jest`, a pretend browser (`jsdom`), and Testing Library |
+| Where tests live | Next to the file, as `name.test.ts` or `name.test.tsx` |
+| First tests | The open redirect check, the password rules, the token refresh in `api.ts`, `Pagination`, and the time zone formatting |
+| Time zone in tests | Fixed to `Asia/Dhaka`, so the results are the same on every computer |
+| Dev-only pages | `/dev/cookie-test`, `/dev/states`, and `/dev/protected-test` are deleted |
+
+Run in the **frontend** terminal:
+
+```
+npm install --save-dev jest jest-environment-jsdom @types/jest @testing-library/react @testing-library/dom @testing-library/jest-dom @testing-library/user-event
+```
+
+`jest.config.mjs` and `jest.setup.ts` are in `frontend/`, and `package.json` has the script `"test": "jest"`. The setup file gives the tests a made-up API address, so no test calls the real server.
+
+**Check it:** `npm run test` (84 tests in 5 suites on 1 January 2027), `npm run lint`, and `npm run build`. If the build names a deleted page under `.next/dev/types/`, delete the `.next` folder and build again.
+
+---
+
 ## Change Log
 
 > This change log comes from the old single file. In it, "this file" means that old file.
@@ -1052,3 +1075,4 @@ studycircle-peer_study_group_finder/
 
 | (none) | 30 December 2026 | Logout asks first and opens a fresh login page. A saved `next` page is used only when it fits the role, and a new account ignores it. |
 | (none) | 1 January 2027 | Decision 64 and Step 52: shared buttons and icons, the gray close cross, the name chip line, and the landing page changes. |
+| (none) | 1 January 2027 | Decision 70 and Step 149: Jest tests for the frontend, and the dev-only pages removed. |
