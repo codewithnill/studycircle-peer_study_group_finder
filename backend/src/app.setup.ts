@@ -7,6 +7,10 @@ import type { INestApplication } from '@nestjs/common';
 // without it, the server cannot see the login cookies that the browser sends.
 // the default import style works because "esModuleInterop" is on in tsconfig.json.
 import cookieParser from 'cookie-parser';
+// the types of the three things every express middleware gets: the request, the reply, and "next".
+// a middleware is a small step that runs on a request before the route does.
+// "import type" is used because only the types are needed here, not any running code.
+import type { NextFunction, Request, Response } from 'express';
 
 // the four shared pieces from src/common. together they enforce the api shape rules.
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -34,6 +38,21 @@ export function configureApp(app: INestApplication): void {
       'FRONTEND_URL is missing. add it to backend/.env (see backend/.env.example).',
     );
   }
+
+  // express adds an "X-Powered-By: Express" header to every reply on its own. this line turns it off.
+  // safety: the header tells a stranger which server tool is used, which helps an attacker pick known weak spots.
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+
+  // tell the browser to keep no copy of any api reply.
+  // safety: many replies hold private data, such as GET /auth/me. without this header a copy can stay
+  // on the computer, and the next person who uses the same browser may be able to read it.
+  // "private" means that shared helpers between the browser and the server must not save the reply either.
+  // it runs before the routes, so error replies get the header too.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    // hand the request on to the next step. without this call the request would hang.
+    next();
+  });
 
   // start reading cookies on every request.
   // this runs before any route, so the guards can read the login cookies later.
