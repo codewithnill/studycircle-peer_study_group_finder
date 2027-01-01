@@ -32,7 +32,7 @@ describe('AdminStudentService', () => {
       sessionAttendance: {
         count: jest.fn().mockResolvedValue(4),
         findMany: jest.fn().mockResolvedValue([
-          // 30 november 19:00 utc is already 1 december in bangladesh.
+          // 30 november 19:00 utc is still november, although it is already december in bangladesh.
           { session: { scheduledAt: new Date('2026-11-30T19:00:00Z') } },
         ]),
       },
@@ -56,7 +56,8 @@ describe('AdminStudentService', () => {
     expect(result.avatarUrl).toBe('/api/v1/users/7/avatar?v=abcdefgh');
     expect(result).not.toHaveProperty('avatarPath');
     expect(result.attendanceByMonth).toHaveLength(6);
-    expect(result.attendanceByMonth[5]).toEqual({ start: '2026-12-01', attended: 1 });
+    expect(result.attendanceByMonth[4]).toEqual({ start: '2026-11-01', attended: 1 });
+    expect(result.attendanceByMonth[5]).toEqual({ start: '2026-12-01', attended: 0 });
   });
 
   it('sends no photo address for a suspended account', async () => {

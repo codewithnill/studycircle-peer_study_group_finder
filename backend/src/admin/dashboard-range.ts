@@ -1,8 +1,5 @@
 // the time ranges of the dashboard graphs, and how each range is cut into points.
-// all days are bangladesh days.
-
-// bangladesh time is 6 hours ahead of utc all year. utc is the shared world clock of the database.
-const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
+// all days are utc days. utc is the shared world clock of the server and the database.
 
 // the number of milliseconds in one day.
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,23 +30,22 @@ export interface BucketPlan {
   buckets: Bucket[];
 }
 
-// makes one point from two dhaka midnights. both are written on a clock shifted by 6 hours.
+// makes one point from two utc midnights.
 function toBucket(fromMs: number, toMs: number): Bucket {
+  const from = new Date(fromMs);
   return {
     // the first 10 letters of the text form are the day.
-    start: new Date(fromMs).toISOString().slice(0, 10),
-    // takes the 6 hours away again, to get the real utc moments.
-    from: new Date(fromMs - DHAKA_OFFSET_MS),
-    to: new Date(toMs - DHAKA_OFFSET_MS),
+    start: from.toISOString().slice(0, 10),
+    from,
+    to: new Date(toMs),
   };
 }
 
 // cuts a range into points. "now" is passed in, so a test can use any fixed moment.
 export function getBucketPlan(range: DashboardRange, now: Date): BucketPlan {
-  // moves the clock forward by 6 hours, so the "utc" parts of this date show the dhaka calendar.
-  const dhaka = new Date(now.getTime() + DHAKA_OFFSET_MS);
-  const year = dhaka.getUTCFullYear();
-  const month = dhaka.getUTCMonth();
+  // today's year and month on the utc calendar.
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
 
   // twelve calendar months, ending with the current month.
   if (range === '12m') {
@@ -61,7 +57,7 @@ export function getBucketPlan(range: DashboardRange, now: Date): BucketPlan {
   }
 
   // the first moment of tomorrow. the last point ends here, so today is included.
-  const end = Date.UTC(year, month, dhaka.getUTCDate()) + DAY_MS;
+  const end = Date.UTC(year, month, now.getUTCDate()) + DAY_MS;
   // one month is 30 single days. three months are 13 weeks.
   const count = range === '1m' ? 30 : 13;
   const length = range === '1m' ? DAY_MS : 7 * DAY_MS;

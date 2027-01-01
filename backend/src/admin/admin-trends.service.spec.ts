@@ -29,7 +29,7 @@ describe('AdminTrendsService', () => {
   // each row must land in its own month, and the totals must match the points.
   it('puts rows into the right month and adds them up', async () => {
     prisma.user.findMany.mockResolvedValue([
-      // 19:00 utc on 30 november is already december in bangladesh.
+      // 19:00 utc on 30 november is still november, although it is december in bangladesh.
       { createdAt: new Date('2026-11-30T19:00:00.000Z') },
       { createdAt: new Date('2026-11-15T00:00:00.000Z') },
     ]);
@@ -45,8 +45,8 @@ describe('AdminTrendsService', () => {
     const result = await service.getTrends('12m', now);
     const [november, december] = result.points.slice(-2);
 
-    expect(november.newUsers).toBe(1);
-    expect(december.newUsers).toBe(1);
+    expect(november.newUsers).toBe(2);
+    expect(december.newUsers).toBe(0);
     expect(december.joinRequests).toEqual({ pending: 0, approved: 1, rejected: 0, cancelled: 1 });
     expect(december.sessions).toEqual({ completed: 1, cancelled: 1 });
     expect(result.totals).toEqual({ newUsers: 2, newGroups: 0, joinRequests: 2, completedSessions: 1 });

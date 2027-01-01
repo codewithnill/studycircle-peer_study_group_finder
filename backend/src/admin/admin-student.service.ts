@@ -12,7 +12,7 @@ import { PaginationQueryDto } from '../common/pagination/pagination-query.dto';
 import { photoUrl } from '../users/photos/photo-kinds';
 // imports the one message for a person who does not exist.
 import { PROFILE_NOT_FOUND_MESSAGE } from '../users/users.constants';
-// imports the month cutting of the dashboard, so a "month" means the same bangladesh month everywhere.
+// imports the month cutting of the dashboard, so a "month" means the same utc month everywhere.
 import { getBucketPlan } from './dashboard-range';
 
 // how many months the attendance graph shows.
