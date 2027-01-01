@@ -3,6 +3,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 // borrows the full site header and footer, so the 404 page still looks like part of the site.
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+// borrows the small drawings of the buttons.
+import { HomeIcon } from "@/components/ui/icons";
 
 /**
  * the "page not found" page for every unknown address.
@@ -20,7 +22,7 @@ export default function NotFound() {
             isPageTitle
             title="Page not found"
             message="Error 404. This page does not exist, or the address is wrong."
-            action={{ label: "Go to the home page", href: "/" }}
+            action={{ icon: <HomeIcon className="h-4 w-4" />, label: "Go to the home page", href: "/" }}
           />
         </div>
       </main>

@@ -23,6 +23,8 @@ export const LEVEL_NAME_MAX = 50;
 export const LEVEL_DESCRIPTION_MAX = 255;
 export const LEVEL_SORT_MAX = 32767;
 export const USER_SEARCH_MAX = 255;
+// the longest search text of the groups table. it must stay the same as the backend limit.
+export const GROUP_SEARCH_MAX = 255;
 
 // what one finished request left behind. "key" says which request it answers.
 type Loaded<T> = {

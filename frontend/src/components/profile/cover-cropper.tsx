@@ -4,11 +4,13 @@
 // borrows PointerEvent (a mouse or finger event) and KeyboardEvent types, and three hooks.
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the shape of the photo logic.
 import type { usePhotoEditor } from "@/hooks/use-photo-editor";
 // borrows the placing math.
 import { fitCrop, getView, makeCoverFile, MAX_ZOOM, type Crop, type Size } from "@/lib/cover-crop";
+// borrows the small drawings of the buttons.
+import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 
 // how far one arrow key press moves, as a share of the visible part.
 const KEY_STEP = 0.05;
@@ -182,10 +184,12 @@ export function CoverCropper({ editor }: { editor: ReturnType<typeof usePhotoEdi
           />
         </label>
         <div className="flex gap-2">
-          <button type="button" onClick={save} disabled={!size || editor.isBusy} className={buttonStyles({ size: "sm" })}>
+          <button type="button" onClick={save} disabled={!size || editor.isBusy} className={flatButtonStyles({ size: "sm" })}>
+            <CheckIcon className="h-4 w-4" />
             {editor.isBusy ? "Uploading..." : "Save cover photo"}
           </button>
-          <button type="button" onClick={editor.cancel} disabled={editor.isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={editor.cancel} disabled={editor.isBusy} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <CloseIcon className="h-4 w-4 text-danger" />
             Cancel
           </button>
         </div>

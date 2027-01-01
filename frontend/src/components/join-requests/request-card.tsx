@@ -2,11 +2,15 @@
 "use client";
 
 // useState remembers a value between draws. FormEvent is only a type, for a form being sent.
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 // borrows the shared button look, and the labelled box for longer text.
-// borrows Link, to move between pages without a full reload.
-import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the name that opens a profile and shows a small card on hover.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { BackIcon, CheckIcon, CloseIcon } from "@/components/ui/icons";
+// borrows the one message box of the app.
+import { MessagePopup } from "@/components/ui/message-popup";
 import { TextAreaField } from "@/components/ui/form-field";
 // borrows the helpers that read a failed request.
 import { getErrorMessage, getErrorStatus, getFieldErrors } from "@/lib/api-error";
@@ -37,6 +41,12 @@ type RequestCardProps = {
   request: LeaderJoinRequest;
   // false when nobody can be added (the group is full or not open).
   canApprove: boolean;
+  // true for the one request that is chosen in the list.
+  isSelected: boolean;
+  // true when a phone shows this request in place of the list.
+  isOpenOnPhone: boolean;
+  // goes back to the list on a phone.
+  onBack: () => void;
   // runs after the server saved the answer.
   onAnswered: (requestId: number, text: string) => void;
   // runs when the screen is old (for example the student cancelled a moment ago).
@@ -47,7 +57,7 @@ type RequestCardProps = {
  * one waiting request: who asks, what they answered, and the approve and reject controls.
  * safety: the name and the answers come from another person. react shows them as plain text, so they never run as code.
  */
-export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: RequestCardProps) {
+export function RequestCard({ request, canApprove, isSelected, isOpenOnPhone, onBack, onAnswered, onOutOfDate }: RequestCardProps) {
   // the part of the card that shows now.
   const [mode, setMode] = useState<Mode>("idle");
   // the typed reason.
@@ -112,9 +122,7 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
   }
 
   // turns the student down.
-  async function reject(event: FormEvent<HTMLFormElement>) {
-    // stops the browser from reloading the page.
-    event.preventDefault();
+  async function reject() {
     // the same rule as the server, checked here first for a quick answer.
     if (reason.trim().length < REJECT_REASON_MIN_LENGTH) {
       setReasonErrors([`Write at least ${REJECT_REASON_MIN_LENGTH} characters.`]);
@@ -133,32 +141,43 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
     }
   }
 
+  // a request that is not chosen stays on the page but hidden, so its typed reason is kept.
+  // a phone shows the chosen request only after a tap on the list. a wide screen always shows it.
+  const show = !isSelected ? "hidden" : isOpenOnPhone ? "flex" : "hidden md:flex";
+
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-5 sm:p-6">
+    <li className={`${show} min-w-0 flex-col gap-4 p-4 sm:p-5`}>
+      {/* only a phone needs the way back, because a wide screen keeps the list beside the answers. */}
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 self-start text-xs font-semibold text-accent md:hidden">
+        <BackIcon className="h-4 w-4" />
+        All requests
+      </button>
+
       {/* who is asking, and when. */}
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {/* only decoration, because the full name is written next to it. */}
-        <PersonAvatar userId={student.id} name={student.name} className="h-10 w-10" />
-        <div className="min-w-0 flex-1">
-          {/* the name opens the public profile, so the leader can read it before answering. */}
+        <PersonAvatar userId={student.id} name={student.name} className="h-11 w-11" />
+        {/* "basis-48" keeps room for the name, so on a phone the date drops to its own line. */}
+        <div className="min-w-0 flex-1 basis-48">
+          {/* the name opens the public profile. a name is never underlined. */}
           <h3 className="font-display text-base font-semibold wrap-break-word">
-            <Link href={`/users/${student.id}`} className="transition hover:text-accent">
-              {student.name}
-            </Link>
+            <StudentNameWithCard id={student.id} name={student.name} className="transition hover:text-accent" onClick={() => {}} />
           </h3>
           {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
-          <p className="text-xs text-muted">Asked on {DATE_FORMAT.format(new Date(request.created_at))}</p>
         </div>
+        <p className="text-xs text-muted">Asked on {DATE_FORMAT.format(new Date(request.created_at))}</p>
       </div>
 
       {/* the answers. a "dl" is a list of pairs: here a question and its answer. */}
       {request.answers.length > 0 && (
-        <dl className="flex flex-col gap-3 rounded-xl border border-line bg-background/60 p-4 text-sm wrap-anywhere">
-          {request.answers.map((item) => (
+        <dl className="flex flex-col gap-4 wrap-anywhere">
+          {request.answers.map((item, index) => (
             <div key={item.id}>
-              <dt className="text-xs text-muted">{item.question}</dt>
+              <dt className="text-xs font-semibold text-violet-300">
+                {index + 1}. {item.question}
+              </dt>
               {/* "whitespace-pre-line" keeps the line breaks. */}
-              <dd className="mt-0.5 whitespace-pre-line">{item.answer}</dd>
+              <dd className="mt-1 text-sm leading-relaxed whitespace-pre-line">{item.answer}</dd>
             </div>
           ))}
         </dl>
@@ -171,6 +190,13 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
         </p>
       )}
 
+      {/* the empty state: neither answers nor a note came with the request. */}
+      {request.answers.length === 0 && !request.message && (
+        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+          No join questions were answered for this request.
+        </p>
+      )}
+
       {/* "role=alert" makes a screen reader read the message at once. */}
       {error && (
         <p role="alert" className="text-sm text-danger">
@@ -178,48 +204,58 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
         </p>
       )}
 
-      {/* step one: the two buttons, full width on a phone. */}
-      {mode === "idle" && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={() => setMode("reject")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+      {/* step one: the two buttons. "mt-auto" keeps them at the bottom of the panel. */}
+      <div className="mt-auto flex justify-end gap-2">
+          <button type="button" onClick={() => setMode("reject")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <CloseIcon className="h-4 w-4 text-danger" />
             Reject
           </button>
           <button
             type="button"
             onClick={() => setMode("confirm")}
             disabled={!canApprove}
-            className={buttonStyles({ size: "sm" })}
+            className={flatButtonStyles({ size: "sm" })}
           >
+            <CheckIcon className="h-4 w-4" />
             Approve
           </button>
-        </div>
-      )}
+      </div>
 
       {/* the "are you sure" question before adding a person. */}
       {mode === "confirm" && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            Add this student to the group? <span className="text-muted">They will see what members see.</span>
-          </p>
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={backToStart} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-              Not now
-            </button>
-            <button type="button" onClick={approve} disabled={isBusy || !canApprove} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Adding..." : "Yes, add"}
-            </button>
-          </div>
-        </div>
+        <MessagePopup
+          title="Add this student to the group?"
+          detail="They will see what members see."
+          tone="primary"
+          cancelLabel="Not now"
+          confirmLabel="Yes, add"
+          busyLabel="Adding..."
+          isBusy={isBusy}
+          isConfirmOff={!canApprove}
+          onCancel={backToStart}
+          onConfirm={approve}
+        >
+          {error ? <p role="alert" className="text-danger">{error}</p> : null}
+        </MessagePopup>
       )}
 
-      {/* the reason form. "noValidate" keeps the browser's own bubbles away, so the message below is used. */}
+      {/* the reason box of a rejection. */}
       {mode === "reject" && (
-        <form onSubmit={reject} noValidate className="flex flex-col gap-3">
+        <MessagePopup
+          title={`Reject ${student.name}?`}
+          detail="The student can read the reason."
+          cancelLabel="Back"
+          confirmLabel="Send rejection"
+          busyLabel="Sending..."
+          isBusy={isBusy}
+          focusField
+          onCancel={backToStart}
+          onConfirm={reject}
+        >
           <TextAreaField
             id={`reason-${request.id}`}
             label="Reason for rejecting"
             rows={3}
-            autoFocus
             placeholder="For example: this group studies only in the evening."
             value={reason}
             maxLength={REJECT_REASON_MAX_LENGTH}
@@ -230,15 +266,8 @@ export function RequestCard({ request, canApprove, onAnswered, onOutOfDate }: Re
               setReasonErrors([]);
             }}
           />
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={backToStart} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-              Back
-            </button>
-            <button type="submit" disabled={isBusy} className={buttonStyles({ size: "sm" })}>
-              {isBusy ? "Sending..." : "Send rejection"}
-            </button>
-          </div>
-        </form>
+          {error ? <p role="alert" className="text-danger">{error}</p> : null}
+        </MessagePopup>
       )}
     </li>
   );

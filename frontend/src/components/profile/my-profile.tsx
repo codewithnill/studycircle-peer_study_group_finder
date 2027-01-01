@@ -12,7 +12,9 @@ import { ProfileProgress } from "@/components/profile/profile-progress";
 import { SubjectsCard } from "@/components/profile/subjects-card";
 import { SuggestedGroups } from "@/components/profile/suggested-groups";
 // borrows the shared button look, error card, and loading card.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { PencilIcon } from "@/components/ui/icons";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows "who is logged in", to update the header after a rename.
@@ -133,6 +135,8 @@ export function MyProfile() {
       <ProfileHero
         profile={profile}
         tag={isAdmin ? "Administrator" : undefined}
+        // admins have no completion list, so they get no tag.
+        isComplete={!isAdmin && getProfileItems(profile).every((item) => item.done)}
         onPhotoChange={changePhoto}
         action={
           <button
@@ -143,8 +147,9 @@ export function MyProfile() {
               setIsEditing(true);
               setTarget({ id: "profile-name" });
             }}
-            className={buttonStyles({ size: "sm" })}
+            className={flatButtonStyles({ size: "sm" })}
           >
+            <PencilIcon className="h-4 w-4" />
             Edit profile
           </button>
         }

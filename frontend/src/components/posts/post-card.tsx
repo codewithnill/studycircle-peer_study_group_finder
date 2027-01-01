@@ -4,8 +4,8 @@
 // useEffect runs code after a draw, useId makes a unique name,
 // useRef keeps a link to a box on screen, and useState remembers a value between draws.
 import { useEffect, useId, useRef, useState } from "react";
-// Link moves to another page without loading the whole app again.
-import Link from "next/link";
+// borrows the name that opens a profile and shows a small card on hover.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 // borrows the three dots menu.
 import { PostMenu } from "@/components/posts/post-menu";
 // borrows the report popup, and the check that says who may report.
@@ -19,6 +19,8 @@ import { PersonAvatar } from "@/components/profile/person-avatar";
 import { formatSessionTime, type TimeFormat } from "@/lib/session-time";
 // borrows the shape of a post.
 import type { GroupPost } from "@/types/post";
+// borrows a shared drawn icon, so the same sign looks the same everywhere.
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 // one minute and one hour, in milliseconds (1000 is one second).
 const MINUTE_MS = 60 * 1000;
@@ -87,14 +89,13 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
   const ago = formatAgo(post.created_at, now);
 
   return (
-    <article className={`flex flex-col gap-3 rounded-2xl border bg-surface/70 p-5 ${post.is_pinned ? "border-accent/40" : "border-line"}`}>
+    // every post looks the same. a pinned one is marked by its "pinned" label.
+    <article className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 transition hover:border-primary/50">
       <div className="flex items-start gap-3">
         <PersonAvatar userId={post.author.id} name={post.author.name} className="h-10 w-10 text-sm" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            <Link href={`/users/${post.author.id}`} className="min-w-0 wrap-anywhere transition hover:text-accent">
-              {post.author.name}
-            </Link>
+            <StudentNameWithCard id={post.author.id} name={post.author.name} className="min-w-0 wrap-anywhere transition hover:text-accent" onClick={() => {}} />
             {post.author_role === "leader" && (
               <span className="rounded-full border border-primary/50 bg-primary/15 px-2 py-0.5 text-xs">Leader</span>
             )}
@@ -120,20 +121,23 @@ export function PostCard({ post, now, timeFormat, canPin, isBusy, onTogglePin, o
       {/* safety: react shows this text as plain letters, so typed html or script never runs. */}
       {post.title && <h3 className="font-display text-base font-semibold wrap-anywhere">{post.title}</h3>}
       {/* "whitespace-pre-line" keeps the line breaks that the writer typed. */}
-      <p ref={textRef} id={textId} className={`text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted ${isOpen ? "" : "line-clamp-3"}`}>
+      <p ref={textRef} id={textId} className={`text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/80 ${isOpen ? "" : "line-clamp-3"}`}>
         {post.body}
       </p>
       {(isCut || isOpen) && (
         <button type="button" aria-expanded={isOpen} aria-controls={textId} onClick={() => setIsOpen((open) => !open)}
-          className="min-h-9 self-start text-sm font-semibold text-accent">
-          {isOpen ? "Show less ▴" : "View full ▾"}
+          className="flex min-h-9 items-center gap-1 self-start text-sm font-semibold text-accent hover:underline">
+          {isOpen ? "Show less" : "Show more"}
+          <ChevronDownIcon className={`h-4 w-4 ${isOpen ? "rotate-180" : ""}`} />
         </button>
       )}
 
       {isAsking && post.can_delete && (
-        <ConfirmBox tone="danger" question="Delete this post?" detail="This cannot be undone."
+        <ConfirmBox icon="trash" question="Delete this post?" detail="This cannot be undone."
           cancelLabel="No, keep it" confirmLabel="Yes, delete" busyLabel="Deleting..." isBusy={isBusy}
-          onCancel={() => setIsAsking(false)} onConfirm={onDelete} />
+          onCancel={() => setIsAsking(false)}
+          // the box closes first, so a failure line on the page is not hidden behind it.
+          onConfirm={() => { setIsAsking(false); onDelete(); }} />
       )}
 
       {isReporting && <ReportDialog targetType="post" targetId={post.id} onClose={() => setIsReporting(false)} />}

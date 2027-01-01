@@ -4,7 +4,11 @@
 // borrows useEffect (run after drawing) and useState (remember a value).
 import { useEffect, useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { PlusSignIcon, RetryIcon, CloseIcon } from "@/components/ui/icons";
+// borrows the card look, the icons, and the growing bar of the study hub.
+import { COLOR_CARD, GrowingBar, HubIcon, STAT_COLORS, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the shared dropdown.
 import { Select } from "@/components/ui/select";
 // borrows the helper that reads the status number of a failed request.
@@ -101,22 +105,32 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
   }
 
   return (
-    <section aria-labelledby="subjects-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="subjects-title" className="font-display text-lg font-semibold">
+    <section aria-labelledby="subjects-title" style={tint(STAT_COLORS.cyan)} className={`${COLOR_CARD} flex flex-col gap-4 p-6`}>
+      <TopStrip />
+      <div className="flex flex-wrap items-center gap-3">
+        {/* the icon square is decoration only. */}
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[rgba(var(--c),0.4)] bg-[rgba(var(--c),0.16)] text-[rgb(var(--c))]">
+          <HubIcon name="book" className="h-5 w-5" />
+        </span>
+        <h2 id="subjects-title" className="min-w-0 flex-1 font-display text-lg font-semibold">
           Subjects of interest
         </h2>
-        <p className="text-sm text-muted">
+        <p className="rounded-full bg-[rgb(var(--c))] px-2.5 py-0.5 text-xs font-bold text-background">
           {subjects.length} of {MAX_SUBJECTS}
         </p>
+      </div>
+      {/* shows how many of the places are used. the words above say the same. */}
+      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-line">
+        <GrowingBar percent={(subjects.length / MAX_SUBJECTS) * 100} className="bg-linear-to-r from-primary to-accent" />
       </div>
 
       {subjects.length === 0 ? (
         <p className="text-sm text-muted">No subjects yet. Add the ones you want to study.</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
+          {/* every chip has the same plain dark look, so the list stays calm. */}
           {subjects.map((subject) => (
-            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-accent/40 bg-accent/10 py-1 pr-1 pl-3 text-sm font-medium">
+            <li key={subject.id} className="flex max-w-full items-center gap-1 rounded-full border border-line bg-surface-raised py-1 pr-1 pl-3 text-sm font-medium">
               <span className="min-w-0 wrap-break-word">{subject.name}</span>
               <button
                 type="button"
@@ -125,7 +139,7 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
                 aria-label={`Remove ${subject.name}`}
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-background hover:text-foreground disabled:opacity-50"
               >
-                <span aria-hidden="true">✕</span>
+                <CloseIcon className="h-3.5 w-3.5 text-danger" />
               </button>
             </li>
           ))}
@@ -146,8 +160,9 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
               setChoices({ status: "loading" });
               setAttempt((value) => value + 1);
             }}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={flatButtonStyles({ variant: "outline", size: "sm" })}
           >
+            <RetryIcon className="h-4 w-4 text-accent" />
             Try again
           </button>
         </div>
@@ -166,6 +181,7 @@ export function SubjectsCard({ subjects, onChange }: SubjectsCardProps) {
             />
           </div>
           <button type="button" onClick={add} disabled={isFull || isBusy || picked === ""} className={buttonStyles()}>
+            <PlusSignIcon className="h-4.5 w-4.5" />
             Add
           </button>
         </div>

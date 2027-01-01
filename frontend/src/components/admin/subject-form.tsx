@@ -12,6 +12,8 @@ import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } fro
 import { SUBJECT_CATEGORY_MAX, SUBJECT_CODE_MAX, SUBJECT_NAME_MAX, createLookup, updateLookup } from "@/lib/admin";
 // borrows the shape of a subject.
 import type { AdminSubject } from "@/types/admin";
+// borrows the small drawings of the buttons.
+import { CloseIcon, PlusSignIcon, CheckIcon } from "@/components/ui/icons";
 
 // the props: the subject to edit (null means "add a new one"), and what to do at the end.
 type SubjectFormProps = {
@@ -102,9 +104,11 @@ export function SubjectForm({ subject, onSaved, onCancel }: SubjectFormProps) {
 
       <div className="flex flex-wrap justify-end gap-3">
         <button type="button" onClick={onCancel} disabled={isSaving} className={buttonStyles({ variant: "outline" })}>
+          <CloseIcon className="h-4 w-4 text-danger" />
           Cancel
         </button>
         <button type="submit" disabled={isSaving} className={buttonStyles()}>
+          {subject ? <CheckIcon className="h-5 w-5" /> : <PlusSignIcon className="h-4.5 w-4.5" />}
           {isSaving ? "Saving..." : subject ? "Save changes" : "Add subject"}
         </button>
       </div>

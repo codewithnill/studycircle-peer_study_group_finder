@@ -99,7 +99,10 @@ export function GroupCreate() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Create your own group</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          {/* the last word gets the violet to cyan color. */}
+          Create your own <span className="bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">group</span>
+        </h1>
         <p className="text-muted">You will be the group leader. Fields marked (optional) may stay empty.</p>
       </header>
 
@@ -121,7 +124,7 @@ export function GroupCreate() {
         <EmptyState
           title="No subjects yet"
           message="A group needs a subject, and none is available right now."
-          action={{ label: "Back to Find groups", href: "/groups" }}
+          action={{ isBack: true, label: "Back to Find groups", href: "/groups" }}
         />
       )}
 

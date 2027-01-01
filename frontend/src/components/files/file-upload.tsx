@@ -8,6 +8,8 @@ import { type ChangeEvent, type DragEvent, useId, useRef, useState } from "react
 import { FileTypeIcon } from "@/components/files/file-type-icon";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the drawings of the buttons.
+import { CloseIcon, FolderPlusIcon, UploadIcon } from "@/components/ui/icons";
 // borrows the checks, the upload call, and the error words.
 import {
   ACCEPTED_FILES,
@@ -228,8 +230,10 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
           onClick={() => inputRef.current?.click()}
           disabled={isBusy}
           aria-describedby={rulesId}
-          className={buttonStyles({ variant: "outline" })}
+          // only the icon has a color, so the button stays calm. the "!" makes a class win over the shared button classes.
+          className={`${buttonStyles({ variant: "outline" })} rounded-md!`}
         >
+          <FolderPlusIcon className="h-4 w-4 text-primary" />
           Choose files
         </button>
       </div>
@@ -262,8 +266,9 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
                     onClick={() => removeItem(item.key)}
                     disabled={isBusy}
                     aria-label={`Remove ${item.file.name}`}
-                    className={buttonStyles({ variant: "ghost", size: "sm" })}
+                    className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
                   >
+                    <CloseIcon className="h-4 w-4 text-danger" />
                     Remove
                   </button>
                 </div>
@@ -298,8 +303,10 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
               type="button"
               onClick={upload}
               disabled={isBusy || sendable.length === 0}
-              className={buttonStyles({ size: "sm" })}
+              // the main action of this box keeps the filled look.
+              className={`${buttonStyles({ size: "sm" })} rounded-md!`}
             >
+              <UploadIcon className="h-4 w-4" />
               {isBusy ? "Uploading..." : sendable.length === 1 ? "Upload 1 file" : `Upload ${sendable.length} files`}
             </button>
             <button
@@ -309,8 +316,9 @@ export function FileUpload({ groupId, onUploaded, onLost, onArchived }: FileUplo
                 setError(null);
               }}
               disabled={isBusy}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
+              className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
             >
+              <CloseIcon className="h-4 w-4 text-danger" />
               Clear all
             </button>
           </div>

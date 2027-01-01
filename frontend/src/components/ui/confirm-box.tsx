@@ -1,10 +1,8 @@
 // "use client" must be the very first line. the buttons of this box react to clicks in the browser.
 "use client";
 
-// useId makes an id that is different for every box, so the question can be linked to its group.
-import { useId } from "react";
-// borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the one message box of the app, and the types of its looks and picture names.
+import { MessagePopup, type PopupIcon, type PopupTone } from "@/components/ui/message-popup";
 
 // the props: the words of the box, whether the request is running, and the two answers.
 type ConfirmBoxProps = {
@@ -16,49 +14,15 @@ type ConfirmBoxProps = {
   isBusy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-  // "danger" paints the box red, for an action that cannot be undone.
-  tone?: "danger";
+  // "danger" (red) is the normal look. "primary" (violet) is for a safe action.
+  tone?: PopupTone;
+  icon?: PopupIcon;
 };
 
 /**
- * the "are you sure?" step. it opens inside the card, not as a popup (design system, part 17).
- * the quiet choice comes first, so a fast second click does no harm.
+ * the "are you sure?" step of a card. it opens as the shared message box.
  */
-export function ConfirmBox({
-  question,
-  detail,
-  cancelLabel,
-  confirmLabel,
-  busyLabel,
-  isBusy,
-  onCancel,
-  onConfirm,
-  tone,
-}: ConfirmBoxProps) {
-  // the id of the question line.
-  const questionId = useId();
-
-  return (
-    // "group" with a label tells a screen reader that these buttons answer this question.
-    <div role="group" aria-labelledby={questionId} className={`flex flex-col gap-3 rounded-xl border p-4 ${tone === "danger" ? "border-danger/40 bg-danger/5" : "border-line bg-background/60"}`}>
-      <div className="flex flex-col gap-1">
-        <p id={questionId} className="text-sm font-semibold wrap-break-word">
-          {question}
-        </p>
-        {/* the extra line explains what will happen. */}
-        {detail && <p className="text-sm wrap-break-word text-muted">{detail}</p>}
-      </div>
-      {/* "flex-wrap" lets the buttons drop to a new line on a narrow phone. */}
-      <div className="flex flex-wrap gap-2">
-        {/* "autoFocus" puts the keyboard on the safe choice. */}
-        <button type="button" autoFocus onClick={onCancel} disabled={isBusy} className={buttonStyles({ variant: "ghost", size: "sm" })}>
-          {cancelLabel}
-        </button>
-        {/* the button is off while the request runs, so it cannot be sent twice. */}
-        <button type="button" onClick={onConfirm} disabled={isBusy} className={`${buttonStyles({ variant: "outline", size: "sm" })} ${tone === "danger" ? "border-danger/50! text-danger!" : ""}`}>
-          {isBusy ? busyLabel : confirmLabel}
-        </button>
-      </div>
-    </div>
-  );
+export function ConfirmBox({ question, ...popup }: ConfirmBoxProps) {
+  // the question becomes the title, and all other props are handed on unchanged.
+  return <MessagePopup title={question} {...popup} />;
 }

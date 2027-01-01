@@ -4,11 +4,14 @@
 // borrows react's tools. useEffectEvent makes a function that an effect can call without restarting,
 // and useRef keeps a link to a box on screen.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+// borrows the square icon box of the group page, and the study hub colors.
+import { IconBox } from "@/components/groups/group-panel";
+import { STAT_COLORS, tint, TopStrip, HubIcon } from "@/components/dashboard/hub-look";
 // borrows the card and the writing box of this tab.
 import { PostCard } from "@/components/posts/post-card";
 import { PostForm } from "@/components/posts/post-form";
 // borrows the shared button look, states, and page numbers.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -24,6 +27,8 @@ import * as posts from "@/lib/posts";
 // borrows the shapes. "import type" loads no running code.
 import type { PageMeta } from "@/types/group";
 import type { GroupPost } from "@/types/post";
+// borrows the small drawings of the buttons.
+import { PlusSignIcon } from "@/components/ui/icons";
 
 // the saved answer of one list request. "page" says which page it belongs to.
 type Result =
@@ -215,35 +220,47 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
         </p>
       )}
 
-      {/* the leader's switch. */}
-      {isLeader && !isArchived && (
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface/70 px-5 py-3.5">
-          <div className="min-w-0">
-            <p id="members-can-post-label" className="text-sm font-semibold">Members can post</p>
-            <p className="text-xs text-muted">{membersCanPost ? "Every member can write a post." : "Only the leader can write posts."}</p>
+      {/* the top card: what this tab is, who may write, and the "new post" button. */}
+      <div style={tint(STAT_COLORS.violet)}
+        className="relative overflow-hidden rounded-xl border border-[rgba(var(--c),0.35)] bg-surface bg-[radial-gradient(120%_140%_at_100%_0%,rgba(var(--c),0.16),transparent_60%)]">
+        <TopStrip />
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <IconBox color={STAT_COLORS.violet} icon="book" />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold">
+                Posts
+                {/* the number shows after the list has arrived. */}
+                {current?.status === "ready" && <span className="ml-2 text-sm font-normal text-muted">{current.meta.total}</span>}
+              </h2>
+              <p className="text-xs text-muted">
+                {isArchived ? "Old posts of an archived group."
+                  : membersCanPost ? "Every member can write a post." : "Only the leader can write posts."}
+              </p>
+            </div>
           </div>
-          {/* "role=switch" tells a screen reader that this button is on or off. */}
-          <button type="button" role="switch" aria-checked={membersCanPost} aria-labelledby="members-can-post-label"
-            disabled={busy === "switch"} onClick={handleSwitch}
-            className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 ${membersCanPost ? "bg-primary" : "bg-line"}`}>
-            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${membersCanPost ? "left-5.5" : "left-0.5"}`} />
-          </button>
+          {/* the button hides while the box is open, and on an empty list, which has its own button. */}
+          {canWrite && editing === null && !isEmpty && (
+            <button type="button" onClick={openNew} className={flatButtonStyles({ size: "sm" })}>
+              <HubIcon name="plus" className="h-4 w-4" />
+              New post
+            </button>
+          )}
         </div>
-      )}
 
-      {/* tells a member why there is no "new post" button. */}
-      {!isLeader && !membersCanPost && !isArchived && (
-        <p className="rounded-2xl border border-line bg-surface/70 px-5 py-3.5 text-sm text-muted">
-          <span aria-hidden="true">🔒 </span>Only the group leader can post in this group.
-        </p>
-      )}
-
-      {/* the button hides while the box is open, and on an empty list, which has its own button. */}
-      {canWrite && editing === null && !isEmpty && (
-        <button type="button" onClick={openNew} className={`${buttonStyles({ size: "sm" })} self-end`}>
-          + New post
-        </button>
-      )}
+        {/* the leader's switch. */}
+        {isLeader && !isArchived && (
+          <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3">
+            <p id="members-can-post-label" className="text-sm font-semibold">Members can post</p>
+            {/* "role=switch" tells a screen reader that this button is on or off. */}
+            <button type="button" role="switch" aria-checked={membersCanPost} aria-labelledby="members-can-post-label"
+              disabled={busy === "switch"} onClick={handleSwitch}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 ${membersCanPost ? "bg-primary" : "bg-line"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${membersCanPost ? "left-5.5" : "left-0.5"}`} />
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* the box stays open even if posting was just turned off, so typed words are not lost. */}
       {editing === "new" && !isArchived && (
@@ -266,7 +283,7 @@ export function GroupPosts({ groupId, isLeader, isArchived, membersCanPost, onSw
       {isEmpty && editing === null && (
         <EmptyState title="No posts yet"
           message={canWrite ? "Share a plan, a question, or a note with the group." : "Nothing has been posted in this group."}
-          action={canWrite ? { label: "+ New post", onClick: openNew } : undefined} />
+          action={canWrite ? { icon: <PlusSignIcon className="h-4.5 w-4.5" />, label: "New post", onClick: openNew } : undefined} />
       )}
 
       {current?.status === "ready" && current.list.length > 0 && (

@@ -8,6 +8,12 @@ import type { GroupMode, GroupRole, GroupStatus } from "@/types/group";
 export type MyGroup = {
   id: number;
   title: string;
+  // the subject of the group.
+  subject: { id: number; name: string };
+  // the level, or null when the group has none.
+  level: { id: number; name: string } | null;
+  // how many more people can join.
+  seats_left: number;
   mode: GroupMode;
   // "active" or "closed". the api leaves archived groups out of this list.
   status: GroupStatus;
@@ -31,4 +37,12 @@ export type UpcomingSession = {
   scheduled_at: string;
   ends_at: string;
   mode: GroupMode;
+  // how long the session takes, in minutes.
+  duration_minutes: number;
+  // the place of an in person session, or null.
+  location: string | null;
+  // how many people said they will attend.
+  attending_count: number;
+  // true when the logged-in person said so.
+  i_am_attending: boolean;
 };

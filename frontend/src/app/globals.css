@@ -128,3 +128,83 @@
     transform: translateY(-2px) rotate(-4deg) scale(1.05);
   }
 }
+
+/* the name chip in the header: a violet line runs round it,
+   while the mouse is over it, while the keyboard is on it, and on the profile page. */
+.chip-ring {
+  /* lets the drawing of the line be placed on top of the chip's edge. */
+  position: relative;
+}
+
+/* the drawing that holds the line. it covers the chip, its thin border too. */
+.chip-ring-line {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  /* hidden until needed. */
+  opacity: 0;
+  transition: opacity 0.2s;
+  /* clicks pass through to the link. */
+  pointer-events: none;
+}
+
+/* the rounded shape that the line follows. it is as thick as the line,
+   so it is made that much smaller to stay inside the chip. */
+.chip-ring-line rect {
+  x: 0.75px;
+  y: 0.75px;
+  width: calc(100% - 1.5px);
+  height: calc(100% - 1.5px);
+  /* half of the height, so both ends are fully round. */
+  rx: 18.25px;
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.5px;
+  /* several faint lines lie on each other. together they make a bright head and a soft tail. */
+  opacity: 0.4;
+}
+
+/* a soft violet light around the chip. "aria-current" is set on the profile page. */
+.chip-ring:hover,
+.chip-ring:focus-visible,
+.chip-ring[aria-current="page"] {
+  box-shadow: 0 0 14px rgb(139 92 246 / 0.45);
+  /* hides the chip's own thin border, so it does not show beside the line. */
+  border-color: transparent;
+}
+
+/* shows the drawing. */
+.chip-ring:hover .chip-ring-line,
+.chip-ring:focus-visible .chip-ring-line,
+.chip-ring[aria-current="page"] .chip-ring-line {
+  opacity: 1;
+}
+
+/* starts the line moving. "linear" keeps one steady speed. */
+.chip-ring:hover rect,
+.chip-ring:focus-visible rect,
+.chip-ring[aria-current="page"] rect {
+  animation: chip-ring-run 1.9s linear infinite;
+}
+
+/* one full trip round the chip. the shape counts as 100 long (set by "pathLength"). */
+@keyframes chip-ring-run {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* for people who turn animations off on their device: a full ring shows and stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .chip-ring-line rect {
+    animation: none !important;
+    stroke-dasharray: none !important;
+    opacity: 1;
+  }
+}

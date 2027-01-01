@@ -2,7 +2,7 @@
 // notifications.type is a plain text column in the database, so only the code guards the spelling.
 // every part of the app imports the words from here instead of typing them by hand.
  
-// the eight notification types in the mvp.
+// the nine notification types in the mvp.
 // "as const" tells typescript to keep the exact words and make the object read-only.
 // without it, typescript would only know that each value is "some string".
 export const NOTIFICATION_TYPES = {
@@ -22,15 +22,17 @@ export const NOTIFICATION_TYPES = {
   BECAME_LEADER: 'became_leader',
   // sent to group members when the leader closes, archives, or reopens the group.
   GROUP_STATUS_CHANGED: 'group_status_changed',
+  // sent to a student when an admin resolves or dismisses a report of that student.
+  REPORT_REVIEWED: 'report_reviewed',
 } as const;
  
-// a type that means "any one of the eight words above".
+// a type that means "any one of the nine words above".
 // "typeof NOTIFICATION_TYPES" reads the shape of the object.
 // "keyof" gets its key names, and the square brackets pick the values that belong to those keys.
 export type NotificationType =
   (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
  
-// the same eight words as a list.
+// the same nine words as a list.
 // a dto (a class that checks incoming data) can use this list to confirm that a word is allowed.
 export const NOTIFICATION_TYPE_VALUES: NotificationType[] =
   Object.values(NOTIFICATION_TYPES);
@@ -44,7 +46,7 @@ export const NOTIFICATION_PAYLOAD_KEYS = {
   GROUP_TITLE: 'group_title',
   // a short sentence for the bell list.
   MESSAGE: 'message',
-  // the id of the request, session, or post.
+  // the id of the request, session, post, or report.
   RELATED_ID: 'related_id',
 } as const;
  
@@ -52,8 +54,9 @@ export const NOTIFICATION_PAYLOAD_KEYS = {
 // the key names stay snake_case on purpose, because this object is saved as json
 // in the database and sent to the frontend exactly as it is.
 export interface NotificationPayload {
-  group_id: number;
-  group_title: string;
+  // null when the news is not about a group, for example a report about a person.
+  group_id: number | null;
+  group_title: string | null;
   message: string;
   related_id: number;
 }

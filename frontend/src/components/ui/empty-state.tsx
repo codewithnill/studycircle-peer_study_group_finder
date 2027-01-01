@@ -1,15 +1,21 @@
+// borrows the type of "anything react can draw", for the drawing of a button.
+import type { ReactNode } from "react";
 // borrows the Link component from next.js, for a button that opens another page.
 import Link from "next/link";
 // borrows the shared button classes, so this button matches every other button in the app.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small drawings of the buttons.
+import { BackIcon, CloseIcon } from "@/components/ui/icons";
 
 // the optional button of the empty state. it comes in two kinds:
 // 1. a link that opens a page (href), for example "Create your own group",
 // 2. a button that runs an action (onClick), for example "Clear filters".
 // the "|" means "one or the other". typescript then refuses an action with both href and onClick.
 type EmptyStateAction =
-  | { label: string; href: string; onClick?: never }
-  | { label: string; onClick: () => void; href?: never };
+  // "isBack" puts the back arrow before the words.
+  | { label: string; href: string; onClick?: never; isClear?: never; isBack?: boolean; icon?: ReactNode }
+  // "isClear" gives the quiet look of every "clear filters" button.
+  | { label: string; onClick: () => void; href?: never; isClear?: boolean; isBack?: never; icon?: ReactNode };
 
 // the props this component accepts.
 type EmptyStateProps = {
@@ -20,7 +26,7 @@ type EmptyStateProps = {
   // the optional button. without it, no button shows.
   action?: EmptyStateAction;
   // an optional second link, shown beside the first button in the quieter outline look.
-  secondaryAction?: { label: string; href: string };
+  secondaryAction?: { label: string; href: string; icon?: ReactNode };
   // true when the card is the whole page, so its title is the main heading.
   isPageTitle?: boolean;
 };
@@ -62,6 +68,8 @@ export function EmptyState({ title, message, action, secondaryAction, isPageTitl
               it uses the primary gradient look, because moving forward is the main action here. */}
           {action?.href !== undefined && (
             <Link href={action.href} className={buttonStyles({ variant: "primary" })}>
+              {action.isBack && <BackIcon className="h-4 w-4" />}
+              {action.icon}
               {action.label}
             </Link>
           )}
@@ -70,14 +78,17 @@ export function EmptyState({ title, message, action, secondaryAction, isPageTitl
             <button
               type="button"
               onClick={action.onClick}
-              className={buttonStyles({ variant: "primary" })}
+              className={action.isClear ? flatButtonStyles({ variant: "outline", size: "sm" }) : buttonStyles({ variant: "primary" })}
             >
+              {action.isClear && <CloseIcon className="h-4 w-4 text-danger" />}
+              {action.icon}
               {action.label}
             </button>
           )}
           {/* the second button, for a second way forward, for example "Create a group". */}
           {secondaryAction && (
             <Link href={secondaryAction.href} className={buttonStyles({ variant: "outline" })}>
+              {secondaryAction.icon}
               {secondaryAction.label}
             </Link>
           )}

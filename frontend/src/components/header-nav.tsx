@@ -12,13 +12,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 // borrows the hook that reads "who is logged in" from the shared AuthProvider.
 import { useAuth } from "@/hooks/use-auth";
+// borrows the hook that tells if a text is cut with "...".
+import { useIsCut } from "@/hooks/use-is-cut";
 // borrows the hook that downloads a private photo, and the round picture that shows it.
 import { usePhoto } from "@/hooks/use-photo";
 import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the name of the "profile photo changed" event.
 import { PHOTO_CHANGED_EVENT } from "@/lib/profile";
 // borrows the shared button classes.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 // borrows the bell, and the hook that counts the unread notifications.
 import { BellLink } from "@/components/notifications/bell-link";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
@@ -27,7 +29,10 @@ import { MessagesButton } from "@/components/messages/messages-button";
 // borrows the logout button, used on wide screens and in the phone menu.
 import { LogoutButton } from "@/components/logout-button";
 // borrows the small drawings shown in the phone menu.
-import { ClockIcon, FlagIcon, GroupsIcon, LogoutIcon, PlusIcon, RequestsIcon, SearchIcon } from "@/components/ui/icons";
+import { ClockIcon, FlagIcon, GroupsIcon, LoginIcon, LogoutIcon, PersonAddIcon, PlusIcon, RequestsIcon, SearchIcon, CloseIcon, MenuLinesIcon } from "@/components/ui/icons";
+
+// how long each faint line of the name chip's ring is, out of 100.
+const RING_LINES = [40, 32, 24, 16, 8];
 
 // the main links for a logged-in person, written once and used twice (wide screen and phone menu).
 // "/dashboard" is the "study hub" page.
@@ -73,6 +78,8 @@ export function HeaderNav() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // the current address, for example "/dashboard".
   const pathname = usePathname();
+  // tells if the name in the header is cut, so the full name can be shown in the label.
+  const [chipNameRef, isChipNameCut] = useIsCut(user?.name ?? "");
   // all hooks are called before any "return" on purpose: react needs hooks to run in the same order on every draw.
 
   // raised after a photo upload or removal, so the circle is loaded again.
@@ -115,10 +122,13 @@ export function HeaderNav() {
           ))}
         </nav>
 
-        <Link href="/login" className={buttonStyles({ variant: "outline", size: "sm" })}>
+        {/* less space inside on phones, and "whitespace-nowrap" keeps each button on one line. */}
+        <Link href="/login" className={`${flatButtonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap max-sm:gap-1! max-sm:px-2!`}>
+          <LoginIcon className="h-4 w-4 shrink-0 text-accent" />
           Log in
         </Link>
-        <Link href="/register" className={buttonStyles({ variant: "primary", size: "sm" })}>
+        <Link href="/register" className={`${flatButtonStyles({ variant: "primary", size: "sm" })} whitespace-nowrap max-sm:gap-1! max-sm:px-2!`}>
+          <PersonAddIcon className="h-4 w-4 shrink-0" />
           Sign up
         </Link>
       </div>
@@ -167,22 +177,28 @@ export function HeaderNav() {
 
         {/* the name chip: the photo or two letters, and the name. it opens the own profile.
             max-w and truncate cut a very long name with "..." so the header never breaks. */}
-        <Tooltip label="My profile" className="ml-3 flex">
+        <Tooltip label={isChipNameCut ? `${user.name}\nMy profile` : "My profile"} className="ml-3 flex">
           <Link
             href="/profile"
             aria-current={isCurrent("/profile") ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full border bg-surface/70 py-1 pl-1 pr-3 transition hover:border-primary ${
-              isCurrent("/profile") ? "border-primary" : "border-line"
-            }`}
+            // "chip-ring" shows the violet line that runs round the chip. its rules are in globals.css.
+            className="chip-ring flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pr-3 pl-1 transition"
           >
+            {/* the drawing of the running line. "aria-hidden" hides it from screen readers, as it is only decoration. */}
+            <svg aria-hidden="true" className="chip-ring-line">
+              {RING_LINES.map((length) => (
+                // "strokeDasharray" means: an empty part first, then a drawn part of this length.
+                <rect key={length} pathLength={100} strokeDasharray={`0 ${100 - length} ${length} 0`} />
+              ))}
+            </svg>
             <UserAvatar userId={user.id} name={user.name} src={photo} className="h-7 w-7 text-xs" />
-            <span className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span ref={chipNameRef} className="max-w-40 truncate text-sm font-medium text-foreground">{user.name}</span>
             <span className="sr-only">, my profile</span>
           </Link>
         </Tooltip>
 
         {/* the logout button, a quiet ghost button after the name chip. */}
-        <LogoutButton className="ml-1" />
+        <LogoutButton className="ml-1 rounded-md! border border-line bg-surface/60 whitespace-nowrap text-foreground! hover:border-primary" icon={<LogoutIcon className="h-4 w-4 text-danger" />} />
       </nav>
 
       {/* the menu version, shown only while the wide version is hidden. */}
@@ -190,7 +206,7 @@ export function HeaderNav() {
         {/* on small screens the two buttons stay outside the menu, so news is seen at once. */}
         {isStudent && <MessagesButton onClick={() => setIsMenuOpen(false)} />}
         {isStudent && <BellLink count={unread} isCurrent={isCurrent("/notifications")} onClick={() => setIsMenuOpen(false)} />}
-        {/* the ☰ button. it shows ✕ while the menu is open. */}
+        {/* the menu button: three lines, and a red cross while the menu is open. */}
         <button
           type="button"
           aria-expanded={isMenuOpen}
@@ -200,7 +216,7 @@ export function HeaderNav() {
           onClick={() => setIsMenuOpen((open) => !open)}
           className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-lg text-foreground transition hover:border-primary"
         >
-          <span aria-hidden="true">{isMenuOpen ? "✕" : "☰"}</span>
+          {isMenuOpen ? <CloseIcon className="h-5 w-5 text-danger" /> : <MenuLinesIcon className="h-5 w-5" />}
         </button>
 
         {/* the menu panel, drawn only while it is open, right below the sticky header. */}

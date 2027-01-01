@@ -28,3 +28,13 @@ export const ACTION_NOT_ALLOWED_MESSAGE = 'This action cannot be used on this ki
 
 // saved on waiting join requests and unstarted sessions of a removed group.
 export const GROUP_REMOVED_REASON = 'This group was removed by an admin';
+
+// the second sentence of the notice that a reporter gets.
+// safety: neither sentence says what the admin did. the admin note is never part of a notice.
+export const REPORT_RESOLVED_SENTENCE = 'Our team reviewed it and handled it.';
+export const REPORT_DISMISSED_SENTENCE = 'Our team reviewed it and found that no rule was broken.';
+
+// the two orders of the reports queue. "as const" keeps the exact words as a type.
+export const REPORT_SORTS = ['oldest', 'newest'] as const;
+// one of the two words above.
+export type ReportSort = (typeof REPORT_SORTS)[number];

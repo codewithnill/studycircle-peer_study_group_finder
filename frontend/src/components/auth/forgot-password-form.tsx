@@ -21,6 +21,8 @@ import { FormField } from "@/components/ui/form-field";
 import { EMAIL_MAX_LENGTH } from "@/lib/auth-rules";
 // borrows the email that was typed on the login page.
 import { readTypedEmail, saveTypedEmail } from "@/lib/forgot-email";
+// borrows the small drawings of the buttons.
+import { MailIcon, SendIcon, CheckIcon } from "@/components/ui/icons";
 
 // how long a reset link works: 30 minutes, written in seconds. the backend uses the same time.
 const LINK_SECONDS = 30 * 60;
@@ -175,9 +177,11 @@ export function ForgotPasswordForm() {
                 safety: "noopener noreferrer" stops the other site from reaching back to this page. */}
             <div className="grid gap-2.5 sm:grid-cols-2">
               <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer" className={buttonStyles()}>
+                <MailIcon className="h-4 w-4" />
                 Open Gmail
               </a>
               <a href="https://outlook.live.com/mail/" target="_blank" rel="noopener noreferrer" className={buttonStyles({ variant: "outline" })}>
+                <MailIcon className="h-4 w-4 text-accent" />
                 Open Outlook
               </a>
             </div>
@@ -200,6 +204,7 @@ export function ForgotPasswordForm() {
               </p>
             </div>
             <button type="button" onClick={() => void sendLink()} disabled={isSending || wait > 0} className={`${buttonStyles({ variant: "outline" })} w-full`}>
+              <SendIcon className="h-4 w-4 text-accent" />
               {isSending ? "Sending..." : wait > 0 ? `Send again in ${formatTime(wait)}` : "Send again"}
             </button>
           </>
@@ -234,13 +239,14 @@ export function ForgotPasswordForm() {
               />
               {/* the tick is only a hint for the eyes, so screen readers skip it. */}
               {emailErrors.length === 0 && LOOKS_LIKE_EMAIL.test(email.trim()) && (
-                <span aria-hidden="true" className="pointer-events-none absolute top-9.5 right-3.5 text-sm font-bold text-accent">
-                  ✓
+                <span aria-hidden="true" className="pointer-events-none absolute top-10 right-3.5 text-accent">
+                  <CheckIcon className="h-4 w-4" />
                 </span>
               )}
             </div>
 
             <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>
+              <SendIcon className="h-4 w-4" />
               {isSending ? "Sending..." : "Send link"}
             </button>
 

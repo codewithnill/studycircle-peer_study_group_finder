@@ -2,16 +2,16 @@
 
 **What this file is for:** the study tools: the study hub, group files, the profile pages, sessions, attendance, and posts.
 
-**Last change (29 December 2026):** added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
+**Last change (1 January 2027):** added the new look of the study hub, files, sessions, posts, reviews, and profile pages (Decision 66, Step 54). Before that (30 December 2026): confirm questions are now popups, and the photo menu has icons. Before that (29 December 2026): added session reviews (Decision 57, Step 45). Before that (26 December 2026), Decision 41 now says that the server also refuses an edit to an ended session. Before that, this file was split out of the old single frontend setup file, `nextjs_setup_v2.md`. No setup step, command, warning, or rule was rewritten.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56 | 23 to 30, 43 to 44 |
-| `nextjs_setup_3_study_tools.md` (this file) | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61 | 36 to 42, 46 to 49 |
+| `nextjs_setup_1_foundation.md` | 6 to 21, 64 | 1 to 22, 52 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 65 | 23 to 30, 43 to 44, 53 |
+| `nextjs_setup_3_study_tools.md` (this file) | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
+| `nextjs_setup_4_admin.md` | 44 to 53, 58 to 61, 67 | 36 to 42, 46 to 49, 55 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above. Every "Part" from 4 to 10 is in `nextjs_setup_1_foundation.md`. The rules in Part 10 apply to this file too.
 
@@ -325,3 +325,28 @@ No package was added. **Checks that passed:** `npm run lint`, `npm run build`, a
 | `lib/reviews.ts`, `types/session.ts` | The calls and reply shapes |
 
 No package was added. **Checks that passed:** `npm run lint`, `npm run build`, and a browser test.
+
+## Popups and Icons (30 December 2026)
+
+| Part | What changed |
+|---|---|
+| Cancel a session | A popup with the reason box. It closes when the server refuses, so the message can be read |
+| Mark as completed, delete a post, delete files, remove a photo | The shared popup (`components/ui/message-popup.tsx`). This replaces "confirm box" in the older decisions |
+| Photo menu | "Upload photo" has an upload arrow, "Change photo" a camera, and "Remove photo" a trash can |
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Decision 66 and Step 54 — The new study tool pages (1 January 2027)
+
+**What problem this solves:** a student sees the next session, the nearest exam, and the group news at a glance.
+
+| Part | Rule |
+|---|---|
+| Study hub | Colored stat cards with numbers that count up, new session, exam, and group cards. The shared pieces are in `components/dashboard/hub-look.tsx` |
+| Files | Every action button has a colored icon |
+| Sessions and reviews | New session cards, attendance list, review summary, and rating box. Bars grow from 0 |
+| Posts | No colored top line. A pinned post keeps its "📌 Pinned" label. Long text opens with "Show more" |
+| Own profile | Subject labels are plain dark. At 100% the progress card is hidden and a "Profile complete" label stands beside the name (not for an admin) |
+| Another student's page | Subject labels are plain dark, and a shared one has a tick. All cards of "Groups you are both in" share one color |
+
+**Check it:** open `/dashboard`, one group of each tab, `/profile`, and one other student's page, on a wide and a narrow window.

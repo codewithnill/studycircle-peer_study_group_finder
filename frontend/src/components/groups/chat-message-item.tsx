@@ -11,17 +11,16 @@ import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the report popup, and the check of who may report.
 import { useCanReport } from "@/components/reports/report-button";
 import { ReportDialog } from "@/components/reports/report-dialog";
-// borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
 // borrows three small pictures.
 import { ChevronDownIcon, FlagIcon, TrashIcon } from "@/components/ui/icons";
+// borrows the one message box of the app.
+import { MessagePopup } from "@/components/ui/message-popup";
 // borrows the helper that writes the time of a message.
 import { formatTime } from "@/lib/chat-time";
 // borrows the shape of one message. "import type" loads no running code.
 import type { ChatMessage } from "@/types/chat";
-
-// the look of one row in the small menu.
-const MENU_ROW = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-primary/15";
+// borrows the shared menu looks, so every menu looks the same.
+import { MENU_BOX, MENU_ITEM, MENU_DANGER } from "@/components/ui/row-menu";
 
 // what one bubble needs to know.
 type ChatMessageItemProps = {
@@ -184,7 +183,7 @@ export function ChatMessageItem({ message, isOwn, startsGroup, endsGroup, photo,
       </div>
 
       {open === "menu" && (
-        <div ref={extraRef} id={menuId} className={`flex w-40 flex-col rounded-xl border border-line bg-surface-raised p-1 shadow-glow ${isOwn ? "" : "ml-10.5"}`}>
+        <div ref={extraRef} id={menuId} className={`flex w-56 flex-col ${MENU_BOX} ${isOwn ? "" : "ml-10.5"}`}>
           {canReport && (
             <button
               type="button"
@@ -194,15 +193,15 @@ export function ChatMessageItem({ message, isOwn, startsGroup, endsGroup, photo,
                 setOpen("none");
                 setIsReporting(true);
               }}
-              className={MENU_ROW}
+              className={`${MENU_ITEM} text-foreground`}
             >
-              <FlagIcon className="h-4 w-4" />
+              <FlagIcon className="h-4.5 w-4.5 shrink-0" />
               Report
             </button>
           )}
           {canDelete && (
-            <button type="button" onClick={() => setOpen("confirm")} className={`${MENU_ROW} text-danger`}>
-              <TrashIcon className="h-4 w-4" />
+            <button type="button" onClick={() => setOpen("confirm")} className={`${MENU_ITEM} ${MENU_DANGER}`}>
+              <TrashIcon className="h-4.5 w-4.5 shrink-0" />
               Delete
             </button>
           )}
@@ -210,33 +209,21 @@ export function ChatMessageItem({ message, isOwn, startsGroup, endsGroup, photo,
       )}
 
       {open === "confirm" && (
-        // the delete question, in place of a browser popup.
-        <div ref={extraRef} role="group" aria-label="Delete this message?"
-          className={`flex w-64 max-w-full flex-col items-center gap-1 rounded-2xl border border-danger/40 bg-danger/10 p-3.5 text-center ${isOwn ? "" : "ml-10.5"}`}>
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-danger/15 text-danger">
-            <TrashIcon />
-          </span>
-          <p className="mt-1 font-display text-sm font-semibold">Delete this message?</p>
-          <p className="text-xs text-muted">This cannot be undone.</p>
-          <div className="mt-2 flex w-full gap-2">
-            {/* safety: the focus starts on the safe choice, so an "enter" pressed twice deletes nothing. */}
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                setOpen("none");
-                focusArrow();
-              }}
-              disabled={isDeleting}
-              className={`${buttonStyles({ variant: "outline", size: "sm" })} flex-1`}
-            >
-              Keep it
-            </button>
-            <button type="button" onClick={confirmDelete} disabled={isDeleting} className={`${buttonStyles({ variant: "danger", size: "sm" })} flex-1`}>
-              {isDeleting ? "Deleting..." : "Yes, delete"}
-            </button>
-          </div>
-        </div>
+        // the delete question, in the shared message box.
+        <MessagePopup
+          title="Delete this message?"
+          detail="This cannot be undone."
+          icon="trash"
+          cancelLabel="Keep it"
+          confirmLabel="Yes, delete"
+          busyLabel="Deleting..."
+          isBusy={isDeleting}
+          onCancel={() => {
+            setOpen("none");
+            focusArrow();
+          }}
+          onConfirm={confirmDelete}
+        />
       )}
 
       {/* the popup exists only while open, so every opening starts with an empty form. */}

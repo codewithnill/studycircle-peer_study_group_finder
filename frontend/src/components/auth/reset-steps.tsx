@@ -1,6 +1,9 @@
 // the left side of the password and email pages: three steps that light up as the student moves on.
 // it has no state of its own, so it needs no "use client" line.
 
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon } from "@/components/ui/icons";
+
 // the three steps, in order: a title and one line of help.
 const STEPS = [
   { title: "Type your email", help: "The one used to log in." },
@@ -56,7 +59,7 @@ export function ResetSteps({
                         : "border border-line text-muted"
                   }`}
                 >
-                  {isDone ? "✓" : number}
+                  {isDone ? <CheckIcon className="h-4 w-4" /> : number}
                 </span>
                 {/* the line to the next step turns cyan once this step is done. it is only decoration. */}
                 {!isLast && <span aria-hidden="true" className={`my-1 w-0.5 flex-1 ${isDone ? "bg-accent" : "bg-line"}`} />}

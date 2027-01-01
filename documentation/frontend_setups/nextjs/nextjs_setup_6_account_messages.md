@@ -2,7 +2,7 @@
 
 **What this file is for:** the password and email pages, the notifications page, the messages list, and the small shared parts they use.
 
-**Last change (29 December 2026):** new file.
+**Last change (1 January 2027):** the popup cross is now plain gray, and the popup has lock, unlock, and archive drawings. Before that (30 December 2026): added the report notice and the shared message popup. Before that (29 December 2026), new file.
 
 **Related files:** `backend_setups/nestjs/nestjs_setup_3_groups.md` (notifications), `nestjs_setup_4_chat_files.md` (chat list), `nestjs_setup_9_account_security.md` (account routes), `studycircle_design_system.md` (Parts 29 to 33).
 
@@ -35,6 +35,8 @@ The login page also has the "Remember me" box.
 | `components/notifications/bell-link.tsx`, `hooks/use-unread-notifications.ts` | The header bell and its number |
 | `lib/notifications.ts` | The API calls |
 
+A `report_reviewed` notice tells a student that a report was looked at. It has a teal shield icon and the group name in bold, not as a link. Students have no page of their own reports, so pressing it only marks it as read.
+
 ## 3. Messages
 
 | File | Job |
@@ -50,7 +52,8 @@ The login page also has the "Remember me" box.
 | File | Job |
 |---|---|
 | `components/ui/tooltip.tsx` | The styled tooltip |
-| `components/ui/confirm-dialog.tsx` | The confirm popup |
+| `components/ui/message-popup.tsx` | The one popup style of the app |
+| `components/ui/confirm-dialog.tsx` | A yes or no question, drawn with the message popup |
 | `components/ui/row-menu.tsx` | The menu of a row, and the arrow menu of the chat |
 
 ## 5. Check it
@@ -71,3 +74,11 @@ If an old look stays on screen, stop the server, delete the saved build, and sta
 if (Test-Path .next) { Remove-Item -Recurse -Force .next }
 npm run dev
 ```
+
+## Popup and Button Look (1 January 2027)
+
+| Part | Rule |
+|---|---|
+| Popup cross | `components/ui/close-button.tsx`: gray, no border, and no border on hover |
+| Popup drawings | `message-popup.tsx` also has `lock`, `unlock`, and `archive`, for the group status questions |
+| Account, notification, and message parts | Buttons and arrows use the shared drawings. No behavior changed |

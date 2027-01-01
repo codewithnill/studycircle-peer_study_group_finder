@@ -12,6 +12,8 @@ import { ReportButton } from "@/components/reports/report-button";
 // borrows the shared button look and the "are you sure?" box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
+// borrows the drawings of the two buttons.
+import { DownloadIcon, TrashIcon } from "@/components/ui/icons";
 // borrows the helper that reads the status code of a failed request.
 import { getErrorStatus } from "@/lib/api-error";
 // borrows the file calls and the error words.
@@ -150,8 +152,10 @@ export function FileRow({
             disabled={busy !== null || isLocked}
             // the label names the file, so a screen reader can tell the rows apart.
             aria-label={`Download ${file.original_name}`}
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            // only the icon has a color, so the button stays calm. the "!" makes a class win over the shared button classes.
+            className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
           >
+            <DownloadIcon className="h-4 w-4 text-accent" />
             {busy === "download" ? "Downloading..." : "Download"}
           </button>
           {/* safety: this only chooses what to show. the server checks the right again. */}
@@ -162,8 +166,9 @@ export function FileRow({
               disabled={busy !== null || isLocked}
               aria-expanded={isAsking}
               aria-label={`Delete ${file.original_name}`}
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
+              className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}
             >
+              <TrashIcon className="h-4 w-4 text-danger" />
               Delete
             </button>
           )}
@@ -176,6 +181,7 @@ export function FileRow({
       {isAsking && (
         <ConfirmBox
           question={`Delete "${file.original_name}"?`}
+          icon="trash"
           detail="Members of the group will not be able to download it any more."
           cancelLabel="Keep file"
           confirmLabel="Yes, delete"

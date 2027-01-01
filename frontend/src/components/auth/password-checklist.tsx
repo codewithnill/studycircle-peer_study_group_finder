@@ -5,6 +5,8 @@ import {
   PASSWORD_MIN_LENGTH,
   type PasswordStrength,
 } from "@/lib/auth-rules";
+// borrows the shared drawn tick, so every tick looks the same.
+import { CheckIcon } from "@/components/ui/icons";
 
 // note: no "use client" line. this file has no hooks, and only client forms (sign up, reset password) import it.
 
@@ -142,7 +144,7 @@ export function PasswordChecklist({
                       : "border border-current"
                   }`}
                 >
-                  {rule.met ? "✓" : ""}
+                  {rule.met && <CheckIcon className="h-3 w-3" />}
                 </span>
                 <span>
                   {/* the hidden words tell screen reader users the state, because they cannot see the tick. */}

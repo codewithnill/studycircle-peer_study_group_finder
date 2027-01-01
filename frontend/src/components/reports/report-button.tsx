@@ -6,7 +6,7 @@ import { useState } from "react";
 // borrows the report popup.
 import { ReportDialog } from "@/components/reports/report-dialog";
 // borrows the shared button look and the flag picture.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { FlagIcon } from "@/components/ui/icons";
 // borrows "who is logged in".
 import { useAuth } from "@/hooks/use-auth";
@@ -34,13 +34,13 @@ type ReportButtonProps = {
   label?: string;
   // the words read by a screen reader, when the visible words are too short.
   ariaLabel?: string;
-  // another look in place of the shared ghost button. it also leaves out the flag.
+  // another look in place of the shared button. it also leaves out the flag.
   className?: string;
   disabled?: boolean;
 };
 
 /**
- * a quiet "report" button with its popup. it draws nothing for a person who may not report.
+ * a "report" button with its popup. it draws nothing for a person who may not report.
  */
 export function ReportButton({ targetType, targetId, ownerId, label = "Report", ariaLabel, className, disabled }: ReportButtonProps) {
   const canReport = useCanReport(ownerId);
@@ -51,8 +51,8 @@ export function ReportButton({ targetType, targetId, ownerId, label = "Report", 
   return (
     <>
       <button type="button" onClick={() => setIsOpen(true)} disabled={disabled} aria-label={ariaLabel} aria-haspopup="dialog"
-        className={className ?? buttonStyles({ variant: "ghost", size: "sm" })}>
-        {!className && <FlagIcon className="h-4 w-4" />}
+        className={className ?? flatButtonStyles({ variant: "outline", size: "sm" })}>
+        {!className && <FlagIcon className="h-4 w-4 text-amber-400" />}
         {label}
       </button>
       {/* the popup exists only while open, so every opening starts with an empty form. */}

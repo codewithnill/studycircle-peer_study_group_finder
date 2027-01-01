@@ -26,6 +26,8 @@ import { PasswordField } from "@/components/auth/password-field";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 // borrows the steps that light up, the same ones as on the forgot password page.
 import { ResetSteps } from "@/components/auth/reset-steps";
+// borrows the small drawings of the buttons.
+import { BackIcon, KeyIcon } from "@/components/ui/icons";
 
 // the ids of the three boxes and of the rules card.
 const CURRENT_ID = "change-password-current";
@@ -173,6 +175,7 @@ export function ChangePasswordForm() {
             </h1>
             <p className="text-sm text-muted">Your other devices are logged out. You stay logged in here.</p>
             <Link href="/profile" className={`${buttonStyles()} w-full`}>
+              <BackIcon className="h-4 w-4" />
               Back to profile
             </Link>
           </>
@@ -238,6 +241,7 @@ export function ChangePasswordForm() {
             />
 
             <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>
+              <KeyIcon className="h-4 w-4" />
               {isSending ? "Saving..." : "Change password"}
             </button>
           </form>

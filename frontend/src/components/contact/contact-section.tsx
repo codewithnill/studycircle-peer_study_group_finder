@@ -23,7 +23,7 @@ export function ContactSection() {
 
   return (
     // id="contact" is the target of the footer link. scroll-mt-28 keeps the title below the sticky header.
-    <section id="contact" aria-labelledby="contact-title" className="mx-auto flex w-full max-w-3xl scroll-mt-28 flex-col gap-8">
+    <section id="contact" aria-labelledby="contact-title" className="mx-auto flex w-full max-w-lg scroll-mt-28 flex-col gap-8">
       <Reveal>
         <div className="flex flex-col items-center gap-3 text-center">
           <h2 id="contact-title" className="font-display text-3xl font-bold tracking-tight text-foreground">

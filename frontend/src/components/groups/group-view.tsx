@@ -21,8 +21,11 @@ import { GroupFiles } from "@/components/files/group-files";
 import { GroupPosts } from "@/components/posts/group-posts";
 // borrows the "Sessions" tab: the planned study times of the group.
 import { GroupSessions } from "@/components/sessions/group-sessions";
-// borrows the top card and the members card of this page.
+// borrows the top card, the "about" card, and the members card of this page.
+import { GroupAboutCard } from "@/components/groups/group-about-card";
 import { GroupHeaderCard } from "@/components/groups/group-header-card";
+// borrows the leader's close, archive, and reopen buttons.
+import { GroupStatusButtons } from "@/components/groups/group-status-buttons";
 import { GroupMembersCard } from "@/components/groups/group-members-card";
 // borrows the panel where the leader answers join requests.
 import { GroupRequests } from "@/components/join-requests/group-requests";
@@ -31,7 +34,7 @@ import { JoinAction } from "@/components/join-requests/join-action";
 import { JoinCard } from "@/components/join-requests/join-card";
 // borrows the shared button look and the chat picture.
 import { buttonStyles } from "@/components/ui/button-styles";
-import { ChatIcon } from "@/components/ui/icons";
+import { ChatIcon, PencilIcon, SearchIcon } from "@/components/ui/icons";
 // borrows the shared states.
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -207,6 +210,15 @@ export function GroupView({ groupId }: GroupViewProps) {
     refreshGroup();
   }
 
+  // runs after the leader closed, archived, or reopened the group.
+  function handleStatusChanged(changed: GroupDetails) {
+    // the server already sent the changed group, so it is shown at once.
+    setState({ status: "ready", group: changed });
+    refreshGroup();
+    // closing and archiving reject the waiting requests, so their list is loaded again.
+    requests.refresh();
+  }
+
   // shows the new switch value at once, then checks with the server.
   function handlePostSwitch(value: boolean) {
     setState((current) =>
@@ -302,7 +314,7 @@ export function GroupView({ groupId }: GroupViewProps) {
         <EmptyState
           title="This group does not exist"
           message="The address may be wrong, or the group was removed."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       </div>
     );
@@ -370,6 +382,10 @@ export function GroupView({ groupId }: GroupViewProps) {
       <div className={`${COLUMN} flex flex-col gap-6`}>
         <GroupHeaderCard
           group={group}
+          manage={
+            // safety: this only chooses what to show. the server lets only the leader change the status.
+            isLeader && <GroupStatusButtons group={group} onChanged={handleStatusChanged} onFailed={refreshGroup} />
+          }
           action={
             // members get the chat button. everyone else gets the join controls.
             isMember ? (
@@ -379,6 +395,7 @@ export function GroupView({ groupId }: GroupViewProps) {
                 {/* an archived group is kept for history only, so it gets no edit button. */}
                 {isLeader && group.status !== "archived" && (
                   <Link href={`/groups/${group.id}/edit`} className={buttonStyles({ variant: "outline" })}>
+                    <PencilIcon className="h-4 w-4 text-primary" />
                     Edit group
                   </Link>
                 )}
@@ -521,20 +538,13 @@ export function GroupView({ groupId }: GroupViewProps) {
             role="tabpanel"
             id="panel-overview"
             aria-labelledby="tab-overview"
-            className="grid items-start gap-5 md:grid-cols-3"
+            // two thirds for "about" and one third for the members, from 768px. both are the same height.
+            className="grid gap-5 md:grid-cols-3"
           >
-            <section
-              aria-labelledby="about-title"
-              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface/70 p-6 md:col-span-2"
-            >
-              <h2 id="about-title" className="font-display text-lg font-semibold">
-                About this group
-              </h2>
-              {/* whitespace-pre-line keeps the line breaks that the leader typed. */}
-              <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line text-muted">{group.description}</p>
-            </section>
+            <GroupAboutCard group={group} className="md:col-span-2" />
 
             <GroupMembersCard
+              group={group}
               groupId={group.id}
               isMember={group.my_role !== null}
               isLeader={isLeader}
@@ -567,6 +577,8 @@ export function GroupView({ groupId }: GroupViewProps) {
         {activeTab === "sessions" && (
           <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions">
             <GroupSessions
+              // a new "key" loads the list again, because closing or archiving cancels sessions.
+              key={group.status}
               groupId={group.id}
               groupMode={group.mode}
               isLeader={isLeader}

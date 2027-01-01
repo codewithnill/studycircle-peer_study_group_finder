@@ -168,6 +168,14 @@ export class AdminService {
       isFlagged: dto.flagged === undefined ? undefined : dto.flagged === 'true',
     };
 
+    // searches the group name, the topic, or the leader's name. "insensitive" ignores capital letters.
+    // safety: prisma sends the text apart from the sql, so it cannot run as code.
+    if (dto.q) {
+      const contains = { contains: dto.q, mode: Prisma.QueryMode.insensitive };
+      // "OR" means one match is enough. the other filters above must still match too.
+      where.OR = [{ title: contains }, { topic: contains }, { leader: { name: contains } }];
+    }
+
     const [total, rows] = await Promise.all([
       this.prisma.group.count({ where }),
       this.prisma.group.findMany({

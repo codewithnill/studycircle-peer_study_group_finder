@@ -4,12 +4,19 @@
 
 // useEffect runs code after a draw. useRef points at a part of the page. useState remembers a value between draws.
 import { useEffect, useRef, useState } from "react";
+// borrows the colors of the study hub.
+import { STAT_COLORS } from "@/components/dashboard/hub-look";
+// borrows the view of a person who is not a member, and the shared card frame.
+import { GroupMembersPreview } from "@/components/groups/group-members-preview";
+import { GroupPanel } from "@/components/groups/group-panel";
 // borrows one row of the list, and the names of the leader's two actions.
 import { type MemberAction, MemberRow } from "@/components/groups/member-row";
 // borrows the shared button look and the "are you sure?" box.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
 // borrows the shared states, so loading, empty, and errors look the same as everywhere else.
+// borrows the door picture of the "leave group" button.
+import { LogoutIcon } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -19,8 +26,8 @@ import { api } from "@/lib/api";
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the three member actions and their error words.
 import { getMemberActionError, handOverLeadership, leaveGroup, removeMember } from "@/lib/members";
-// borrows the shape of one member. "import type" loads no running code.
-import type { GroupMember } from "@/types/group";
+// borrows the shapes of a group and of one member. "import type" loads no running code.
+import type { GroupDetails, GroupMember } from "@/types/group";
 
 // the four situations of the list. only one can be true at a time.
 type MembersState =
@@ -34,9 +41,6 @@ type Notice = { tone: "info" | "error"; text: string } | null;
 
 // the question that is open right now. only one can be open.
 type Asking = { type: MemberAction; userId: number } | { type: "leave" } | null;
-
-// how many members are seen at once. a longer list scrolls inside the card.
-const VISIBLE_MEMBERS = 4;
 
 // the props the page gives to the card.
 type MembersActionsProps = {
@@ -86,6 +90,20 @@ function MembersList({
   const [isBusy, setIsBusy] = useState(false);
   // points at the list, to scroll inside it.
   const listRef = useRef<HTMLUListElement>(null);
+  // true when not every member fits, so the list needs to scroll.
+  const [isLong, setIsLong] = useState(false);
+
+  // checks the fit again whenever the size of the list changes.
+  // "ResizeObserver" is a browser tool that reports size changes.
+  useEffect(() => {
+    const list = listRef.current;
+    // there is no list while loading.
+    if (!list) return;
+    const observer = new ResizeObserver(() => setIsLong(list.scrollHeight > list.clientHeight + 1));
+    observer.observe(list);
+    // stops watching when the list goes away.
+    return () => observer.disconnect();
+  }, [state]);
 
   // an opened row grows. this scrolls it into view, so its buttons are not left hidden below the edge.
   useEffect(() => {
@@ -246,41 +264,45 @@ function MembersList({
       : "No other member can take over, so the group will be archived. Waiting join requests will be rejected.";
   }
 
-  // true when not every member fits, so the list needs to scroll.
-  const isLong = state.members.length > VISIBLE_MEMBERS;
 
   return (
-    <div className="flex flex-col gap-4">
-      {isLong && <p className="text-xs text-muted">{state.members.length} members · scroll to see all</p>}
-      {/* 15.5rem is the height of 4 rows. the thin bar uses the line colour of the theme. */}
-      <ul
-        ref={listRef}
-        className={`flex flex-col divide-y divide-line ${
-          isLong ? "max-h-62 overflow-y-auto pr-2 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]" : ""
-        }`}
-      >
-        {state.members.map((member) => (
-          // "key" tells react which row is which.
-          <MemberRow
-            key={member.user_id}
-            member={member}
-            // safety: this only chooses what to show. the server lets only the leader act.
-            canManage={isLeader && member.role === "member"}
-            isOpen={openId === member.user_id}
-            asking={asking && asking.type !== "leave" && asking.userId === member.user_id ? asking.type : null}
-            isBusy={isBusy}
-            onToggle={() => {
-              // a second press closes the row again. any other open question closes.
-              onNotice(null);
-              setAsking(null);
-              setOpenId(openId === member.user_id ? null : member.user_id);
-            }}
-            onAsk={(action) => setAsking({ type: action, userId: member.user_id })}
-            onCancel={closeAll}
-            onConfirm={(action) => runAction(action, member)}
-          />
-        ))}
-      </ul>
+    <div className="flex flex-1 flex-col gap-4">
+      <p className="text-xs text-muted">
+        {state.members.length} {state.members.length === 1 ? "member" : "members"}
+        {isLong && " · scroll to see all"}
+      </p>
+      {/* from 768px the card is as tall as its neighbor. this box takes all the free height,
+          and the list fills it. 15.5rem (about 4 rows) is the smallest height. */}
+      <div className="relative md:min-h-62 md:flex-1">
+        {/* "absolute" keeps a long list from making the card taller. on a phone the list is at most 4 rows.
+            the thin bar uses the line colour of the theme. */}
+        <ul
+          ref={listRef}
+          className="flex max-h-62 flex-col divide-y divide-line overflow-y-auto pr-2 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] md:absolute md:inset-0 md:max-h-none"
+        >
+          {state.members.map((member) => (
+            // "key" tells react which row is which.
+            <MemberRow
+              key={member.user_id}
+              member={member}
+              // safety: this only chooses what to show. the server lets only the leader act.
+              canManage={isLeader && member.role === "member"}
+              isOpen={openId === member.user_id}
+              asking={asking && asking.type !== "leave" && asking.userId === member.user_id ? asking.type : null}
+              isBusy={isBusy}
+              onToggle={() => {
+                // a second press closes the row again. any other open question closes.
+                onNotice(null);
+                setAsking(null);
+                setOpenId(openId === member.user_id ? null : member.user_id);
+              }}
+              onAsk={(action) => setAsking({ type: action, userId: member.user_id })}
+              onCancel={closeAll}
+              onConfirm={(action) => runAction(action, member)}
+            />
+          ))}
+        </ul>
+      </div>
 
       {/* leaving sits at the bottom, away from the everyday buttons. */}
       <div className="border-t border-line pt-4">
@@ -296,7 +318,9 @@ function MembersList({
             onConfirm={runLeave}
           />
         ) : (
-          <button type="button" onClick={askToLeave} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={askToLeave} disabled={isBusy} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            {/* the same door picture as "leave group" in the chat menus. */}
+            <LogoutIcon className="h-4 w-4 text-danger" />
             Leave group
           </button>
         )}
@@ -307,13 +331,15 @@ function MembersList({
 
 // the props of the card: the action props, plus whether the viewer is a member.
 type GroupMembersCardProps = MembersActionsProps & {
+  // the group, for the counts and the leader.
+  group: GroupDetails;
   isMember: boolean;
 };
 
 /**
- * the members card. a member sees the list. a non-member sees one short note.
+ * the members card. a member sees the list. a non-member sees the seats and the leader.
  */
-export function GroupMembersCard({ isMember, ...listProps }: GroupMembersCardProps) {
+export function GroupMembersCard({ group, isMember, ...listProps }: GroupMembersCardProps) {
   // the message line lives here, so it stays even when the list changes.
   const [notice, setNotice] = useState<Notice>(null);
   // points at the message line.
@@ -325,28 +351,39 @@ export function GroupMembersCard({ isMember, ...listProps }: GroupMembersCardPro
   }, [notice]);
 
   return (
-    <section aria-labelledby="members-title" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface/70 p-6">
-      <h2 id="members-title" className="font-display text-lg font-semibold">
-        Members
-      </h2>
-      {notice && (
-        // "alert" and "status" make a screen reader read the message out.
-        <p
-          ref={noticeRef}
-          role={notice.tone === "error" ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm wrap-break-word ${
-            notice.tone === "error" ? "border-danger/40 bg-danger/10" : "border-accent/40 bg-accent/10"
-          }`}
-        >
-          {notice.text}
+    <GroupPanel
+      color={STAT_COLORS.violet}
+      icon="users"
+      title="Members"
+      titleId="members-title"
+      aside={
+        // the count comes from the server.
+        <p className="font-display text-xl font-bold">
+          {group.member_count}
+          <span className="text-sm text-muted"> / {group.max_size}</span>
         </p>
-      )}
+      }
+    >
       {/* safety: this only chooses what to show. the server refuses a non-member by itself. */}
       {isMember ? (
-        <MembersList {...listProps} onNotice={setNotice} />
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-6">
+          {notice && (
+            // "alert" and "status" make a screen reader read the message out.
+            <p
+              ref={noticeRef}
+              role={notice.tone === "error" ? "alert" : "status"}
+              className={`rounded-xl border px-4 py-3 text-sm wrap-break-word ${
+                notice.tone === "error" ? "border-danger/40 bg-danger/10" : "border-accent/40 bg-accent/10"
+              }`}
+            >
+              {notice.text}
+            </p>
+          )}
+          <MembersList {...listProps} onNotice={setNotice} />
+        </div>
       ) : (
-        <p className="text-sm text-muted">Only members can see this list.</p>
+        <GroupMembersPreview group={group} />
       )}
-    </section>
+    </GroupPanel>
   );
 }

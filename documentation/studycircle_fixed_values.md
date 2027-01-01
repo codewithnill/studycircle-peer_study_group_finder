@@ -2,7 +2,7 @@
 
 **What this file is:** One place that lists every fixed value in the project. A fixed value is a word from a short list that a column is allowed to hold, like a status or a type.
 
-**Last change (29 December 2026):** added the join question limits (B9). Before that (29 December 2026), added the reports queue word `all` (B8). Before that (28 December 2026), added the admin action `restored_group` (B4, now 18 values), and marked the admin group removal as built (A4, B1). The dashboard time range words (B7) were added the same day. Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
+**Last change (30 December 2026):** added the notification type `report_reviewed` (B1, now 9 types), its payload rules (B2), and the reports queue sort words (B8). Before that (29 December 2026), added the join question limits (B9). Before that (29 December 2026), added the reports queue word `all` (B8). Before that (28 December 2026), added the admin action `restored_group` (B4, now 18 values), and marked the admin group removal as built (A4, B1). The dashboard time range words (B7) were added the same day. Before that (26 December 2026), ZIP was added to the allowed file uploads (B6).
 
 **Why it exists:** Four people write code for this project. If one person writes `join_request_approved` and another writes `joinRequestApproved`, the app breaks in silent ways. This file stops that. Everyone uses the exact words below.
 
@@ -147,7 +147,7 @@ Only `open` can change. The other two are final.
 
 These columns hold free text in the database, but the code only allows the words below. Keep the same words in the constants file.
 
-### B1. `notifications.type` (8 values)
+### B1. `notifications.type` (9 values)
 
 | Value | Sent to | When it fires |
 |---|---|---|
@@ -160,7 +160,9 @@ These columns hold free text in the database, but the code only allows the words
 | `became_leader` | The new leader | Leadership is handed over to them, or they are promoted when the leader leaves |
 | `group_status_changed` | Group members, except the leader who acted | The leader closes, archives, or reopens the group, or an admin removes or restores it (then every active member is told) |
 
-Reports go to the admin queue. They do **not** send a bell notification in the MVP.
+| `report_reviewed` | The student who reported | An admin resolves or dismisses the report. A suspended or deleted student gets nothing. |
+
+Reports go to the admin queue. The admin gets no bell notification. The notice to the reporter never holds the admin note, the action, or the admin's name.
 
 ### B2. Notification `payload` keys (same for every type)
 
@@ -169,7 +171,9 @@ Reports go to the admin queue. They do **not** send a bell notification in the M
 | `group_id` | The group this is about |
 | `group_title` | The group name, for display |
 | `message` | A short sentence for the bell list |
-| `related_id` | The request, session, or post id. For `became_leader` and `group_status_changed` it is the group id. |
+| `related_id` | The request, session, or post id. For `became_leader` and `group_status_changed` it is the group id. For `report_reviewed` it is the report id. |
+
+For `report_reviewed` about a user, `group_id` and `group_title` are empty (`null`).
 
 ### B3. `reports.reason` (5 values)
 
@@ -243,6 +247,13 @@ This word is not saved in the database. The admin reports page sends it in the a
 | `all` | Show reports of every status |
 
 The other allowed words are the three in A10. Without `status`, only `open` reports are shown.
+
+The page can also send a sort word (`?sort=newest`). Any other word is refused with `400`.
+
+| Value | Meaning |
+|---|---|
+| `oldest` | Oldest report first (the default) |
+| `newest` | Newest report first |
 
 ---
 

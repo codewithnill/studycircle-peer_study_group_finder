@@ -26,6 +26,8 @@ import {
 } from "@/lib/profile";
 // borrows the shape of the own profile.
 import type { OwnProfile } from "@/types/profile";
+// borrows the small drawings of the buttons.
+import { CloseIcon, CheckIcon } from "@/components/ui/icons";
 
 // the choices of the two dropdowns.
 const DEPARTMENT_OPTIONS: SelectOption[] = [
@@ -165,10 +167,12 @@ export function ProfileForm({ profile, onClose, onSaved }: ProfileFormProps) {
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} disabled={isBusy} className={buttonStyles({ variant: "ghost" })}>
+        <button type="button" onClick={onClose} disabled={isBusy} className={buttonStyles({ variant: "outline" })}>
+          <CloseIcon className="h-4 w-4 text-danger" />
           Cancel
         </button>
         <button type="submit" disabled={isBusy} className={buttonStyles()}>
+          <CheckIcon className="h-5 w-5" />
           {isBusy ? "Saving..." : "Save changes"}
         </button>
       </div>

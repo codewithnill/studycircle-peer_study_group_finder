@@ -2,7 +2,7 @@
 
 **What this file is for:** login and security, shared app setup, auth tests, profiles, and the subject and level lists.
 
-**Last change (29 December 2026):** the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the notes that said the admin routes for subjects and levels were still to come now point to `nestjs_setup_5_admin.md`. Before that (26 December 2026), the note about the academic year now matches the current schema file. Before that, the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
+**Last change (30 December 2026):** the email of a deleted account is now free again. Before that (29 December 2026): the table of setup files now lists `nestjs_setup_9_account_security.md` and Step 134. Before that (29 December 2026), the table of setup files now lists Step 126 of the admin file. Before that (28 December 2026), the table of setup files now lists the admin file up to Step 122 and the new `nestjs_setup_6_reviews.md`. Before that (27 December 2026), the notes that said the admin routes for subjects and levels were still to come now point to `nestjs_setup_5_admin.md`. Before that (26 December 2026), the note about the academic year now matches the current schema file. Before that, the links to the API shape file now use its new name, `studycircle_api_shape.md`. Before that, this file was split out of the old single backend setup file, `nestjs_setup_v11.md`. No setup step, command, warning, or rule was rewritten. Commit notes were removed.
 
 ## The Backend Setup Files
 
@@ -307,7 +307,7 @@ These are known and accepted for the MVP. Write the important ones in the README
 
 | Limit | Plain-English explanation |
 |---|---|
-| `users.email` is unique across deleted rows too | A deleted person cannot register again with the same email. This needs a later schema change. |
+| `users.email` is unique across deleted rows too | Solved on 30 December 2026: deleting an account swaps its email for a placeholder made from the id, so the real address can sign up again. See Step 136 in `nestjs_setup_5_admin.md`. |
 | Register tells a stranger whether an email has an account | A usable sign-up form needs to say "This email is already registered". The rate limit slows guessing. |
 | Old and expired rows pile up in `refresh_tokens` | A cleanup job is a later item. |
 | No index on `refresh_tokens.user_id` | Add one if the table grows. |

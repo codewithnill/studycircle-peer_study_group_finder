@@ -14,7 +14,7 @@ import { NotificationIcon } from "@/components/notifications/notification-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { CheckIcon, DoubleTickIcon, TrashIcon, UnreadIcon } from "@/components/ui/icons";
+import { BackIcon, CheckIcon, DoubleTickIcon, SearchIcon, TrashIcon, UnreadIcon, ChevronRightIcon } from "@/components/ui/icons";
 // borrows the name with a hover card.
 import { StudentNameWithCard } from "@/components/admin/user-hover-card";
 // borrows the "are you sure?" popup.
@@ -74,8 +74,13 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
   // the student's name is everything before these words, in a join request only.
   const person = type === "join_request_received" ? Math.max(message.indexOf(" asked to join "), 0) : 0;
   const rest = message.slice(person);
+  // a report notice writes the group name after "in" or "the group". looking for those words too
+  // stops a short group name, like "team", from making the wrong word bold.
+  const isReport = type === "report_reviewed";
+  const before = isReport ? ([" in ", "the group "].find((words) => rest.includes(`${words}${group}`)) ?? "") : "";
   // where the group name starts in the rest of the sentence, or -1 when it is not there.
-  const at = group ? rest.indexOf(group) : -1;
+  const found = group ? rest.indexOf(`${before}${group}`) : -1;
+  const at = found >= 0 ? found + before.length : -1;
 
   return (
     <>
@@ -88,7 +93,8 @@ function Sentence({ item, onOpen }: { item: AppNotification; onOpen: () => void 
       {group && at >= 0 ? (
         <>
           {rest.slice(0, at)}
-          <Name href={group_id === null ? null : `/groups/${group_id}`} onClick={onOpen}>
+          {/* in a report notice the name is only bold, because pressing that notice only marks it as read. */}
+          <Name href={group_id === null || isReport ? null : `/groups/${group_id}`} onClick={onOpen}>
             {group}
           </Name>
           {rest.slice(at + group.length)}
@@ -120,7 +126,7 @@ function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
   ];
 
   return (
-    <li className={`group relative transition hover:bg-surface-raised ${item.is_read ? "" : "bg-surface-raised/70"}`}>
+    <li className={`group relative transition hover:bg-primary/10 ${item.is_read ? "" : "bg-surface-raised/70"}`}>
       {href ? (
         <Link href={href} onClick={onOpen} aria-label={label} className={cover} />
       ) : (
@@ -140,18 +146,15 @@ function Row({ item, onOpen, onUnread, onDelete }: RowProps) {
             {formatAgo(item.created_at)}
           </p>
         </div>
-        {!item.is_read && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />}
+        {!item.is_read && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent shadow-[0_0_10px_2px_rgba(34,211,238,0.6)]" />}
         {/* shown under the mouse, with the keyboard, and always on a phone. */}
         <RowMenu
           label="Notification options"
           items={choices}
           className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         />
-        {href && (
-          <span aria-hidden="true" className="shrink-0 text-xl text-muted">
-            ›
-          </span>
-        )}
+        {/* a row with nowhere to go keeps an unseen arrow, so the blue dots stay in one line. */}
+        <ChevronRightIcon className={`shrink-0 h-4 w-4 text-muted ${href ? "" : "invisible"}`} />
       </div>
     </li>
   );
@@ -278,7 +281,12 @@ export function NotificationList() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Notifications</h1>
-          <p className="text-muted">{unread > 0 ? `${unread} unread` : "News from your study groups."}</p>
+          {/* the unread number sits in a small cyan label. */}
+          {unread > 0 ? (
+            <p className="self-start rounded-full border border-accent/40 bg-accent/10 px-3 py-0.5 text-sm font-semibold text-accent">{unread} unread</p>
+          ) : (
+            <p className="text-muted">News from your study groups.</p>
+          )}
         </div>
         {hasUnread && (
           <button type="button" onClick={markAll} disabled={isMarking} className={`${buttonStyles({ variant: "outline" })} gap-2 disabled:opacity-50`}>
@@ -312,7 +320,7 @@ export function NotificationList() {
         <EmptyState
           title="No notifications yet"
           message="News about your groups and join requests will show here."
-          action={{ label: "Find groups", href: "/groups" }}
+          action={{ icon: <SearchIcon className="h-4 w-4" />, label: "Find groups", href: "/groups" }}
         />
       )}
 
@@ -321,19 +329,23 @@ export function NotificationList() {
         <EmptyState
           title="This page has no notifications"
           message="The page number is too big."
-          action={{ label: "Go to page 1", onClick: () => goToPage(1) }}
+          action={{ icon: <BackIcon className="h-4 w-4" />, label: "Go to page 1", onClick: () => goToPage(1) }}
         />
       )}
 
       {reply && reply.data.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/70">
+        // the card keeps its shape. it only gets a thin colored line on top and a soft glow.
+        <div className="overflow-hidden rounded-2xl border border-primary/30 bg-surface/70 shadow-[0_10px_30px_-18px_rgba(139,92,246,0.8)]">
+          <span aria-hidden="true" className="block h-1 bg-linear-to-r from-primary via-electric to-accent" />
+          <ul className="divide-y divide-line">
           {reply.data.map((item) => (
             <Row key={item.id} item={item} onOpen={() => openRow(item)} onUnread={() => void unreadRow(item)} onDelete={() => {
                 setDeleteError("");
                 setToDelete(item);
               }} />
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
 
       {reply && reply.data.length > 0 && (
@@ -342,6 +354,7 @@ export function NotificationList() {
       {toDelete && (
         <ConfirmDialog
           title="Delete this notification?"
+          icon="trash"
           detail="It is removed for good and cannot be brought back."
           confirmLabel="Delete"
           busyLabel="Deleting..."

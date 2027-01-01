@@ -12,7 +12,9 @@ import { cardLook } from "@/lib/avatar";
 // borrows the round picture of a person.
 import { UserAvatar } from "@/components/profile/user-avatar";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the drawing of one person.
+import { PersonIcon } from "@/components/ui/icons";
 // borrows the hook that downloads a private photo.
 import { usePhoto } from "@/hooks/use-photo";
 // borrows the call that reads the public profile of one person.
@@ -65,7 +67,8 @@ type CardData = { avatar: string | null; cover: string | null; subjects: string 
  */
 export function ViewProfileButton({ user }: { user: AdminUser }) {
   return (
-    <Link href={`/users/${user.id}`} aria-label={`View profile of ${user.name}`} className={`${buttonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap`}>
+    <Link href={`/users/${user.id}`} aria-label={`View profile of ${user.name}`} className={`${flatButtonStyles({ variant: "outline", size: "sm" })} whitespace-nowrap`}>
+      <PersonIcon className="h-4 w-4 text-accent" />
       View profile
     </Link>
   );

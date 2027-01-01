@@ -1,6 +1,8 @@
 // "use client" must be the very first line. this part has boxes and buttons.
 "use client";
 
+// borrows the line drawings of the study hub, for the icons of the two buttons.
+import { HubIcon } from "@/components/dashboard/hub-look";
 // borrows the shared button look, the error lines, and the shared one line text box.
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FieldMessages, FormField } from "@/components/ui/form-field";
@@ -32,6 +34,10 @@ type QuestionsEditorProps = {
  * it keeps nothing itself: the form holds the list.
  */
 export function QuestionsEditor({ questions, errors, onChange }: QuestionsEditorProps) {
+  // with no question yet, one empty box still shows. it is only on screen:
+  // the form's list stays empty until something is typed, so an untouched box is never sent or checked.
+  const shown = questions.length === 0 ? [""] : questions;
+
   return (
     // "role=group" tells a screen reader that these boxes belong together, under one name.
     // there is no border around them, so they look like every other field of the form.
@@ -44,7 +50,7 @@ export function QuestionsEditor({ questions, errors, onChange }: QuestionsEditor
         <p className="text-xs text-muted">Students answer these when they ask to join. Up to {JOIN_QUESTIONS_MAX}.</p>
       </div>
 
-      {questions.map((question, index) => (
+      {shown.map((question, index) => (
         // the place in the list is the key, because a question has no id while it is typed.
         <div key={index} className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
@@ -57,19 +63,24 @@ export function QuestionsEditor({ questions, errors, onChange }: QuestionsEditor
               value={question}
               errors={errors[`questions_${index}`]}
               // "map" copies the list and swaps only this question.
-              onChange={(event) => onChange(questions.map((old, place) => (place === index ? event.target.value : old)))}
+              onChange={(event) => onChange(shown.map((old, place) => (place === index ? event.target.value : old)))}
             />
           </div>
-          <button
-            type="button"
-            // "filter" copies the list without this question.
-            onClick={() => onChange(questions.filter((_, place) => place !== index))}
-            aria-label={`Remove question ${index + 1}`}
-            // the top margin lines the button up with the box, under its label.
-            className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end sm:mt-7 sm:self-start`}
-          >
-            Remove
-          </button>
+          {/* the box that shows before anything is typed has nothing to remove. */}
+          {questions.length > 0 && (
+            <button
+              type="button"
+              // "filter" copies the list without this question.
+              onClick={() => onChange(questions.filter((_, place) => place !== index))}
+              aria-label={`Remove question ${index + 1}`}
+              // the top margin lines the button up with the box, under its label.
+              // only the icon is red, so the button stays calm. the "!" makes a class win over the shared button classes.
+              className={`${buttonStyles({ variant: "outline", size: "sm" })} self-end rounded-md! sm:mt-7 sm:self-start`}
+            >
+              <span className="text-danger"><HubIcon name="trash" className="h-4 w-4" /></span>
+              Remove
+            </button>
+          )}
         </div>
       ))}
 
@@ -77,13 +88,14 @@ export function QuestionsEditor({ questions, errors, onChange }: QuestionsEditor
       <FieldMessages id="group-questions" errors={errors.questions} />
 
       <div className="flex flex-wrap items-center gap-3">
-        {questions.length < JOIN_QUESTIONS_MAX && (
-          <button type="button" onClick={() => onChange([...questions, ""])} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            + Add question
+        {shown.length < JOIN_QUESTIONS_MAX && (
+          <button type="button" onClick={() => onChange([...shown, ""])} className={`${buttonStyles({ variant: "outline", size: "sm" })} rounded-md!`}>
+            <HubIcon name="plus" className="h-4 w-4" />
+            Add question
           </button>
         )}
         <span className="text-xs text-muted">
-          {questions.length} of {JOIN_QUESTIONS_MAX}
+          {shown.length} of {JOIN_QUESTIONS_MAX}
         </span>
       </div>
     </div>

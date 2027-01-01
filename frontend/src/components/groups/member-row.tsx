@@ -2,11 +2,12 @@
 "use client";
 
 // borrows the shared button look, the "are you sure?" box, and the three dots picture.
-// borrows Link, to move between pages without a full reload.
-import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the name that opens a profile and shows a small card on hover.
+import { StudentNameWithCard } from "@/components/admin/user-hover-card";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { ConfirmBox } from "@/components/ui/confirm-box";
-import { DotsIcon } from "@/components/ui/icons";
+// borrows the three dots picture and the pictures of the two actions.
+import { DotsIcon, PersonRemoveIcon, PersonUpIcon } from "@/components/ui/icons";
 // borrows the circle of a person: the photo, or colored letters.
 import { PersonAvatar } from "@/components/profile/person-avatar";
 // borrows the shape of one member. "import type" loads no running code.
@@ -58,11 +59,10 @@ export function MemberRow({
         <PersonAvatar userId={member.user_id} name={member.name} className="h-10 w-10" />
         {/* "min-w-0" lets a long name wrap, in place of pushing the row wider. */}
         <div className="min-w-0 flex-1">
-          {/* the name opens the public profile of the member. */}
+          {/* the name opens the public profile of the member, and shows a small card on hover.
+              nothing else happens on a click, so "onClick" is empty. */}
           <p className="text-sm font-semibold wrap-break-word">
-            <Link href={`/users/${member.user_id}`} className="transition hover:text-accent">
-              {member.name}
-            </Link>
+            <StudentNameWithCard id={member.user_id} name={member.name} className="transition hover:text-accent" onClick={() => {}} />
           </p>
           {details && <p className="text-xs wrap-break-word text-muted">{details}</p>}
         </div>
@@ -89,10 +89,13 @@ export function MemberRow({
       {/* the two actions. they give way to the question after a press. */}
       {canManage && isOpen && asking === null && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => onAsk("handover")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={() => onAsk("handover")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            {/* the picture comes before the words, so the button can be found at a glance. */}
+            <PersonUpIcon className="h-4 w-4 text-primary" />
             Make leader
           </button>
-          <button type="button" onClick={() => onAsk("remove")} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={() => onAsk("remove")} className={flatButtonStyles({ variant: "outline", size: "sm" })}>
+            <PersonRemoveIcon className="h-4 w-4 text-danger" />
             Remove
           </button>
         </div>
@@ -101,6 +104,8 @@ export function MemberRow({
       {canManage && asking === "handover" && (
         <ConfirmBox
           question={`Make ${member.name} the leader?`}
+          // handing over removes nothing, so the box is violet.
+          tone="primary"
           detail="This happens at once. You stay in the group as a member."
           cancelLabel="Cancel"
           confirmLabel="Yes, make leader"

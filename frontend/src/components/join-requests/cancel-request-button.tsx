@@ -4,7 +4,11 @@
 // useState remembers a value between draws.
 import { useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { buttonStyles, flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { CloseIcon } from "@/components/ui/icons";
+// borrows the one message box of the app.
+import { MessagePopup } from "@/components/ui/message-popup";
 // borrows the error helpers.
 import { getErrorMessage, getErrorStatus } from "@/lib/api-error";
 // borrows the api call that takes a request back.
@@ -20,12 +24,14 @@ type CancelRequestButtonProps = {
   onCancelled: (request: MyJoinRequest) => void;
   // runs when the request was already answered or is gone, so the page can load fresh facts.
   onOutOfDate: (message: string) => void;
+  // small corners. the group header card leaves this out, so its button stays round.
+  isFlat?: boolean;
 };
 
 /**
  * the "cancel request" button. it asks "are you sure?" in the same place before it cancels.
  */
-export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutOfDate }: CancelRequestButtonProps) {
+export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutOfDate, isFlat = false }: CancelRequestButtonProps) {
   // true while the question is on screen.
   const [isAsking, setIsAsking] = useState(false);
   // true while the server is working.
@@ -56,32 +62,26 @@ export function CancelRequestButton({ requestId, groupTitle, onCancelled, onOutO
 
   return (
     <div className="flex flex-col gap-2">
-      {isAsking ? (
-        <div role="group" aria-label="Confirm cancel" className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">Cancel this request?</span>
-          <button type="button" onClick={cancel} disabled={isBusy} className={buttonStyles({ variant: "outline", size: "sm" })}>
-            {isBusy ? "Cancelling..." : "Yes, cancel"}
-          </button>
-          <button
-            type="button"
-            // the focus starts on the safe choice.
-            autoFocus
-            onClick={() => setIsAsking(false)}
-            disabled={isBusy}
-            className={buttonStyles({ variant: "ghost", size: "sm" })}
-          >
-            Keep it
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setIsAsking(true)}
-          aria-label={`Cancel request for ${groupTitle}`}
-          className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}
-        >
-          Cancel request
-        </button>
+      <button
+        type="button"
+        onClick={() => setIsAsking(true)}
+        aria-label={`Cancel request for ${groupTitle}`}
+        className={`${(isFlat ? flatButtonStyles : buttonStyles)({ variant: "outline", size: "sm" })} self-start`}
+      >
+        <CloseIcon className="h-4 w-4 text-danger" />
+        Cancel request
+      </button>
+      {isAsking && (
+        <MessagePopup
+          title="Cancel this request?"
+          detail={`The leader of ${groupTitle} will not see it any more.`}
+          cancelLabel="Keep it"
+          confirmLabel="Yes, cancel"
+          busyLabel="Cancelling..."
+          isBusy={isBusy}
+          onCancel={() => setIsAsking(false)}
+          onConfirm={cancel}
+        />
       )}
       {error && (
         <p role="alert" className="text-xs text-danger">

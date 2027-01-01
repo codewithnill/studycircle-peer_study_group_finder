@@ -5,6 +5,8 @@
 import { CancelRequestButton } from "@/components/join-requests/cancel-request-button";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { RetryIcon, SendIcon } from "@/components/ui/icons";
 // borrows the type of the join logic. "import type" loads no running code.
 import type { JoinRequestControls } from "@/hooks/use-join-request";
 // borrows the shape of a group.
@@ -37,6 +39,7 @@ export function JoinAction({ group, join }: JoinActionProps) {
       <div role="alert" className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-danger">{lookup.message}</p>
         <button type="button" onClick={join.retry} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          <RetryIcon className="h-4 w-4 text-accent" />
           Try again
         </button>
       </div>
@@ -89,6 +92,7 @@ export function JoinAction({ group, join }: JoinActionProps) {
       // only one gradient button at a time: while the card is open, "send request" is the main one.
       className={buttonStyles({ variant: join.isOpen ? "outline" : "primary" })}
     >
+      <SendIcon className={`h-4 w-4 ${join.isOpen ? "text-primary" : ""}`} />
       {request?.status === "rejected" ? "Ask again" : "Ask to join"}
     </button>
   );

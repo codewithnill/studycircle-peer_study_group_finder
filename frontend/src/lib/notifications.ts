@@ -59,6 +59,8 @@ export async function markAllNotificationsRead(): Promise<void> {
 export function notificationHref({ type, group_id, related_id }: AppNotification): string | null {
   // a rejected person is not a member, so the own list of requests shows the reply of the leader.
   if (type === "join_request_rejected") return "/requests";
+  // there is no page for own reports, so pressing the notice only marks it as read.
+  if (type === "report_reviewed") return null;
   if (group_id === null) return null;
   const group = `/groups/${group_id}`;
 

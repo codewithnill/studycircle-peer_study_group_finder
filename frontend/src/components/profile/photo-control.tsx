@@ -5,11 +5,15 @@
 // and useState (remember a value).
 import { useEffect, useId, useRef, useState } from "react";
 // borrows the shared button look.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the pictures of the "upload" and "remove" rows.
+import { CheckIcon, CloseIcon, TrashIcon, UploadIcon } from "@/components/ui/icons";
 // borrows the shape of the photo logic. "typeof" reads it from the hook, so the two always match.
 import type { usePhotoEditor } from "@/hooks/use-photo-editor";
 // borrows the ids used by the completeness card to jump to a button.
 import { PROFILE_TARGETS, type PhotoKind } from "@/lib/profile";
+// borrows the shared menu looks, so every menu looks the same.
+import { MENU_BOX, MENU_ITEM, MENU_DANGER } from "@/components/ui/row-menu";
 
 type PhotoMenuProps = {
   kind: PhotoKind;
@@ -18,14 +22,11 @@ type PhotoMenuProps = {
 };
 
 // a dark see-through backing keeps the words readable on top of any photo.
-const BACKING = "rounded-xl bg-background/85";
-// one row of the small menu.
-const ITEM = "w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition hover:bg-surface-raised";
-
+const BACKING = "rounded-md bg-background/85";
 // the small camera drawing.
-function CameraIcon() {
+function CameraIcon({ className = "" }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className="h-4.5 w-4.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className={`h-4.5 w-4.5 ${className}`}>
       <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z" />
     </svg>
   );
@@ -89,11 +90,11 @@ export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
           onClick={() => setIsOpen((open) => !open)}
           className={
             isCover
-              ? buttonStyles({ variant: "outline", size: "sm" })
+              ? flatButtonStyles({ variant: "outline", size: "sm" })
               : "flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary/60 bg-surface text-foreground transition hover:border-accent hover:text-accent"
           }
         >
-          <CameraIcon />
+          <CameraIcon className={isCover ? "text-accent" : ""} />
           {isCover && "Edit cover"}
         </button>
       </span>
@@ -102,29 +103,32 @@ export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
         <div
           id={panelId}
           // from 640px the cover button sits at the bottom of the cover, so its menu opens upwards. others open downwards.
-          className={`absolute z-20 w-52 rounded-xl border border-line bg-surface p-1.5 text-left text-foreground shadow-glow ${
+          className={`absolute z-20 w-56 text-left text-foreground ${MENU_BOX} ${
             isCover ? "top-full right-0 mt-2 sm:top-auto sm:bottom-full sm:mt-0 sm:mb-2" : "top-full left-1/2 mt-2 -translate-x-1/2"
           }`}
         >
           <button
             type="button"
-            className={ITEM}
+            className={MENU_ITEM}
             onClick={() => {
               setIsOpen(false);
               inputRef.current?.click();
             }}
           >
+            {/* a camera for changing a photo, and an upward arrow for the first upload. */}
+            {hasPhoto ? <CameraIcon /> : <UploadIcon className="h-4.5 w-4.5" />}
             {hasPhoto ? "Change photo" : "Upload photo"}
           </button>
           {hasPhoto && (
             <button
               type="button"
-              className={`${ITEM} text-danger`}
+              className={`${MENU_ITEM} ${MENU_DANGER}`}
               onClick={() => {
                 setIsOpen(false);
                 editor.askRemove();
               }}
             >
+              <TrashIcon className="h-4.5 w-4.5" />
               Remove photo
             </button>
           )}
@@ -139,7 +143,8 @@ export function PhotoMenu({ kind, hasPhoto, editor }: PhotoMenuProps) {
 export function PhotoSave({ editor }: { editor: ReturnType<typeof usePhotoEditor> }) {
   return (
     <div className="flex flex-wrap justify-center gap-2">
-      <button type="button" autoFocus onClick={() => editor.upload()} disabled={editor.isBusy} className={buttonStyles({ size: "sm" })}>
+      <button type="button" autoFocus onClick={() => editor.upload()} disabled={editor.isBusy} className={flatButtonStyles({ size: "sm" })}>
+        <CheckIcon className="h-4 w-4" />
         {editor.isBusy ? "Uploading..." : `Save ${editor.word}`}
       </button>
       <span className={BACKING}>
@@ -147,8 +152,9 @@ export function PhotoSave({ editor }: { editor: ReturnType<typeof usePhotoEditor
           type="button"
           onClick={editor.cancel}
           disabled={editor.isBusy}
-          className={buttonStyles({ variant: "outline", size: "sm" })}
+          className={flatButtonStyles({ variant: "outline", size: "sm" })}
         >
+          <CloseIcon className="h-4 w-4 text-danger" />
           Cancel
         </button>
       </span>

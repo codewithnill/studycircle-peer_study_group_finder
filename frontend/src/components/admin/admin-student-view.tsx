@@ -13,7 +13,7 @@ import { ProfileHero } from "@/components/profile/profile-hero";
 import { StatCard } from "@/components/admin/stat-card";
 import { Pill, type Tone } from "@/components/admin/table-parts";
 // borrows the shared pieces.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -23,6 +23,8 @@ import { cardLook } from "@/lib/avatar";
 import { formatDay, useAdminData } from "@/lib/admin";
 // borrows the shapes of the replies.
 import type { AdminStudent, AdminStudentGroup, GroupStatus, Paged } from "@/types/admin";
+// borrows the small drawings of the buttons.
+import { BackIcon } from "@/components/ui/icons";
 
 // how many groups one page shows.
 const GROUPS_PER_PAGE = 5;
@@ -119,8 +121,9 @@ export function AdminStudentView({ userId }: { userId: string }) {
   const student = data?.data;
 
   const back = (
-    <Link href="/admin/users" className={`${buttonStyles({ variant: "outline", size: "sm" })} self-start`}>
-      ← Back to users
+    <Link href="/admin/users" className={`${flatButtonStyles({ variant: "outline", size: "sm" })} self-start`}>
+      <BackIcon className="h-4 w-4 text-accent" />
+      Back to users
     </Link>
   );
 

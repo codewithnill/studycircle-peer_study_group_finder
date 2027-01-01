@@ -3,7 +3,9 @@
 // borrows react's tools for memory and for running code after the screen is drawn.
 import { useEffect, useState } from "react";
 // borrows the shared button look and the shared loading and error cards.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the drawings on the buttons.
+import { DocumentIcon, SelectManyIcon, SheetIcon, CheckIcon } from "@/components/ui/icons";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the shared tick box.
@@ -126,12 +128,13 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
           Attendance: {came.length} of {members.length} present
         </p>
         {!isArchived && (
-          <button type="button" disabled={isSaving} className={buttonStyles({ variant: "ghost", size: "sm" })}
+          <button type="button" disabled={isSaving} className={flatButtonStyles({ variant: "outline", size: "sm" })}
             onClick={() => {
               setCame(members.map((member) => member.user_id));
               setIsDirty(true);
               setNotice(null);
             }}>
+            <SelectManyIcon className="h-4 w-4 text-primary" />
             Select all
           </button>
         )}
@@ -170,16 +173,19 @@ export function AttendancePanel({ sessionId, groupId, isArchived, timeFormat, on
 
       <div className="flex flex-wrap gap-2">
         {!isArchived && (
-          <button type="button" onClick={save} disabled={isSaving} className={buttonStyles({ size: "sm" })}>
+          <button type="button" onClick={save} disabled={isSaving} className={flatButtonStyles({ size: "sm" })}>
+            <CheckIcon className="h-4 w-4" />
             {isSaving ? "Saving..." : "Save attendance"}
           </button>
         )}
-        <button type="button" disabled={!canExport} className={buttonStyles({ variant: "outline", size: "sm" })}
+        <button type="button" disabled={!canExport} className={flatButtonStyles({ variant: "outline", size: "sm" })}
           onClick={() => downloadExcel(session, members, timeFormat)}>
+          <SheetIcon className="h-4 w-4 text-emerald-400" />
           Download Excel
         </button>
-        <button type="button" disabled={!canExport || isMakingPdf} className={buttonStyles({ variant: "outline", size: "sm" })}
+        <button type="button" disabled={!canExport || isMakingPdf} className={flatButtonStyles({ variant: "outline", size: "sm" })}
           onClick={() => savePdf(session, members)}>
+          <DocumentIcon className="h-4 w-4 text-danger" />
           {isMakingPdf ? "Making PDF..." : "Download PDF"}
         </button>
       </div>

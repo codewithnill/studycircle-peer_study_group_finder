@@ -2,16 +2,16 @@
 
 **What this file is for:** the admin-only pages: the guard, the dashboard with its graphs, the users and groups tables, the student view, subjects and levels, the reports queue, moderation actions, impact numbers, and the activity log.
 
-**Last change (29 December 2026):** added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
+**Last change (1 January 2027):** added the search box of the groups table and the fixed buttons of the join questions popup (Decision 67, Step 55). Before that (30 December 2026): added the sort list of the reports queue, icons in the row menus, and the new popup style. Before that (29 December 2026): added the join questions popup of the groups table (Decision 63, Step 51). Before that (29 December 2026):** added Part 12: the reports queue, the admin actions, the flag filter, the impact numbers, and the activity log. Before that (28 December 2026), first version, with Part 11.
 
 ## The Frontend Setup Files
 
 | File | Decisions | Steps |
 |---|---|---|
-| `nextjs_setup_1_foundation.md` | 6 to 21 | 1 to 22 |
-| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62 | 23 to 30, 43 to 44, 50 |
-| `nextjs_setup_3_study_tools.md` | 32 to 43, 57 | 31 to 35, 45 |
-| `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61, 63 | 36 to 42, 46 to 49, 51 |
+| `nextjs_setup_1_foundation.md` | 6 to 21, 64 | 1 to 22, 52 |
+| `nextjs_setup_2_groups.md` | 22 to 31, 54 to 56, 62, 65 | 23 to 30, 43 to 44, 50, 53 |
+| `nextjs_setup_3_study_tools.md` | 32 to 43, 57, 66 | 31 to 35, 45, 54 |
+| `nextjs_setup_4_admin.md` (this file) | 44 to 53, 58 to 61, 63, 67 | 36 to 42, 46 to 49, 51, 55 |
 
 A Decision, Step, or Part named in the text may be in another file. Use the table above.
 
@@ -152,7 +152,7 @@ Then check in the browser: the admin, a student on an admin address, a logged-ou
 
 | # | Question | Decision |
 |---|---|---|
-| 58 | How reports are handled | A table, oldest first, with "Report #" and the time. Open reports show first, and "All statuses" shows every one. A row opens a popup with a fixed top and bottom. Long text is cut, with "Show more". A note is needed to close a report |
+| 58 | How reports are handled | A table with "Report #" and the time, oldest first unless "Newest first" is chosen. Open reports show first, and "All statuses" shows every one. A row opens a popup with a fixed top and bottom. Long text is cut, with "Show more". A note is needed to close a report |
 | 59 | Actions on users and groups | A "⋯" menu on each row. Every action asks first in a popup, and most need a reason. Removed groups have "Restore". Admin accounts have no actions. The Groups page has a "Flag" filter |
 | 60 | Impact numbers | Four cards on the Dashboard, above the growth graph. A number with nothing to count says "Not enough data yet" |
 | 61 | Activity log | A timeline grouped by day, newest first, with filters for the action and the target. Each card has its action colour, the target name, the reason, the admin, and the time |
@@ -209,3 +209,37 @@ No package was added. **Checks that passed:** `npm run lint` and `npm run build`
 | `components/admin/action-menu.tsx` | A slightly wider menu |
 
 **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Sort, Menu Icons, and Popups (30 December 2026)
+
+**What problem this solves:** the admin can handle the oldest report first, and can also find a new one quickly.
+
+| Part | Rule |
+|---|---|
+| Sort list | A fourth box beside Status, Type, and Reason: "Oldest first" (the default) or "Newest first". "Newest first" is kept in the address as `?sort=newest`. A new choice starts at page 1 |
+| Groups and users | No sort list. Both stay newest first |
+| Menu icons | `components/admin/menu-icons.tsx`: Suspend, Unsuspend, Delete account, View group questions, Restore, Flag for later, Remove flag, and Remove group |
+| Question popup | Now the shared `components/ui/message-popup.tsx` |
+| Report popup | A colored top line and the round picture style. The ✕ and the bottom buttons stay in place |
+| Join questions popup | The same picture style, with the group, subject, and leader under the title, and a full width "Close". The whole popup scrolls |
+
+No package was added. **Checks that passed:** `npm run lint` and `npm run build`.
+
+## Decision 67 and Step 55 — Group search and the join questions popup (1 January 2027)
+
+**What problem this solves:** the admin finds one study group among many without turning pages.
+
+| Part | Rule |
+|---|---|
+| Search box | First in the filter row of `/admin/groups`, like on the users page. It searches the group name, the topic, and the leader's name |
+| Typing | The search runs after a pause of 0.4 seconds. The word is kept in the address as `?q=`, and a new search starts at page 1 |
+| Clear filters | Empties the box and all three filters |
+| Join questions popup | Only the middle scrolls. The cross stays at the top and "Close" stays at the bottom. This replaces "The whole popup scrolls" above |
+
+| File (in `src/`) | Job |
+|---|---|
+| `components/admin/groups-table.tsx` | The search box |
+| `lib/admin.ts` | `GROUP_SEARCH_MAX` (255), the same as the backend limit |
+| `components/admin/join-questions-dialog.tsx` | The fixed bottom part |
+
+**Check it:** search part of a title, a topic, and a leader's name. Then open the questions of a group that has five, in a short window, and scroll.

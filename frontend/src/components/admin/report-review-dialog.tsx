@@ -8,9 +8,11 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { PersonLink } from "@/components/admin/user-hover-card";
 // borrows the shared button look, text box, states, and the warning picture.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the shared top part of every popup.
+import { PopupTop } from "@/components/ui/message-popup";
 import { ErrorState } from "@/components/ui/error-state";
 import { TextAreaField } from "@/components/ui/form-field";
-import { WarningIcon } from "@/components/ui/icons";
+import { BanIcon, CheckIcon, WarningIcon } from "@/components/ui/icons";
 import { LoadingState } from "@/components/ui/loading-state";
 // borrows the part that folds a long text behind a "show more" button.
 import { ShowMore } from "@/components/ui/show-more";
@@ -25,6 +27,8 @@ import { formatTime } from "@/lib/chat-time";
 import { REPORT_REASONS } from "@/lib/reports";
 // borrows the data shapes. "import type" loads no running code.
 import type { AdminReportDetail, ResolveAction } from "@/types/admin";
+// borrows the shared close button, so every popup closes the same way.
+import { CloseButton } from "@/components/ui/close-button";
 
 // the same limit as the server: 500 characters.
 const NOTE_MAX = 500;
@@ -204,33 +208,31 @@ export function ReportReviewDialog({ reportId, onClose, onDone }: ReportReviewDi
       // the popup is at most 80% of the screen height, and never taller than 34rem.
       // it is a column: the title and the buttons stay still, and only the middle scrolls.
       // "open:flex" sets the column only while open, so a closed popup stays hidden.
-      className="m-auto max-h-[min(80dvh,34rem)] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-primary/70 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 open:flex"
+      className="m-auto max-h-[min(80dvh,34rem)] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-primary/60 bg-surface p-0 text-sm text-foreground shadow-glow backdrop:bg-black/70 open:flex"
     >
-      {/* "shrink-0" stops the title bar from being squeezed. */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-2.5">
-        <h2 id={`${id}-title`} className="font-display text-lg font-semibold">
-          Report #{reportId}
-        </h2>
-        <button type="button" onClick={onClose} disabled={sending !== null} aria-label="Close"
-          className="rounded-lg px-2 text-lg text-muted hover:text-foreground disabled:opacity-50">
-          ✕
-        </button>
-      </div>
+      {/* the colored line at the top, and the close button. both stay still. */}
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
+      <CloseButton onClick={onClose} disabled={sending !== null} className="absolute top-3 right-3 z-10" />
 
       {/* the scrolling middle. "min-h-0" lets it become smaller than its content. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 py-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pt-8 pb-3">
+        {/* the top part scrolls with the rest, so the choices get more room. */}
+        <div className="flex shrink-0 flex-col items-center gap-3">
+          <PopupTop titleId={`${id}-title`} title={`Report #${reportId}`} icon="flag"
+            detail={report && (
+              <span className="text-xs">
+                {REPORT_REASONS.find((item) => item.value === report.reason)?.label ?? report.reason}
+                {/* safety: who sent a report is shown to admins only. */}
+                {" · sent by "}
+                <PersonLink person={report.reporter} />
+                {` · Reported ${formatDay(report.created_at)}, ${formatTime(report.created_at)}`}
+              </span>
+            )} />
+        </div>
         {error && <ErrorState title="Could not load the report" message={error} onRetry={reload} />}
         {!error && !report && <LoadingState />}
         {!error && report && (
           <>
-            <p className="text-xs text-muted">
-              {REPORT_REASONS.find((item) => item.value === report.reason)?.label ?? report.reason}
-              {/* safety: who sent a report is shown to admins only. */}
-              {" · sent by "}
-              <PersonLink person={report.reporter} />
-              {` · Reported ${formatDay(report.created_at)}, ${formatTime(report.created_at)}`}
-            </p>
-
             <section className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-accent">The reported {report.target_type}</h3>
               <ReportedContent report={report} />
@@ -314,11 +316,14 @@ export function ReportReviewDialog({ reportId, onClose, onDone }: ReportReviewDi
               {formError}
             </p>
           )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={() => void send("dismiss")} disabled={sending !== null} className={buttonStyles({ variant: "outline", size: "sm" })}>
+          {/* both buttons share the width. */}
+          <div className="flex flex-wrap gap-2.5">
+            <button type="button" onClick={() => void send("dismiss")} disabled={sending !== null} className={`${buttonStyles({ variant: "outline" })} flex-1`}>
+              <BanIcon className="h-4 w-4 text-accent" />
               {sending === "dismiss" ? "Dismissing..." : "Dismiss report"}
             </button>
-            <button type="button" onClick={() => void send("resolve")} disabled={sending !== null} className={buttonStyles({ size: "sm" })}>
+            <button type="button" onClick={() => void send("resolve")} disabled={sending !== null} className={`${buttonStyles()} flex-1`}>
+              <CheckIcon className="h-4 w-4" />
               {sending === "resolve" ? "Resolving..." : "Resolve"}
             </button>
           </div>

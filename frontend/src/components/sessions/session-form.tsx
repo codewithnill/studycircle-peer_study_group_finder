@@ -4,6 +4,10 @@
 import { useState, type FormEvent } from "react";
 // borrows the shared button look.
 import { buttonStyles } from "@/components/ui/button-styles";
+// borrows the small line drawings, for the plain plus sign.
+import { HubIcon } from "@/components/dashboard/hub-look";
+// borrows the drawings on the buttons.
+import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 // borrows the shared date field, dropdown, and text boxes, so this form looks like every other form.
 import { DatePicker } from "@/components/ui/date-picker";
 import { FormField, TextAreaField } from "@/components/ui/form-field";
@@ -206,9 +210,11 @@ export function SessionForm({ session, defaultMode, timeFormat, onSubmit, onCanc
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={isSaving || isUnchanged} className={buttonStyles()}>
+          {session ? <CheckIcon className="h-4 w-4" /> : <HubIcon name="plus" className="h-4 w-4" />}
           {isSaving ? "Saving..." : session ? "Save changes" : "Create session"}
         </button>
-        <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "ghost" })}>
+        <button type="button" disabled={isSaving} onClick={onCancel} className={buttonStyles({ variant: "outline" })}>
+          <CloseIcon className="h-4 w-4 text-danger" />
           Close
         </button>
         {isUnchanged && <span className="text-xs text-muted">No changes yet.</span>}

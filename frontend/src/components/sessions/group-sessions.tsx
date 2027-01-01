@@ -8,7 +8,9 @@ import { useSearchParams } from "next/navigation";
 import { SessionCard } from "@/components/sessions/session-card";
 import { SessionForm } from "@/components/sessions/session-form";
 // borrows the shared button look, states, and page numbers.
-import { buttonStyles } from "@/components/ui/button-styles";
+import { flatButtonStyles } from "@/components/ui/button-styles";
+// borrows the small line drawings, for the plain plus sign.
+import { HubIcon } from "@/components/dashboard/hub-look";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -230,8 +232,9 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
           </div>
         </div>
         {isLeaderActive && (
-          <button type="button" onClick={() => setEditing("new")} className={buttonStyles({ size: "sm" })}>
-            + New session
+          <button type="button" onClick={() => setEditing("new")} className={flatButtonStyles({ size: "sm" })}>
+            <HubIcon name="plus" className="h-4 w-4" />
+            New session
           </button>
         )}
       </div>
@@ -279,11 +282,12 @@ export function GroupSessions({ groupId, groupMode, isLeader, isArchived, when, 
       )}
 
       {current?.status === "ready" && current.list.length > 0 && (
-        <ul aria-label="Study sessions" className="flex flex-col gap-3">
-          {current.list.map((session) => (
+        <ul aria-label="Study sessions" className="flex flex-col gap-4">
+          {current.list.map((session, index) => (
             <li key={session.id} id={`session-${session.id}`}
-              className={highlightId === session.id ? "rounded-2xl ring-2 ring-accent ring-offset-4 ring-offset-background" : undefined}>
+              className={highlightId === session.id ? "rounded-xl ring-2 ring-accent ring-offset-4 ring-offset-background" : undefined}>
               <SessionCard session={session} now={now} timeFormat={timeFormat} isLeader={isLeader} isArchived={isArchived}
+                isFirst={index === 0} isLast={index === current.list.length - 1}
                 onEdit={() => {
                   setNotice(null);
                   setEditing(session);

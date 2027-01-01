@@ -2,7 +2,7 @@
 
 **What this file is for:** the "Contact us" section of the landing page and the links to it.
 
-**Last change (29 December 2026):** new file.
+**Last change (1 January 2027):** the contact card and the footer have a new look. Before that (29 December 2026): new file.
 
 **Related files:** `backend_setups/nestjs/nestjs_setup_8_contact_mail.md` (the routes), `studycircle_design_system.md` (Part 28).
 
@@ -64,8 +64,13 @@ npm run build
 
 By hand: open the landing page logged out, as a student, and as the admin, and send one message.
 
+## The New Look (1 January 2027)
+
+The contact card and the footer were redrawn. Who sees them, what is sent, and the states did not change.
+
 ## Change Log
 
 | Date | Change |
 |---|---|
 | 29 December 2026 | New file. |
+| 1 January 2027 | New look of the contact card and the footer. No behavior changed. |

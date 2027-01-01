@@ -23,6 +23,8 @@ import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/auth/password-field";
 // borrows the steps that light up, the same ones as on the forgot password page.
 import { ResetSteps } from "@/components/auth/reset-steps";
+// borrows the small drawings of the buttons.
+import { BackIcon, SendIcon } from "@/components/ui/icons";
 
 // the ids of the two boxes.
 const EMAIL_ID = "change-email-new";
@@ -152,6 +154,7 @@ export function ChangeEmailForm() {
               with your old email.
             </p>
             <Link href="/profile" className={`${buttonStyles()} w-full`}>
+              <BackIcon className="h-4 w-4" />
               Back to profile
             </Link>
           </>
@@ -205,6 +208,7 @@ export function ChangeEmailForm() {
             />
 
             <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>
+              <SendIcon className="h-4 w-4" />
               {isSending ? "Sending..." : "Send link"}
             </button>
           </form>

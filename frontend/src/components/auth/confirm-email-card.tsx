@@ -20,6 +20,8 @@ import { LinkCheckStatus } from "@/components/auth/link-check-status";
 import { useLinkCheck } from "@/hooks/use-link-check";
 // borrows the steps that light up.
 import { ResetSteps } from "@/components/auth/reset-steps";
+// borrows the small drawings of the buttons.
+import { CheckIcon, LoginIcon } from "@/components/ui/icons";
 
 // the three steps shown beside the card.
 const STEPS = [
@@ -144,11 +146,13 @@ export function ConfirmEmailCard({ token }: { token: string }) {
                   </div>
                 )}
                 <button type="button" onClick={() => void confirm()} disabled={isSending} className={`${buttonStyles()} w-full`}>
+                  <CheckIcon className="h-4 w-4" />
                   {isSending ? "Confirming..." : "Confirm new email"}
                 </button>
               </>
             ) : (
               <Link href="/login" className={`${buttonStyles()} w-full`}>
+                <LoginIcon className="h-4 w-4" />
                 Log in
               </Link>
             )}

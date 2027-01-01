@@ -2,7 +2,7 @@
 
 **What this file is for:** the log and the details of tests 201 onward, up to 300.
 
-**Last change (29 December 2026):** added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
+**Last change (1 January 2027):** added tests 271 to 275 for the group search of the admin. They are written but not done yet. Before that (30 December 2026): added tests 264 to 270 for report notices, report sorting, and freed emails. They are written but not done yet. Before that (29 December 2026): added tests 239 to 263 for password reset, password and email change, remember me, and the inbox. They are written but not done yet. Before that (29 December 2026), added tests 229 to 238 for the contact routes. They are written but not done yet. Before that (29 December 2026), added tests 215 to 228 for the join questions. They are written but not done yet. Before that (28 December 2026), new file, with tests 201 to 214 for reviews and the impact numbers.
 
 **The 100 test rule:** each test file holds 100 tests. The end of the file name shows the test numbers. New tests go in the newest test file.
 
@@ -19,6 +19,8 @@
 | 15 | Not done yet | 215 to 228 | Join questions. Written on 29 December 2026 from the code, and not run in Postman yet. A join request body no longer takes `message`, so send `{}` where an older test sends it. |
 | 16 | Not done yet | 229 to 238 | Contact routes. Written on 29 December 2026 from the code, and not run in Postman yet. Each contact route allows 3 calls in 10 minutes. |
 | 17 | Not done yet | 239 to 263 | Account security, remember me, and the messages inbox. Written on 29 December 2026 from the code, and not run in Postman yet. Test 263 removes Rafi from the round 17 group. |
+| 18 | Not done yet | 264 to 270 | Report notices, report sorting, and freed emails. Written on 30 December 2026 from the code, and not run in Postman yet. |
+| 19 | Not done yet | 271 to 275 | The group search of the admin. Written on 1 January 2027 from the code, and not run in Postman yet. |
 
 ## 7. Test Details
 
@@ -1163,3 +1165,198 @@ GET http://localhost:3000/api/v1/users/me/inbox
 **Expected:** status `200`. Group G is not in the list, and the unread total does not count it.
 
 ---
+
+---
+
+**Round 18 setup.** These steps have no number and need no image.
+
+1. As Anika (`student01`), create the group "Feedback Test Group" (as in the round 14 setup) and write its id down as **G**.
+2. Register `report.user18@example.com` with password `Correct-horse-9` and write its id down as **U**.
+3. Log in as Rafi (`student02`). Send `POST http://localhost:3000/api/v1/reports` with `{ "target_type": "user", "target_id": U, "reason": "spam" }` and write the id down as **R1**.
+4. As Rafi, send it again with `{ "target_type": "group", "target_id": G, "reason": "spam" }` and write the id down as **R2**.
+
+Login and register allow 5 calls per minute, so wait a minute after a `429`.
+
+### Test 264 — A resolved report tells the reporter
+
+**What it is for:** one notice, without the admin note.
+
+**Before:** log in as the admin, send the request, then log in as Rafi.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R1/resolve
+{ "action": "none", "note": "secret admin note 264" }
+
+GET http://localhost:3000/api/v1/users/me/notifications
+```
+
+**Expected:** status `200` for both. The newest notice has `type` `report_reviewed`, `group_id` and `group_title` null, `related_id` R1, and the message "Thanks for your report about a user. Our team reviewed it and handled it." The words "secret admin note 264" appear nowhere.
+
+---
+
+### Test 265 — A dismissed report tells the reporter
+
+**What it is for:** the other sentence, with the group name.
+
+**Before:** log in as the admin, send the request, then log in as Rafi.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R2/dismiss
+{ "note": "secret admin note 265" }
+
+GET http://localhost:3000/api/v1/users/me/notifications
+```
+
+**Expected:** the newest notice has `group_id` G and the message "Thanks for your report about the group Feedback Test Group. Our team reviewed it and found that no rule was broken." The admin note appears nowhere.
+
+---
+
+### Test 266 — A closed report sends no second notice
+
+**What it is for:** a report is decided once.
+
+**Before:** log in as the admin.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R2/dismiss
+{ "note": "again" }
+```
+
+**Expected:** status `409`, `This report is already closed`. As Rafi, the number of notices did not change.
+
+---
+
+### Test 267 — A suspended reporter gets nothing
+
+**What it is for:** no notice for a blocked account.
+
+**Before:** as Rafi, report user U again (`POST http://localhost:3000/api/v1/reports`, as in setup step 3) and write the id down as **R3**. In DBeaver run `UPDATE users SET status = 'suspended' WHERE id = 3;`. Log in as the admin.
+
+```text
+POST http://localhost:3000/api/v1/admin/reports/R3/dismiss
+{ "note": "checked" }
+```
+
+**Expected:** status `200`. In DBeaver, `SELECT count(*) FROM notifications WHERE type = 'report_reviewed' AND payload->>'related_id' = 'R3';` gives 0 (replace R3).
+
+**Cleanup:** `UPDATE users SET status = 'active' WHERE id = 3;`
+
+---
+
+### Test 268 — Newest reports first
+
+**What it is for:** the sort choice of the queue.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/reports?status=all&sort=newest
+```
+
+**Expected:** status `200`. R3 is above R2, and R2 is above R1. Without `sort`, the oldest report comes first.
+
+---
+
+### Test 269 — An unknown sort word
+
+**What it is for:** only two words are allowed.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/reports?sort=random
+```
+
+**Expected:** status `400`, with a `sort` field error.
+
+---
+
+### Test 270 — A deleted email can sign up again
+
+**What it is for:** the address is freed.
+
+**Before:** log in as the admin and delete user U with the first request. Then register the same email with the second.
+
+```text
+DELETE http://localhost:3000/api/v1/admin/users/U
+{ "reason": "test 270" }
+
+POST http://localhost:3000/api/v1/auth/register
+{ "name": "Report User", "email": "report.user18@example.com", "password": "Correct-horse-9" }
+```
+
+**Expected:** status `200`, then `201` with a new id.
+
+---
+
+**Round 19 setup.** No new data is needed. Log in as the admin, and pick one group from the list without a search. Write down a word of its title, a word of its topic, and its leader's first name.
+
+---
+
+### Test 271 — Search by group name
+
+**What it is for:** the box finds a group by its title.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TITLE_WORD
+```
+
+**Expected:** status `200`. The picked group is in the list, and `meta.total` is smaller than without `q`. The same word in capital letters gives the same total.
+
+---
+
+### Test 272 — Search by topic
+
+**What it is for:** the topic is searched too.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TOPIC_WORD
+```
+
+**Expected:** status `200`. The picked group is in the list.
+
+---
+
+### Test 273 — Search by leader name
+
+**What it is for:** the leader is searched too.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=LEADER_NAME
+```
+
+**Expected:** status `200`. Every group in the list has the word in its title, its topic, or its leader's name.
+
+---
+
+### Test 274 — Search with a filter
+
+**What it is for:** the search and a filter work together.
+
+**Before:** log in as the admin.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=TITLE_WORD&status=removed
+```
+
+**Expected:** status `200`. Only removed groups that match are listed. The list may be empty.
+
+---
+
+### Test 275 — A search text that is too long
+
+**What it is for:** the length limit.
+
+**Before:** log in as the admin. Replace `LONG_TEXT` with 256 letters.
+
+```text
+GET http://localhost:3000/api/v1/admin/groups?q=LONG_TEXT
+```
+
+**Expected:** status `400`, with a `q` field error.

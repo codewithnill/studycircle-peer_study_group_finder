@@ -110,3 +110,9 @@ backend/src/generated/
 
 local_addresses.txt
 documentation/backend_setups/studycircle_progress_tracker.md
+
+
+# ---------- Seed data (kept only on this computer) ----------
+backend/prisma/seed.ts
+backend/prisma/seed/
+documentation/backend_setups/seed_data_guide.md

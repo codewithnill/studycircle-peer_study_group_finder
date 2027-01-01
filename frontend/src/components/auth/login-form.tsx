@@ -26,6 +26,8 @@ import { TickBox } from "@/components/ui/tick-box";
 import { EMAIL_MAX_LENGTH, PASSWORD_MAX_LENGTH } from "@/lib/auth-rules";
 // borrows the helper that keeps the "come back to" page on the link to the sign up form.
 import { addNextParam } from "@/lib/safe-redirect";
+// borrows the drawing of the log in button.
+import { LoginIcon } from "@/components/ui/icons";
 
 // the id of each box, by the field name the server uses. the ids start with "login-",
 // because the sign up form sits on the same screen and must never use the same id.
@@ -261,6 +263,7 @@ export function LoginForm({ isActive, email, onEmailChange, showRegisteredNotice
 
       {/* the one main button of this form. " w-full" makes it as wide as the form. */}
       <button type="submit" disabled={isSending} className={`${buttonStyles()} w-full`}>
+        <LoginIcon className="h-4 w-4" />
         {isSending ? "Logging in..." : "Log in"}
       </button>
 

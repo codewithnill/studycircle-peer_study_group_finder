@@ -1,5 +1,9 @@
+// this file draws the "exam countdown" part of the study hub.
+
 // borrows the Link component, for moving to the group page without a full reload.
 import Link from "next/link";
+// borrows the shared colors, card look, icons, and heading of the study hub.
+import { CARD_HOVER, COLOR_CARD, CountUp, HubIcon, SectionHeading, STAT_COLORS, tint } from "@/components/dashboard/hub-look";
 // borrows the exam date helpers. all of them count days in bangladesh time.
 import { formatExamDate, getExamCountdown, todayInBangladesh } from "@/lib/exam-date";
 // borrows the shape of one group. "import type" loads no running code.
@@ -13,6 +17,15 @@ type ExamCountdownProps = {
   groups: MyGroup[];
   now: Date;
 };
+
+/**
+ * picks the color of a card from the days left: amber for up to 14 days, cyan up to 21, and violet for later.
+ */
+function colorFor(days: number): string {
+  if (days <= 14) return STAT_COLORS.amber;
+  if (days <= 21) return STAT_COLORS.cyan;
+  return STAT_COLORS.violet;
+}
 
 /**
  * the nearest exams of the groups of the person, soonest first.
@@ -33,26 +46,51 @@ export function ExamCountdown({ groups, now }: ExamCountdownProps) {
 
   return (
     <section aria-labelledby="exams-title" className="flex flex-col gap-4">
-      <h2 id="exams-title" className="font-display text-2xl font-bold tracking-tight">
-        Exam countdown
-      </h2>
+      <SectionHeading id="exams-title" color={STAT_COLORS.amber} icon="flag" title="Exam countdown" />
 
       {/* one column on phones, three from 640px. */}
       <ul className="grid gap-4 sm:grid-cols-3">
-        {exams.map((group) => (
-          <li key={group.id} className="min-w-0">
-            <Link
-              href={`/groups/${group.id}`}
-              className="flex h-full flex-col gap-1 rounded-2xl border border-line bg-surface/70 p-5 transition duration-200 hover:border-primary/60 hover:shadow-glow"
-            >
-              <span className="font-display text-xl font-bold text-accent">
-                {getExamCountdown(group.exam_date, now)}
-              </span>
-              <span className="font-display font-semibold wrap-break-word">{group.title}</span>
-              <span className="text-xs text-muted">{formatExamDate(group.exam_date)}</span>
-            </Link>
-          </li>
-        ))}
+        {exams.map((group) => {
+          // the words are "Today", "Tomorrow", or a count like "14 days left".
+          const words = getExamCountdown(group.exam_date, now);
+          // "parseInt" reads the number at the start of the text. "not a number" means today or tomorrow.
+          const count = Number.parseInt(words, 10);
+          const days = Number.isNaN(count) ? (words === "Today" ? 0 : 1) : count;
+
+          return (
+            <li key={group.id} className="min-w-0">
+              <Link href={`/groups/${group.id}`} style={tint(colorFor(days))} className={`${COLOR_CARD} ${CARD_HOVER} flex h-full flex-col`}>
+                {/* a large faded calendar in the corner. it is decoration only. */}
+                <span aria-hidden="true" className="pointer-events-none absolute -top-4 -right-4 rotate-12 text-[rgba(var(--c),0.14)]">
+                  <HubIcon name="calendar" className="h-28 w-28" />
+                </span>
+
+                {/* the colored band with the days left. */}
+                <span className="flex items-center gap-3 border-b border-[rgba(var(--c),0.3)] bg-linear-to-r from-[rgba(var(--c),0.3)] to-[rgba(var(--c),0.04)] px-5 py-4">
+                  {Number.isNaN(count) ? (
+                    <span className="font-display text-4xl font-bold text-[rgb(var(--c))]">{words}</span>
+                  ) : (
+                    <>
+                      <span className="font-display text-5xl leading-none font-bold text-[rgb(var(--c))]">
+                        <CountUp value={count} />
+                      </span>
+                      {/* "w-12" makes the two words stand on two lines. */}
+                      <span className="w-12 font-display text-xs font-bold tracking-widest uppercase">days left</span>
+                    </>
+                  )}
+                </span>
+
+                <span className="px-5 pt-3 font-display font-semibold wrap-break-word">{group.title}</span>
+                <span className="px-5 text-xs text-muted">{group.subject.name}</span>
+                {/* "mt-auto" keeps the date at the bottom, so cards in one row line up. */}
+                <span className="mt-auto flex items-center gap-2 px-5 py-4 text-xs font-semibold text-[rgb(var(--c))]">
+                  <HubIcon name="calendar" />
+                  Exam on {formatExamDate(group.exam_date)}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
