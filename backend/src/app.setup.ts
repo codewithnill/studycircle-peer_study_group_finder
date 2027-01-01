@@ -19,6 +19,9 @@ import { SnakeToCamelPipe } from './common/pipes/snake-to-camel.pipe';
 import { createValidationPipe } from './common/pipes/validation-pipe.factory';
 // the socket.io adapter of the chat. it lets only the frontend address open a live connection.
 import { ChatIoAdapter } from './chat/chat-io.adapter';
+// the two own middlewares: one gives each request an id, and one writes a log line for it.
+import { REQUEST_ID_HEADER, requestId } from './common/middleware/request-id.middleware';
+import { requestLogger } from './common/middleware/request-logger.middleware';
 
 // sets up a built app the same way every time: cookies, cors, the /api/v1 prefix, the pipes, the reply wrapper and the error filter.
 // main.ts calls it for the real server, and the e2e tests call it for the test app.
@@ -42,6 +45,11 @@ export function configureApp(app: INestApplication): void {
   // express adds an "X-Powered-By: Express" header to every reply on its own. this line turns it off.
   // safety: the header tells a stranger which server tool is used, which helps an attacker pick known weak spots.
   app.getHttpAdapter().getInstance().disable('x-powered-by');
+
+  // these two run first, so that every request has an id and a log line, also a refused or broken one.
+  // the id comes before the logger, because the logger writes it.
+  app.use(requestId);
+  app.use(requestLogger);
 
   // tell the browser to keep no copy of any api reply.
   // safety: many replies hold private data, such as GET /auth/me. without this header a copy can stay
@@ -76,6 +84,8 @@ export function configureApp(app: INestApplication): void {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     // allow only the request headers that the frontend needs.
     allowedHeaders: ['Content-Type', 'Accept'],
+    // a browser hides most reply headers from a page on another origin. this one may be read.
+    exposedHeaders: [REQUEST_ID_HEADER],
   });
 
   // the live chat (socket.io) uses its own adapter with the same origin rule as cors above.
