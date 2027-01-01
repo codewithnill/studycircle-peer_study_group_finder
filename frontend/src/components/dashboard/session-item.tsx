@@ -9,7 +9,7 @@ import { HubIcon, STAT_COLORS, Tag, tint } from "@/components/dashboard/hub-look
 // borrows the saved 12 or 24 hour choice.
 import { useTimeFormat } from "@/hooks/use-time-format";
 // borrows the helper that gives the day of a moment in bangladesh, like "2026-12-30".
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the helper that writes the start time in bangladesh time.
 import { formatSessionTime } from "@/lib/session-time";
 // borrows the shape of one session. "import type" loads no running code.
@@ -37,7 +37,7 @@ export function SessionItem({ session, now }: SessionItemProps) {
   // online is always cyan and in person is always violet (design system, part 5).
   const color = isOnline ? STAT_COLORS.cyan : STAT_COLORS.violet;
   // splits "2026-12-30" into its parts and keeps the month and the day.
-  const [, month, day] = todayInBangladesh(new Date(session.scheduled_at)).split("-").map(Number);
+  const [, month, day] = todayLocal(new Date(session.scheduled_at)).split("-").map(Number);
 
   return (
     <Link

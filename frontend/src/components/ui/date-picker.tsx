@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 // borrows the label, error lines, box look, and aria helper, so this field matches every other field.
 import { describedBy, FieldLabel, FieldMessages, inputClasses } from "@/components/ui/form-field";
 // borrows the date writer ("5 January 2027") and "today" in bangladesh.
-import { formatExamDate, todayInBangladesh } from "@/lib/exam-date";
+import { formatExamDate, todayLocal } from "@/lib/exam-date";
 // borrows a shared drawn icon, so the same sign looks the same everywhere.
 import { DoubleChevronLeftIcon, ChevronLeftIcon, ChevronRightIcon, DoubleChevronRightIcon } from "@/components/ui/icons";
 
@@ -131,7 +131,7 @@ export function DatePicker({ id, label, value, onChange, errors = [], optional =
 
   const isOpen = position !== null;
   const hasError = errors.length > 0;
-  const today = todayInBangladesh(new Date());
+  const today = todayLocal(new Date());
 
   // opens the calendar on the chosen day, or on today.
   function open() {

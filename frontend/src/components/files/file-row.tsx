@@ -27,9 +27,8 @@ import {
 // borrows the shape of a file. "import type" loads no running code.
 import type { GroupFile } from "@/types/group-file";
 
-// writes a day and time in bangladesh time, for example "25 December 2026 at 11:15 am".
+// writes a day and time in the viewer's own time zone, for example "25 December 2026 at 11:15 am".
 const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Dhaka",
   day: "numeric",
   month: "long",
   year: "numeric",

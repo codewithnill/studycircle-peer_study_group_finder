@@ -2,8 +2,8 @@
 import { buildPdf } from "@/lib/pdf";
 // borrows the drawing of the report pages.
 import { drawReport, type ReportFonts, type ReportPerson } from "@/lib/report-page";
-// borrows the helpers that split and write bangladesh time.
-import { formatClock, toBangladeshParts, type TimeFormat } from "@/lib/session-time";
+// borrows the helpers that split and write the viewer's own time.
+import { formatClock, toLocalParts, zoneName, type TimeFormat } from "@/lib/session-time";
 // borrows the excel file writer.
 import { buildXlsx } from "@/lib/xlsx";
 // borrows the reply shapes. "import type" loads no running code.
@@ -13,8 +13,8 @@ import type { SessionDetails } from "@/types/session";
 // the column titles of the excel table.
 const COLUMNS = ["Name", "Department", "Year", "Attendance"];
 
-// writes a day such as "28 Dec 2026", as seen in bangladesh.
-const REPORT_DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" });
+// writes a day such as "28 Dec 2026", in the viewer's own time zone.
+const REPORT_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** writes one person's saved mark in words. */
 export function attendanceWord(attended: boolean | null | undefined): string {
@@ -32,7 +32,7 @@ function reportWord(attended: boolean | null): string {
 
 // collects the people and facts once, so excel and pdf always show the same thing.
 function buildReport(session: SessionDetails, members: GroupMember[], format: TimeFormat) {
-  const { date, time } = toBangladeshParts(session.scheduled_at);
+  const { date, time } = toLocalParts(session.scheduled_at);
   // finds a person's saved mark by the user id.
   const marks = new Map(session.attendees.map((person) => [person.user_id, person.attended]));
   // the ids of the people who are in the group today.
@@ -61,7 +61,7 @@ function buildReport(session: SessionDetails, members: GroupMember[], format: Ti
     absent: count(false),
     unmarked: count(null),
     date: REPORT_DATE.format(new Date(session.scheduled_at)),
-    time: formatClock(time, format),
+    time: `${formatClock(time, format)} ${zoneName(new Date(session.scheduled_at))}`,
     // the session id and day keep two reports from having the same file name.
     fileName: `attendance-${date}-session-${session.id}`,
   };
@@ -75,7 +75,7 @@ export function downloadExcel(session: SessionDetails, members: GroupMember[], f
     ["Group", session.group_title],
     ["Session", session.title],
     ["Date", report.date],
-    ["Start time (Bangladesh)", report.time],
+    ["Start time", report.time],
     ["Present", report.present],
     ["Absent", report.absent],
   ];

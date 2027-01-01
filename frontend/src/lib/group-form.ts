@@ -4,7 +4,7 @@
 // borrows the type of the field errors ({ field name: list of messages }). "import type" loads no running code.
 import type { FieldErrors } from "@/lib/api-error";
 // borrows "today" in bangladesh, the same day the date field uses.
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the type of the search filters, to read what a student searched for.
 import type { GroupFilters } from "@/lib/group-search";
 // borrows the limits of join questions.
@@ -101,7 +101,7 @@ export function checkGroupForm(
   if (values.mode === "in_person" && values.location.trim() === "") errors.location = [LOCATION_REQUIRED_MESSAGE];
   // dates written as year-month-day can be compared as plain text.
   // an old date that was not changed may stay, the same as on the server.
-  if (values.exam_date !== "" && values.exam_date !== savedExamDate && values.exam_date < todayInBangladesh(new Date())) {
+  if (values.exam_date !== "" && values.exam_date !== savedExamDate && values.exam_date < todayLocal(new Date())) {
     errors.exam_date = [EXAM_DATE_IN_PAST_MESSAGE];
   }
 

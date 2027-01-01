@@ -7,7 +7,7 @@ import { Tile } from "@/components/admin/table-parts";
 // borrows the shared colors, card look, labels, and icons of the study hub.
 import { CARD_HOVER, COLOR_CARD, CountUp, GrowingBar, HubIcon, type HubIconName, STAT_COLORS, Tag, tint, TopStrip } from "@/components/dashboard/hub-look";
 // borrows the exam date helpers.
-import { formatExamDate, todayInBangladesh } from "@/lib/exam-date";
+import { formatExamDate, todayLocal } from "@/lib/exam-date";
 // borrows the helper that writes the start time in bangladesh time.
 import { formatSessionTime } from "@/lib/session-time";
 // borrows the shape of one group of the person. "import type" loads no running code.
@@ -47,7 +47,7 @@ export function MyGroupCard({ group, now }: MyGroupCardProps) {
   const filled = Math.min(100, (group.member_count / group.max_size) * 100);
   // a past exam date is not worth a place on the card. the first part of the long date is day and month.
   const examText =
-    group.exam_date !== null && group.exam_date >= todayInBangladesh(now)
+    group.exam_date !== null && group.exam_date >= todayLocal(now)
       ? formatExamDate(group.exam_date).split(" ").slice(0, 2).join(" ")
       : "Not set";
   // each level has its own color. an unknown level name gets blue.

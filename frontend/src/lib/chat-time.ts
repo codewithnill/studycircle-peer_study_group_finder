@@ -1,18 +1,17 @@
 // small helpers for the dates and times of the chat. no other file is borrowed here.
 
-// the chat shows bangladesh time, whatever the clock of the computer says.
-const TIME_ZONE = "Asia/Dhaka";
+// the chat shows the viewer's own time, so no "timeZone" is set below.
 // messages of one person stay in one group when they are at most 5 minutes apart.
 const GROUP_GAP_MS = 5 * 60 * 1000;
 
-// writes only the time, for example "9:14 pm". built once and reused, because building is slow.
-const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true });
+// writes the time with the zone name, for example "9:14 pm GMT+6". built once and reused, because building is slow.
+const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" });
 // writes a day as "2026-12-28". this form is easy to compare. "en-CA" is the language that writes it so.
-const DAY_KEY_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+const DAY_KEY_FORMAT = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" });
 // writes a day for reading, for example "26 December 2026".
-const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, day: "numeric", month: "long", year: "numeric" });
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-/** gives the time of a message, for example "9:14 pm". */
+/** gives the time of a message, for example "9:14 pm GMT+6". */
 export function formatTime(iso: string): string {
   return TIME_FORMAT.format(new Date(iso));
 }
@@ -24,8 +23,10 @@ export function formatDay(iso: string): string {
   // the moment right now.
   const now = Date.now();
   if (key === DAY_KEY_FORMAT.format(new Date(now))) return "Today";
-  // one day back is 24 hours, given in milliseconds.
-  if (key === DAY_KEY_FORMAT.format(new Date(now - 24 * 60 * 60 * 1000))) return "Yesterday";
+  // "setDate" moves one day back on the calendar. it stays right when the clocks change.
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === DAY_KEY_FORMAT.format(yesterday)) return "Yesterday";
   return DAY_FORMAT.format(new Date(iso));
 }
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 // borrows the shared colors, card look, icons, and heading of the study hub.
 import { CARD_HOVER, COLOR_CARD, CountUp, HubIcon, SectionHeading, STAT_COLORS, tint } from "@/components/dashboard/hub-look";
 // borrows the exam date helpers. all of them count days in bangladesh time.
-import { formatExamDate, getExamCountdown, todayInBangladesh } from "@/lib/exam-date";
+import { formatExamDate, getExamCountdown, todayLocal } from "@/lib/exam-date";
 // borrows the shape of one group. "import type" loads no running code.
 import type { MyGroup } from "@/types/dashboard";
 
@@ -32,7 +32,7 @@ function colorFor(days: number): string {
  * it helps a student see which group needs study time first.
  */
 export function ExamCountdown({ groups, now }: ExamCountdownProps) {
-  const today = todayInBangladesh(now);
+  const today = todayLocal(now);
 
   // keeps only exams from today on. dates like "2026-12-30" sort correctly as plain text.
   // the "is" part tells typescript that "exam_date" is never null after this step.

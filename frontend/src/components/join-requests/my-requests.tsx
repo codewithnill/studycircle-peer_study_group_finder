@@ -45,9 +45,8 @@ const STATUS_LOOKS: Record<JoinRequestStatus, { label: string; tone: Tone; color
   cancelled: { label: "Cancelled", tone: "gray", color: "148, 163, 184", icon: "trash", dot: "bg-slate-400 text-background", text: "text-muted" },
 };
 
-// writes a day in bangladesh time, for example "24 December 2026".
+// writes a day in the viewer's own time zone, for example "24 December 2026".
 const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Dhaka",
   day: "numeric",
   month: "long",
   year: "numeric",

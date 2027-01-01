@@ -21,7 +21,7 @@ import { TickBox } from "@/components/ui/tick-box";
 // borrows the helpers that read the server's error replies.
 import { getErrorMessage, getErrorStatus, getFieldErrors, type FieldErrors } from "@/lib/api-error";
 // borrows "today" in bangladesh. no earlier exam day can be picked.
-import { todayInBangladesh } from "@/lib/exam-date";
+import { todayLocal } from "@/lib/exam-date";
 // borrows the limits, the checks, and the type of the form values.
 import {
   checkGroupForm,
@@ -311,7 +311,7 @@ export function GroupForm({
             label="Exam date"
             optional
             placeholder="No exam date"
-            min={todayInBangladesh(new Date())}
+            min={todayLocal(new Date())}
             value={values.exam_date}
             onChange={(value) => change("exam_date", value)}
             errors={errors.exam_date}

@@ -28,7 +28,6 @@ import type { LeaderJoinRequest } from "@/types/join-request";
 
 // writes a date like "24 December 2026" in dhaka time.
 const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Dhaka",
   day: "numeric",
   month: "long",
   year: "numeric",
